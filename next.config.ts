@@ -1,8 +1,25 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: '**',
+      },
+    ],
+    unoptimized: true, // Channel logos are external — skip optimization
+  },
   async headers() {
     return [
+      {
+        // CORS headers for the Live TV proxy route
+        source: '/api/cors-proxy',
+        headers: [
+          { key: 'Access-Control-Allow-Origin', value: '*' },
+          { key: 'Access-Control-Allow-Methods', value: 'GET, OPTIONS' },
+        ],
+      },
       {
         // Apply these headers to the watch page specifically
         source: '/watch/:path*',

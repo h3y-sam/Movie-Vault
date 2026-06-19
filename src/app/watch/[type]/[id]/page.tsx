@@ -44,6 +44,40 @@ export default function WatchPage({ params }: WatchPageProps) {
 
   // Volume controls overlay
   const [isMuted, setIsMuted] = useState(false);
+  const [trailerPlaying, setTrailerPlaying] = useState(false);
+  const trailerIframeRef = useRef<HTMLIFrameElement>(null);
+
+  // Listen to message events from YouTube to detect when playback starts
+  useEffect(() => {
+    const handleYouTubeMessage = (e: MessageEvent) => {
+      try {
+        const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+        if (data && (data.event === 'onStateChange' || data.event === 'infoDelivery')) {
+          const state = data.info?.playerState ?? data.info;
+          if (state === 1) {
+            setTrailerPlaying(true);
+          }
+        }
+      } catch (err) {
+        // ignore
+      }
+    };
+    window.addEventListener('message', handleYouTubeMessage);
+    return () => window.removeEventListener('message', handleYouTubeMessage);
+  }, []);
+
+  // Sync trailer volume/mute state with YouTube API
+  useEffect(() => {
+    if (!trailerIframeRef.current) return;
+    try {
+      const message = isMuted
+        ? { event: 'command', func: 'mute' }
+        : { event: 'command', func: 'unMute' };
+      trailerIframeRef.current.contentWindow?.postMessage(JSON.stringify(message), '*');
+    } catch (e) {
+      console.error('Error communicating with trailer iframe:', e);
+    }
+  }, [isMuted]);
 
   // Split layout states
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -93,6 +127,19 @@ export default function WatchPage({ params }: WatchPageProps) {
       if (failoverTimerRef.current) clearTimeout(failoverTimerRef.current);
     };
   }, [activeSource, isPlaying, season, episode, autoSwitch, iframeLoading, consecutiveTimeouts, sources]);
+
+  // Reset loading spinner whenever source or video indexes change
+  useEffect(() => {
+    setIframeLoading(true);
+    // Re-arm the click shield on every source/episode change so the first click
+    // is always intercepted (ad scripts re-arm themselves too)
+    setClickShieldActive(true);
+  }, [activeSource, season, episode]);
+
+  // Also arm the shield when player starts
+  useEffect(() => {
+    if (isPlaying) setClickShieldActive(true);
+  }, [isPlaying]);
 
   // Check URL parameters for search params
   useEffect(() => {
@@ -503,18 +550,7 @@ export default function WatchPage({ params }: WatchPageProps) {
     return () => window.removeEventListener('message', handlePlayerMessage);
   }, [numericId, type, season, episode, mediaDetail, autoNext, seasonsData, episodesList]);
 
-  // Reset loading spinner whenever source or video indexes change
-  useEffect(() => {
-    setIframeLoading(true);
-    // Re-arm the click shield on every source/episode change so the first click
-    // is always intercepted (ad scripts re-arm themselves too)
-    setClickShieldActive(true);
-  }, [activeSource, season, episode]);
 
-  // Also arm the shield when player starts
-  useEffect(() => {
-    if (isPlaying) setClickShieldActive(true);
-  }, [isPlaying]);
 
   // Filter & sort episodes list
   const filteredEpisodes = episodesList
@@ -585,27 +621,73 @@ export default function WatchPage({ params }: WatchPageProps) {
   const similar = mediaDetail.similar?.results?.slice(0, 6) || [];
   const genresLabel = mediaDetail.genres?.map((g: any) => g.name).join('   •   ') || '';
 
+  const trailer = mediaDetail?.videos?.results?.find(
+    (v: any) => v.site === 'YouTube' && (v.type === 'Trailer' || v.type === 'Teaser')
+  ) || mediaDetail?.videos?.results?.find(
+    (v: any) => v.site === 'YouTube'
+  );
+
+
+
+  const handleTrailerIframeLoad = () => {
+    if (trailerIframeRef.current) {
+      try {
+        const message = isMuted
+          ? { event: 'command', func: 'mute' }
+          : { event: 'command', func: 'unMute' };
+        trailerIframeRef.current.contentWindow?.postMessage(JSON.stringify(message), '*');
+        
+        // Auto-fade cover image 1 second after iframe loaded (when autoplay video has started buffering/playing)
+        setTimeout(() => {
+          setTrailerPlaying(true);
+        }, 1000);
+      } catch (e) {
+        console.error('Error on trailer iframe load:', e);
+      }
+    }
+  };
+
   return (
     <div className="min-h-screen bg-black pb-20">
       {/* 1. Header Media Element: Hero details or active video player */}
       {!isPlaying ? (
         /* Stranger Things Style Info Header Backdrop Banner */
         <div
-          className="relative w-full bg-cover bg-center bg-no-repeat flex items-end animate-fade-in"
+          className="relative w-full bg-cover bg-center bg-no-repeat flex items-end animate-fade-in overflow-hidden mt-16 bg-black"
           style={{
-            height: '70vh',
-            minHeight: '480px',
-            backgroundImage: `url(${getBackdropUrl(mediaDetail?.backdrop_path || mediaDetail?.poster_path, 'original')})`,
+            height: '60vh',
+            minHeight: '400px',
           }}
         >
+          {trailer && (
+            <div className="absolute inset-0 w-full h-full overflow-hidden z-0">
+              <iframe
+                ref={trailerIframeRef}
+                src={`https://www.youtube.com/embed/${trailer.key}?autoplay=1&mute=${isMuted ? 1 : 0}&controls=1&loop=1&playlist=${trailer.key}&playsinline=1&enablejsapi=1&rel=0`}
+                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[177.77vh] min-w-full h-[56.25vw] min-h-full transition-opacity duration-700"
+                allow="autoplay; encrypted-media"
+                onLoad={handleTrailerIframeLoad}
+              />
+            </div>
+          )}
+
+          <div
+            className={`absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-500 z-10 pointer-events-none ${
+              trailerPlaying ? 'opacity-0' : 'opacity-100'
+            }`}
+            style={{
+              backgroundImage: `url(${getBackdropUrl(mediaDetail?.backdrop_path || mediaDetail?.poster_path, 'original')})`,
+            }}
+          />
+
           {/* Double Gradient overlays for readability */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/30 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent pointer-events-none z-20" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/30 to-transparent pointer-events-none z-20" />
 
           {/* Navigation Controls overlay */}
           <button
             onClick={() => window.history.back()}
-            className="absolute top-20 left-4 md:left-8 z-10 w-10 h-10 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/60 hover:text-white transition-all cursor-pointer"
+            className="absolute top-6 left-4 md:left-8 z-35 w-10 h-10 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/60 hover:text-white transition-all cursor-pointer"
             aria-label="Go back"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -613,14 +695,14 @@ export default function WatchPage({ params }: WatchPageProps) {
 
           <button
             onClick={() => setIsMuted(!isMuted)}
-            className="absolute top-20 right-4 md:right-8 z-10 w-10 h-10 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/60 hover:text-white transition-all cursor-pointer"
+            className="absolute top-6 right-4 md:right-8 z-35 w-10 h-10 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/60 hover:text-white transition-all cursor-pointer"
             aria-label="Mute controls"
           >
             {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
           </button>
 
           {/* Hero details Overlay */}
-          <div className="relative z-10 sv-container pb-10 w-full max-w-4xl space-y-4 text-left animate-fade-in-up">
+          <div className="relative z-30 sv-container pb-4 md:pb-6 w-full max-w-4xl space-y-4 text-left animate-fade-in-up">
             {/* Styled title banner */}
             <h1 className="text-4xl md:text-6xl font-black text-white leading-tight tracking-tight drop-shadow-md select-none">
               {title}
@@ -714,9 +796,17 @@ export default function WatchPage({ params }: WatchPageProps) {
       ) : (
         /* Premium Theatre Player Layout (Full Width) */
         <div className="max-w-[1440px] mx-auto px-4 md:px-6 lg:px-8 w-full" style={{ paddingTop: '80px', paddingBottom: '1.5rem' }}>
-          {/* Clean Top Bar Above Player */}
           <div className="flex items-center justify-between gap-4 mb-4 mt-6 animate-fade-in">
-            <h2 className="text-xl md:text-2xl font-black text-white truncate max-w-lg md:max-w-2xl">{title}</h2>
+            <div className="flex items-center gap-3 truncate max-w-lg md:max-w-2xl">
+              <button
+                onClick={() => setIsPlaying(false)}
+                className="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all cursor-pointer border border-white/5 active:scale-95"
+                aria-label="Back to details"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <h2 className="text-xl md:text-2xl font-black text-white truncate">{title}</h2>
+            </div>
             <div className="flex items-center gap-3 shrink-0">
               <div className="relative">
                 <select

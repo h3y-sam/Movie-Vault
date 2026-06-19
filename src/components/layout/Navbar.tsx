@@ -63,7 +63,7 @@ export default function Navbar() {
   return (
     <>
     <nav
-      className="fixed top-0 left-0 right-0 z-50 backdrop-blur-xl bg-[#0b0b0f]/85 border-b border-white/5 transition-all duration-300"
+      className="fixed top-0 left-0 right-0 z-50 backdrop-blur-2xl bg-black/60 border-b border-white/10 transition-all duration-300"
     >
       <div
         className="flex items-center justify-between px-6 md:px-10 lg:px-16"
@@ -74,9 +74,9 @@ export default function Navbar() {
           <img
             src="/logo.png"
             alt="StremioTV Logo"
-            className="w-11 h-11 object-contain transition-transform duration-300 group-hover:scale-110"
+            className="w-9 h-9 object-contain transition-transform duration-300 group-hover:scale-105"
           />
-          <span className="text-white font-extrabold text-xl tracking-tight">
+          <span className="text-white font-black text-lg tracking-tight font-sans">
             Stremio<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e11d48] to-[#f43f5e] font-black text-lg">TV</span>
           </span>
           {kidsMode && (
@@ -87,20 +87,20 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Nav Links */}
-        <div className="hidden lg:flex items-center gap-6 ml-10">
+        <div className="hidden lg:flex items-center gap-7 ml-10 font-sans">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className={`relative py-1 text-sm font-medium transition-colors duration-200 hover:text-white flex flex-col items-center ${
+              className={`relative py-1 text-[13px] font-semibold tracking-wide transition-colors duration-200 hover:text-white flex flex-col items-center ${
                 pathname === link.href
-                  ? 'text-white font-semibold'
+                  ? 'text-white'
                   : 'text-[#9ca3af]'
               }`}
             >
               <span>{link.label}</span>
               {pathname === link.href && (
-                <span className="absolute bottom-[-6px] w-1.5 h-1.5 rounded-full bg-sv-red animate-pulse" />
+                <span className="absolute bottom-[-16px] left-1.5 right-1.5 h-[2.5px] rounded-full bg-sv-red shadow-[0_1px_8px_rgba(225,29,72,0.6)]" />
               )}
             </Link>
           ))}
@@ -110,14 +110,14 @@ export default function Navbar() {
         <div className="flex items-center gap-4">
           {/* Desktop Search Bar (Always visible) */}
           <form onSubmit={handleSearchSubmit} className="hidden md:flex items-center">
-            <div className="flex items-center bg-[#13131a]/80 border border-white/5 rounded-full overflow-hidden w-60 focus-within:border-sv-red/50 focus-within:w-64 transition-all duration-300">
-              <Search className="w-4 h-4 text-[#9ca3af] ml-3.5 shrink-0" />
+            <div className="flex items-center bg-white/10 hover:bg-white/15 rounded-lg overflow-hidden w-60 focus-within:bg-white/20 focus-within:w-64 transition-all duration-300">
+              <Search className="w-4 h-4 text-[#9ca3af] ml-3 shrink-0" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search titles..."
-                className="bg-transparent text-xs text-white px-3 py-1.5 w-full outline-none placeholder:text-[#6b7280]"
+                className="bg-transparent text-xs text-white px-3 py-2 w-full outline-none placeholder:text-[#9ca3af]/60 font-medium font-sans"
               />
             </div>
           </form>

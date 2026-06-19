@@ -1,8 +1,8 @@
 'use client';
 
-import { use, useState, useEffect } from 'react';
+import { use, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { Play, Plus, Check, Star, Clock, Calendar, Globe, ArrowLeft, Share2, Download } from 'lucide-react';
+import { Play, Plus, Check, Star, Clock, Calendar, Globe, ArrowLeft, Share2, Download, Volume2, VolumeX } from 'lucide-react';
 import { getImageUrl, getBackdropUrl } from '@/lib/tmdb';
 import { getYear } from '@/lib/mockData';
 import ContentRow from '@/components/home/ContentRow';
@@ -20,6 +20,59 @@ export default function DetailPage({ params }: DetailPageProps) {
 
   const [item, setItem] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [isMuted, setIsMuted] = useState(true);
+  const [trailerPlaying, setTrailerPlaying] = useState(false);
+  const trailerIframeRef = useRef<HTMLIFrameElement>(null);
+
+  // Listen to message events from YouTube to detect when playback starts
+  useEffect(() => {
+    const handleYouTubeMessage = (e: MessageEvent) => {
+      try {
+        const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+        if (data && (data.event === 'onStateChange' || data.event === 'infoDelivery')) {
+          const state = data.info?.playerState ?? data.info;
+          if (state === 1) {
+            setTrailerPlaying(true);
+          }
+        }
+      } catch (err) {
+        // ignore
+      }
+    };
+    window.addEventListener('message', handleYouTubeMessage);
+    return () => window.removeEventListener('message', handleYouTubeMessage);
+  }, []);
+
+  // Sync trailer volume/mute state with YouTube API
+  useEffect(() => {
+    if (!trailerIframeRef.current) return;
+    try {
+      const message = isMuted
+        ? { event: 'command', func: 'mute' }
+        : { event: 'command', func: 'unMute' };
+      trailerIframeRef.current.contentWindow?.postMessage(JSON.stringify(message), '*');
+    } catch (e) {
+      console.error('Error communicating with trailer iframe:', e);
+    }
+  }, [isMuted]);
+
+  const handleTrailerIframeLoad = () => {
+    if (trailerIframeRef.current) {
+      try {
+        const message = isMuted
+          ? { event: 'command', func: 'mute' }
+          : { event: 'command', func: 'unMute' };
+        trailerIframeRef.current.contentWindow?.postMessage(JSON.stringify(message), '*');
+        
+        // Auto-fade cover image 1 second after iframe loaded (when autoplay video has started buffering/playing)
+        setTimeout(() => {
+          setTrailerPlaying(true);
+        }, 1000);
+      } catch (e) {
+        console.error('Error on trailer iframe load:', e);
+      }
+    }
+  };
 
   useEffect(() => {
     async function loadData() {
@@ -101,27 +154,52 @@ export default function DetailPage({ params }: DetailPageProps) {
   return (
     <div className="min-h-screen">
       {/* Backdrop Hero */}
-      <div className="relative w-full h-[60vh] md:h-[70vh]">
+      <div className="relative w-full h-[60vh] md:h-[70vh] overflow-hidden mt-16 bg-black">
+        {trailer && (
+          <div className="absolute inset-0 w-full h-full overflow-hidden z-0">
+            <iframe
+              ref={trailerIframeRef}
+              src={`https://www.youtube.com/embed/${trailer.key}?autoplay=1&mute=${isMuted ? 1 : 0}&controls=1&loop=1&playlist=${trailer.key}&playsinline=1&enablejsapi=1&rel=0`}
+              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[177.77vh] min-w-full h-[56.25vw] min-h-full transition-opacity duration-700"
+              allow="autoplay; encrypted-media"
+              onLoad={handleTrailerIframeLoad}
+            />
+          </div>
+        )}
+
         <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+          className={`absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-500 z-10 pointer-events-none ${
+            trailerPlaying ? 'opacity-0' : 'opacity-100'
+          }`}
           style={{
             backgroundImage: `url(${getBackdropUrl(item.backdrop_path, 'original')})`,
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-sv-bg via-sv-bg/60 to-sv-bg/20" />
-        <div className="absolute inset-0 bg-gradient-to-r from-sv-bg/90 via-sv-bg/30 to-transparent" />
+
+        <div className="absolute inset-0 bg-gradient-to-t from-sv-bg via-sv-bg/60 to-sv-bg/20 pointer-events-none z-20" />
+        <div className="absolute inset-0 bg-gradient-to-r from-sv-bg/90 via-sv-bg/30 to-transparent pointer-events-none z-20" />
 
         <button
           onClick={() => window.history.back()}
-          className="absolute top-20 md:top-24 left-4 md:left-8 lg:left-12 z-10 w-10 h-10 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/60 hover:text-white transition-all"
+          className="absolute top-6 left-4 md:left-8 lg:left-12 z-35 w-10 h-10 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/60 hover:text-white transition-all cursor-pointer"
           aria-label="Go back"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
+
+        {trailer && (
+          <button
+            onClick={() => setIsMuted(!isMuted)}
+            className="absolute top-6 right-4 md:right-8 lg:right-12 z-35 w-10 h-10 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/60 hover:text-white transition-all cursor-pointer"
+            aria-label="Mute controls"
+          >
+            {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+          </button>
+        )}
       </div>
 
       {/* Content */}
-      <div className="relative -mt-40 md:-mt-56 z-10 sv-container">
+      <div className="relative -mt-16 md:-mt-24 z-30 sv-container">
         <div className="flex flex-col md:flex-row gap-8 max-w-7xl">
           {/* Poster */}
           <div className="hidden md:block flex-shrink-0">

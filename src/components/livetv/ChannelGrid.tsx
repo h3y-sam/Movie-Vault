@@ -1,0 +1,249 @@
+'use client';
+
+import { useState, useEffect, useMemo } from 'react';
+import { LiveChannel, ChannelCategory } from '@/types/livetv';
+import ChannelCard from './ChannelCard';
+import CategoryTabs from './CategoryTabs';
+
+export default function ChannelGrid() {
+  const [channels, setChannels] = useState<LiveChannel[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [activeCategory, setActiveCategory] = useState<ChannelCategory>('All');
+  const [search, setSearch] = useState('');
+  const [channelStatuses, setChannelStatuses] = useState<Record<string, 'working' | 'broken' | 'untested'>>({});
+  const [statusFilter, setStatusFilter] = useState<'all' | 'working' | 'untested' | 'broken'>('all');
+  const [countryFilter, setCountryFilter] = useState<string>('all');
+  const [sortByStatus, setSortByStatus] = useState(true);
+
+  // Load channel statuses from localStorage
+  const loadStatuses = () => {
+    try {
+      const saved = localStorage.getItem('sv_channel_statuses');
+      if (saved) {
+        setChannelStatuses(JSON.parse(saved));
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    loadStatuses();
+    window.addEventListener('storage', loadStatuses);
+    return () => {
+      window.removeEventListener('storage', loadStatuses);
+    };
+  }, []);
+
+  useEffect(() => {
+    fetch('/api/livetv')
+      .then(r => r.json())
+      .then(data => {
+        setChannels(data.channels || []);
+        setLoading(false);
+      })
+      .catch(() => {
+        setError('Failed to load channels. Please try again.');
+        setLoading(false);
+      });
+  }, []);
+
+  const filtered = useMemo(() => {
+    let result = channels.filter(ch => {
+      const matchCategory = activeCategory === 'All' || ch.group === activeCategory;
+      const matchSearch = !search || ch.name.toLowerCase().includes(search.toLowerCase());
+      
+      const status = channelStatuses[ch.id] || 'untested';
+      const matchStatus = 
+        statusFilter === 'all' || 
+        (statusFilter === 'working' && status === 'working') ||
+        (statusFilter === 'broken' && status === 'broken') ||
+        (statusFilter === 'untested' && status === 'untested');
+
+      const matchCountry = 
+        countryFilter === 'all' || 
+        ch.country.toUpperCase() === countryFilter.toUpperCase();
+
+      return matchCategory && matchSearch && matchStatus && matchCountry;
+    });
+
+    if (sortByStatus) {
+      result = [...result].sort((a, b) => {
+        const statusA = channelStatuses[a.id] || 'untested';
+        const statusB = channelStatuses[b.id] || 'untested';
+        
+        // Sort order: working (2), untested (1), broken (0)
+        const score = { working: 2, untested: 1, broken: 0 };
+        return score[statusB] - score[statusA];
+      });
+    }
+
+    return result;
+  }, [channels, activeCategory, search, channelStatuses, statusFilter, countryFilter, sortByStatus]);
+
+  // Count channels per category
+  const counts = useMemo(() => {
+    const c: Partial<Record<ChannelCategory, number>> = {};
+    channels.forEach(ch => {
+      const g = ch.group as ChannelCategory;
+      c[g] = (c[g] || 0) + 1;
+    });
+    c['All'] = channels.length;
+    return c;
+  }, [channels]);
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 gap-4">
+        <div className="relative">
+          <div className="w-14 h-14 border-[3px] border-sv-red/30 rounded-full" />
+          <div className="absolute inset-0 w-14 h-14 border-[3px] border-sv-red border-t-transparent rounded-full animate-spin" />
+        </div>
+        <p className="text-sv-text-secondary">Loading live channels...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 gap-4">
+        <div className="text-5xl">📡</div>
+        <p className="text-sv-text font-semibold">{error}</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="px-6 py-2.5 bg-sv-red text-white rounded-lg hover:bg-sv-red-hover transition-colors font-medium"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Search bar */}
+      <div className="relative">
+        <input
+          type="text"
+          placeholder="Search TV Channels... e.g. HBO, CNN, Star Plus, Sony, Zee, Star Sports..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          className="w-full bg-[#111115] border border-sv-border text-sv-text placeholder-sv-text-muted rounded-xl px-4 py-3 pl-11 focus:outline-none focus:border-sv-red transition-colors"
+        />
+        <svg className="absolute left-3.5 top-3.5 w-5 h-5 text-sv-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        {search && (
+          <button
+            onClick={() => setSearch('')}
+            className="absolute right-3 top-3 w-6 h-6 flex items-center justify-center text-sv-text-muted hover:text-sv-text rounded-full bg-sv-elevated transition-colors animate-fade-in"
+          >
+            ✕
+          </button>
+        )}
+      </div>
+
+      {/* Filter and Sort controls */}
+      <div className="flex flex-col gap-4 p-4 bg-sv-card border border-sv-border rounded-xl shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3 text-sm text-sv-text-secondary">
+            <span>Filter Status:</span>
+            <div className="flex bg-sv-bg p-1 rounded-lg border border-sv-border flex-wrap gap-1">
+              {(['all', 'working', 'untested', 'broken'] as const).map((status) => (
+                <button
+                  key={status}
+                  onClick={() => setStatusFilter(status)}
+                  className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition-all ${
+                    statusFilter === status
+                      ? 'bg-sv-red text-white shadow-md'
+                      : 'text-sv-text-muted hover:text-sv-text'
+                  }`}
+                >
+                  {status === 'all' ? 'All' : status === 'working' ? '🟢 Online' : status === 'untested' ? '⚪ Untested' : '🔴 Offline'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2 text-sm font-medium text-sv-text-secondary cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={sortByStatus}
+              onChange={(e) => setSortByStatus(e.target.checked)}
+              className="w-4 h-4 rounded border-sv-border text-sv-red focus:ring-sv-red bg-sv-bg cursor-pointer"
+            />
+            <span>Sort working streams to top</span>
+          </label>
+        </div>
+
+        {/* Country Filter selection */}
+        <div className="flex flex-wrap items-center gap-3 text-sm text-sv-text-secondary border-t border-sv-border/50 pt-3">
+          <span>Country:</span>
+          <div className="flex bg-sv-bg p-1 rounded-lg border border-sv-border flex-wrap gap-1">
+            {[
+              { code: 'all', label: '🌍 All' },
+              { code: 'IN', label: '🇮🇳 India' },
+              { code: 'US', label: '🇺🇸 USA' },
+              { code: 'GB', label: '🇬🇧 UK' },
+              { code: 'CA', label: '🇨🇦 Canada' },
+              { code: 'AU', label: '🇦🇺 Australia' }
+            ].map((c) => (
+              <button
+                key={c.code}
+                onClick={() => setCountryFilter(c.code)}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
+                  countryFilter === c.code
+                    ? 'bg-sv-red text-white shadow-md'
+                    : 'text-sv-text-muted hover:text-sv-text'
+                }`}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Category tabs */}
+      <CategoryTabs
+        active={activeCategory}
+        onChange={setActiveCategory}
+        counts={counts}
+      />
+
+      {/* Results count */}
+      <p className="text-sv-text-muted text-sm">
+        {filtered.length} channel{filtered.length !== 1 ? 's' : ''}{' '}
+        {activeCategory !== 'All' ? `in ${activeCategory}` : 'available'}
+        {search && ` matching "${search}"`}
+      </p>
+
+      {/* Channel grid */}
+      {filtered.length === 0 ? (
+        <div className="text-center py-16 text-sv-text-muted bg-sv-card rounded-xl border border-sv-border">
+          <div className="text-4xl mb-3">🔍</div>
+          <p>No channels found</p>
+          {search && (
+            <button
+              onClick={() => setSearch('')}
+              className="mt-4 px-4 py-2 text-sm text-sv-red hover:underline font-semibold"
+            >
+              Clear search
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+          {filtered.map(channel => (
+            <ChannelCard 
+              key={channel.id} 
+              channel={channel} 
+              status={channelStatuses[channel.id] || 'untested'}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

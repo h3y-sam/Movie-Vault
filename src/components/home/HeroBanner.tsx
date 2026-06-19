@@ -54,7 +54,7 @@ export default function HeroBanner({ items = [] }: HeroBannerProps) {
   const { title, year, type, genres } = currentItem ? getMediaInfo(currentItem) : { title: 'Discover Your Next Story', year: '', type: 'movie', genres: [] };
 
   return (
-    <section className="relative w-full min-h-screen flex flex-col justify-end px-6 md:px-16 pb-12 pt-24 md:pt-32 overflow-hidden bg-[#040508]">
+    <section className="relative w-full min-h-[calc(100vh-64px)] mt-16 flex flex-col justify-end px-6 md:px-16 pb-12 pt-12 md:pt-16 overflow-hidden bg-[#040508]">
       {/* Background Image Carousel with Fades */}
       {currentItem && (
         <div className="absolute inset-0 z-0">

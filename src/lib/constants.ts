@@ -202,6 +202,7 @@ export const NAV_LINKS = [
   { label: 'Series', href: '/series' },
   { label: 'Anime', href: '/anime' },
   { label: 'Bollywood', href: '/bollywood' },
+  { label: 'Live TV', href: '/livetv' },
   { label: 'My List', href: '/watchlist' },
 ];
 
