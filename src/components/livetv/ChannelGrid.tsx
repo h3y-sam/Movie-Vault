@@ -145,16 +145,16 @@ export default function ChannelGrid() {
       </div>
 
       {/* Filter and Sort controls */}
-      <div className="flex flex-col gap-4 p-4 bg-sv-card border border-sv-border rounded-xl shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3 text-sm text-sv-text-secondary">
-            <span>Filter Status:</span>
-            <div className="flex bg-sv-bg p-1 rounded-lg border border-sv-border flex-wrap gap-1">
+      <div className="flex flex-col gap-3 p-3 md:p-4 bg-sv-card border border-sv-border rounded-xl shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 md:gap-3 text-xs md:text-sm text-sv-text-secondary">
+            <span className="font-medium shrink-0">Filter Status:</span>
+            <div className="flex bg-sv-bg p-1 rounded-lg border border-sv-border overflow-x-auto hide-scrollbar gap-1 max-w-full">
               {(['all', 'working', 'untested', 'broken'] as const).map((status) => (
                 <button
                   key={status}
                   onClick={() => setStatusFilter(status)}
-                  className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition-all ${
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium capitalize transition-all whitespace-nowrap ${
                     statusFilter === status
                       ? 'bg-sv-red text-white shadow-md'
                       : 'text-sv-text-muted hover:text-sv-text'
@@ -166,7 +166,7 @@ export default function ChannelGrid() {
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-sm font-medium text-sv-text-secondary cursor-pointer select-none">
+          <label className="flex items-center gap-2 text-xs md:text-sm font-medium text-sv-text-secondary cursor-pointer select-none py-1">
             <input
               type="checkbox"
               checked={sortByStatus}
@@ -178,9 +178,9 @@ export default function ChannelGrid() {
         </div>
 
         {/* Country Filter selection */}
-        <div className="flex flex-wrap items-center gap-3 text-sm text-sv-text-secondary border-t border-sv-border/50 pt-3">
-          <span>Country:</span>
-          <div className="flex bg-sv-bg p-1 rounded-lg border border-sv-border flex-wrap gap-1">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 md:gap-3 text-xs md:text-sm text-sv-text-secondary border-t border-sv-border/50 pt-3">
+          <span className="font-medium shrink-0">Country:</span>
+          <div className="flex bg-sv-bg p-1 rounded-lg border border-sv-border overflow-x-auto hide-scrollbar gap-1 max-w-full">
             {[
               { code: 'all', label: '🌍 All' },
               { code: 'IN', label: '🇮🇳 India' },
@@ -192,7 +192,7 @@ export default function ChannelGrid() {
               <button
                 key={c.code}
                 onClick={() => setCountryFilter(c.code)}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-all whitespace-nowrap ${
                   countryFilter === c.code
                     ? 'bg-sv-red text-white shadow-md'
                     : 'text-sv-text-muted hover:text-sv-text'

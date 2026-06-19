@@ -49,12 +49,12 @@ export default function WatchLivePage() {
   if (!channel) return null;
 
   return (
-    <main className="min-h-screen bg-[#0b0b0f] text-sv-text pb-16" style={{ paddingTop: '96px' }}>
-      <div className="max-w-7xl mx-auto px-6 md:px-10">
+    <main className="min-h-screen bg-[#0b0b0f] text-sv-text pb-10 md:pb-16 pt-20 md:pt-28">
+      <div className="max-w-7xl mx-auto px-4 md:px-10">
         {/* Back button */}
         <Link
           href="/livetv"
-          className="inline-flex items-center gap-2 text-sv-text-secondary hover:text-sv-text mb-6 transition-colors group"
+          className="inline-flex items-center gap-2 text-sv-text-secondary hover:text-sv-text mb-4 md:mb-6 text-sm transition-colors group"
         >
           <svg
             className="w-4 h-4 transition-transform group-hover:-translate-x-0.5"
@@ -67,7 +67,7 @@ export default function WatchLivePage() {
           Back to Live TV
         </Link>
 
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8">
           {/* Player column */}
           <div className="xl:col-span-2 space-y-4 animate-fade-in-up">
             {/* HLS Player */}
@@ -77,9 +77,9 @@ export default function WatchLivePage() {
             />
 
             {/* Channel info bar */}
-            <div className="flex items-center gap-4 p-4 bg-sv-card rounded-xl border border-sv-border">
+            <div className="flex items-center gap-3 md:gap-4 p-3 md:p-4 bg-sv-card rounded-xl border border-sv-border">
               {channel.logo && (
-                <div className="relative w-12 h-12 flex-shrink-0 rounded-lg bg-sv-bg overflow-hidden">
+                <div className="relative w-10 h-10 md:w-12 md:h-12 flex-shrink-0 rounded-lg bg-sv-bg overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={channel.logo}
@@ -90,16 +90,16 @@ export default function WatchLivePage() {
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <h1 className="text-xl font-bold text-sv-text truncate">{channel.name}</h1>
-                <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                  <span className="px-2 py-0.5 bg-sv-red/15 text-sv-red text-xs rounded border border-sv-red/20 font-medium">
+                <h1 className="text-lg md:text-xl font-bold text-sv-text truncate">{channel.name}</h1>
+                <div className="flex items-center gap-1.5 md:gap-2 mt-1.5 flex-wrap">
+                  <span className="px-1.5 md:px-2 py-0.5 bg-sv-red/15 text-sv-red text-[10px] md:text-xs rounded border border-sv-red/20 font-medium">
                     {channel.group}
                   </span>
-                  <span className="px-2 py-0.5 bg-sv-elevated text-sv-text-secondary text-xs rounded">
+                  <span className="px-1.5 md:px-2 py-0.5 bg-sv-elevated text-sv-text-secondary text-[10px] md:text-xs rounded">
                     {channel.language}
                   </span>
-                  <span className="flex items-center gap-1 px-2 py-0.5 bg-sv-red text-white text-[10px] font-bold rounded uppercase tracking-wider">
-                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                  <span className="flex items-center gap-1 px-1.5 md:px-2 py-0.5 bg-sv-red text-white text-[9px] md:text-[10px] font-bold rounded uppercase tracking-wider">
+                    <span className="w-1 h-1 md:w-1.5 md:h-1.5 rounded-full bg-white animate-pulse" />
                     LIVE
                   </span>
                 </div>
@@ -135,8 +135,8 @@ export default function WatchLivePage() {
           </div>
 
           {/* Related channels sidebar */}
-          <div className="animate-fade-in">
-            <h2 className="text-lg font-semibold text-sv-text mb-4 flex items-center gap-2">
+          <div className="animate-fade-in mt-2 xl:mt-0">
+            <h2 className="text-base md:text-lg font-semibold text-sv-text mb-3 md:mb-4 flex items-center gap-2">
               <span>More {channel.group} Channels</span>
               {related.length > 0 && (
                 <span className="text-xs text-sv-text-muted bg-sv-elevated px-2 py-0.5 rounded-full font-normal">
@@ -147,7 +147,7 @@ export default function WatchLivePage() {
             {related.length === 0 ? (
               <p className="text-sv-text-muted text-sm">No other channels in this category.</p>
             ) : (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-2 gap-3">
                 {related.map(ch => (
                   <ChannelCard key={ch.id} channel={ch} />
                 ))}
