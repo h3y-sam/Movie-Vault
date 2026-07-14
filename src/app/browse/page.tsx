@@ -40,7 +40,16 @@ export default async function BrowsePage() {
   const topRated = topRatedRes?.results || [];
   const bollywood = bollywoodRes?.results || [];
   const anime = animeRes?.results || [];
-  const heroItems = trending.slice(0, 6);
+  // Select the highest-profile blockbuster titles for the hero banner (dynamic like Netflix/Hotstar)
+  const allHeroCandidates = [...trending, ...movies, ...tvShows];
+  const uniqueCandidates = Array.from(
+    new Map(allHeroCandidates.map((item) => [item.id, item])).values()
+  );
+  const heroItems = uniqueCandidates
+    .filter((item) => item.backdrop_path && item.popularity > 20)
+    .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+    .slice(0, 8);
+
   const newReleases = [...movies.slice(0, 6), ...tvShows.slice(0, 4)];
   const actionAdventure = trending.filter((item) => item.genre_ids?.includes(28) || item.genre_ids?.includes(12));
 
@@ -56,6 +65,7 @@ export default async function BrowsePage() {
           title="🔥 Trending Now"
           items={trending}
           seeAllHref="/movies"
+          accent="red"
         />
 
         <TopTenRow
@@ -67,30 +77,35 @@ export default async function BrowsePage() {
           title="Bollywood Hits"
           items={bollywood}
           seeAllHref="/bollywood"
+          accent="gold"
         />
 
         <ContentRow
           title="Popular TV Series"
           items={tvShows}
           seeAllHref="/series"
+          accent="purple"
         />
 
         <ContentRow
           title="Top Rated of All Time"
           items={topRated}
           seeAllHref="/movies"
+          accent="gold"
         />
 
         <ContentRow
           title="🎌 Anime"
           items={anime}
           seeAllHref="/anime"
+          accent="purple"
         />
 
         <ContentRow
           title="New Arrivals"
           items={newReleases}
           seeAllHref="/movies"
+          accent="red"
         />
 
         {actionAdventure.length > 0 && (
@@ -98,6 +113,7 @@ export default async function BrowsePage() {
             title="Action & Adventure"
             items={actionAdventure}
             seeAllHref="/movies"
+            accent="purple"
           />
         )}
       </div>

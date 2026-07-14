@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, use } from 'react';
-import { Search as SearchIcon, ArrowUpDown } from 'lucide-react';
+import { Search as SearchIcon, ArrowUpDown, Sparkles } from 'lucide-react';
 import MovieCard from '@/components/content/MovieCard';
 import { tmdb } from '@/lib/tmdb';
 import { MediaItem } from '@/types/tmdb.types';
@@ -106,49 +106,56 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
   const displayItems = getSortedItems(getFilteredItems());
 
   return (
-    <div className="min-h-screen" style={{ paddingTop: '112px' }}>
-      <div className="sv-container mb-8">
-        <h1 className="text-3xl md:text-4xl font-bold mb-6">Search</h1>
+    <div className="min-h-screen bg-[var(--sv-bg-primary)] pb-24 relative overflow-hidden" style={{ paddingTop: '112px' }}>
+      
+      {/* Background orbs */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+        <div className="bg-orb bg-orb-purple w-[500px] h-[400px] opacity-15 -top-20 right-0" />
+        <div className="bg-orb bg-orb-red w-[400px] h-[350px] opacity-10 bottom-20 left-0" />
+      </div>
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-sv-border pb-1">
+      <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-10 lg:px-16 mb-8">
+        <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight mb-6">Search</h1>
+
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.05] pb-1.5">
           {/* Tabs */}
           <div className="flex flex-wrap gap-4">
             <button
               onClick={() => setActiveTab('all')}
-              className={`pb-4 px-2 text-sm font-semibold transition-all border-b-2 cursor-pointer ${
+              className={`pb-3 px-2 text-xs font-black uppercase tracking-wider transition-all border-b-2 cursor-pointer ${
                 activeTab === 'all'
-                  ? 'border-sv-red text-white'
-                  : 'border-transparent text-sv-text-muted hover:text-white'
+                  ? 'border-[var(--sv-red)] text-white'
+                  : 'border-transparent text-[var(--sv-text-muted)] hover:text-white'
               }`}
             >
               All Results ({results.length})
             </button>
             <button
               onClick={() => setActiveTab('movies')}
-              className={`pb-4 px-2 text-sm font-semibold transition-all border-b-2 cursor-pointer ${
+              className={`pb-3 px-2 text-xs font-black uppercase tracking-wider transition-all border-b-2 cursor-pointer ${
                 activeTab === 'movies'
-                  ? 'border-sv-red text-white'
-                  : 'border-transparent text-sv-text-muted hover:text-white'
+                  ? 'border-[var(--sv-red)] text-white'
+                  : 'border-transparent text-[var(--sv-text-muted)] hover:text-white'
               }`}
             >
               Movies ({movies.length})
             </button>
             <button
               onClick={() => setActiveTab('tv')}
-              className={`pb-4 px-2 text-sm font-semibold transition-all border-b-2 cursor-pointer ${
+              className={`pb-3 px-2 text-xs font-black uppercase tracking-wider transition-all border-b-2 cursor-pointer ${
                 activeTab === 'tv'
-                  ? 'border-sv-red text-white'
-                  : 'border-transparent text-sv-text-muted hover:text-white'
+                  ? 'border-[var(--sv-red)] text-white'
+                  : 'border-transparent text-[var(--sv-text-muted)] hover:text-white'
               }`}
             >
               TV Shows ({tvShows.length})
             </button>
             <button
               onClick={() => setActiveTab('anime')}
-              className={`pb-4 px-2 text-sm font-semibold transition-all border-b-2 cursor-pointer ${
+              className={`pb-3 px-2 text-xs font-black uppercase tracking-wider transition-all border-b-2 cursor-pointer ${
                 activeTab === 'anime'
-                  ? 'border-sv-red text-white'
-                  : 'border-transparent text-sv-text-muted hover:text-white'
+                  ? 'border-[var(--sv-red)] text-white'
+                  : 'border-transparent text-[var(--sv-text-muted)] hover:text-white'
               }`}
             >
               Anime ({anime.length})
@@ -158,51 +165,50 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
           {/* Sort Dropdown */}
           {results.length > 0 && (
             <div className="flex items-center gap-2 mb-3 md:mb-0">
-              <ArrowUpDown className="w-4 h-4 text-sv-text-muted" />
-              <span className="text-xs text-sv-text-muted font-bold uppercase tracking-wider">Sort by:</span>
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as any)}
-                className="bg-[#13131a] border border-white/5 rounded-xl px-3 py-1.5 text-xs text-white outline-none cursor-pointer hover:bg-[#1c1c28] transition-all font-bold"
-              >
-                <option value="relevance">Relevance</option>
-                <option value="rating">Rating</option>
-                <option value="year">Year</option>
-              </select>
+              <ArrowUpDown className="w-3.5 h-3.5 text-[var(--sv-text-muted)]" />
+              <span className="text-[10px] text-[var(--sv-text-muted)] font-black uppercase tracking-widest">Sort by:</span>
+              
+              <div className="relative bg-white/[0.05] border border-white/[0.05] rounded-xl hover:bg-white/[0.08] transition-all overflow-hidden">
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as any)}
+                  className="pl-3 pr-8 py-1.5 text-xs text-white outline-none cursor-pointer bg-transparent font-bold appearance-none"
+                >
+                  <option value="relevance" className="bg-[var(--sv-bg-card)]">Relevance</option>
+                  <option value="rating" className="bg-[var(--sv-bg-card)]">Rating</option>
+                  <option value="year" className="bg-[var(--sv-bg-card)]">Year</option>
+                </select>
+              </div>
             </div>
           )}
         </div>
       </div>
 
-      <div className="sv-container">
+      <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-10 lg:px-16">
         {!query ? (
           <div className="text-center py-20">
-            <SearchIcon className="w-12 h-12 text-sv-text-muted mx-auto mb-4" />
-            <p className="text-sv-text-secondary text-lg">
+            <SearchIcon className="w-12 h-12 text-[var(--sv-text-muted)] mx-auto mb-4" />
+            <p className="text-[var(--sv-text-secondary)] text-base font-semibold">
               Type something in the search bar to find movies and TV shows.
             </p>
           </div>
         ) : loading ? (
-          <div className="flex justify-center py-20">
-            <div className="animate-pulse flex gap-2">
-              <div className="w-3 h-3 bg-sv-red rounded-full"></div>
-              <div className="w-3 h-3 bg-sv-red rounded-full"></div>
-              <div className="w-3 h-3 bg-sv-red rounded-full"></div>
-            </div>
+          <div className="flex justify-center py-24">
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--sv-red)]" />
           </div>
         ) : displayItems.length > 0 ? (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-5">
               {displayItems.map((item, index) => (
                 <MovieCard key={`${item.media_type || 'search'}-${item.id}-${index}`} item={item} index={index} />
               ))}
             </div>
 
-            <div className="flex items-center justify-center mt-10">
+            <div className="flex items-center justify-center mt-12">
               <button
                 onClick={() => setPage((p) => p + 1)}
                 disabled={loading || loadingMore}
-                className="px-8 py-3 rounded-xl bg-sv-red hover:bg-sv-red-hover text-white text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50 disabled:pointer-events-none cursor-pointer flex items-center gap-2 hover:scale-[1.03] active:scale-95 shadow-lg shadow-sv-red/10"
+                className="btn-primary w-full sm:w-auto text-xs font-black uppercase"
               >
                 {loadingMore ? (
                   <>
@@ -216,12 +222,13 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
             </div>
           </>
         ) : (
-          <div className="text-center py-20">
-            <p className="text-sv-text-muted text-lg">
-              No results found for "{query}".
+          <div className="text-center py-20 bg-white/[0.02] rounded-2xl border border-white/[0.05] border-dashed p-8 max-w-md mx-auto">
+            <Sparkles className="w-8 h-8 text-[var(--sv-text-muted)] mx-auto mb-4" />
+            <p className="text-white text-base font-bold">
+              No results found for &ldquo;{query}&rdquo;
             </p>
-            <p className="text-sv-text-dim text-sm mt-2">
-              Try checking your spelling or using more general terms.
+            <p className="text-[var(--sv-text-muted)] text-xs mt-1.5 leading-relaxed max-w-xs mx-auto">
+              Try checking your spelling or using more general search terms.
             </p>
           </div>
         )}

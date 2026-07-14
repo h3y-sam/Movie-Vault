@@ -3,23 +3,55 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Search, ChevronDown, Menu, X } from 'lucide-react';
+import { Search, Menu, X, Sun, Moon, User, Download } from 'lucide-react';
 import { NAV_LINKS } from '@/lib/constants';
 import { useSettingsStore } from '@/store/settingsStore';
 
 export default function Navbar() {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [isScrolled, setIsScrolled]       = useState(false);
+  const [searchOpen, setSearchOpen]       = useState(false);
+  const [searchQuery, setSearchQuery]     = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileOpen, setProfileOpen]     = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
-  const pathname = usePathname();
-  const router = useRouter();
+  const pathname  = usePathname();
+  const router    = useRouter();
 
   const { theme, toggleTheme, activeProfile, kidsMode, setActiveProfile } = useSettingsStore();
 
-  // Sync theme to root class
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [isInstallable, setIsInstallable] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      setIsInstallable(true);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+      setIsInstallable(false);
+    }
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    console.log(`PWA install choice outcome: ${outcome}`);
+    setDeferredPrompt(null);
+    setIsInstallable(false);
+  };
+
+  /* Sync theme to root class */
   useEffect(() => {
     const root = document.documentElement;
     if (theme === 'dark') {
@@ -38,9 +70,7 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
-    if (searchOpen && searchRef.current) {
-      searchRef.current.focus();
-    }
+    if (searchOpen && searchRef.current) searchRef.current.focus();
   }, [searchOpen]);
 
   useEffect(() => {
@@ -57,260 +87,343 @@ export default function Navbar() {
     }
   };
 
-  // Hide the navbar on the landing page — it has its own hero navigation
+  /* Hidden on landing */
   if (pathname === '/') return null;
 
   return (
     <>
-    <nav
-      className="fixed top-0 left-0 right-0 z-50 backdrop-blur-2xl bg-black/60 border-b border-white/10 transition-all duration-300"
-    >
-      <div
-        className="flex items-center justify-between px-6 md:px-10 lg:px-16"
+      <nav
+        id="main-navbar"
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+          isScrolled
+            ? 'navbar-blur shadow-[0_1px_40px_rgba(0,0,0,0.4)]'
+            : 'bg-transparent border-b border-transparent'
+        }`}
         style={{ height: 'var(--sv-navbar-height)' }}
       >
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-2 shrink-0 group">
-          <img
-            src="/logo.png"
-            alt="StremioTV Logo"
-            className="w-9 h-9 object-contain transition-transform duration-300 group-hover:scale-105"
-          />
-          <span className="text-white font-black text-lg tracking-tight font-sans">
-            Stremio<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e11d48] to-[#f43f5e] font-black text-lg">TV</span>
-          </span>
-          {kidsMode && (
-            <span className="bg-emerald-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded leading-none">
-              KIDS
-            </span>
-          )}
-        </Link>
-
-        {/* Desktop Nav Links */}
-        <div className="hidden lg:flex items-center gap-7 ml-10 font-sans">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={`relative py-1 text-[13px] font-semibold tracking-wide transition-colors duration-200 hover:text-white flex flex-col items-center ${
-                pathname === link.href
-                  ? 'text-white'
-                  : 'text-[#9ca3af]'
-              }`}
-            >
-              <span>{link.label}</span>
-              {pathname === link.href && (
-                <span className="absolute bottom-[-16px] left-1.5 right-1.5 h-[2.5px] rounded-full bg-sv-red shadow-[0_1px_8px_rgba(225,29,72,0.6)]" />
-              )}
-            </Link>
-          ))}
-        </div>
-
-        {/* Right Section */}
-        <div className="flex items-center gap-4">
-          {/* Desktop Search Bar (Always visible) */}
-          <form onSubmit={handleSearchSubmit} className="hidden md:flex items-center">
-            <div className="flex items-center bg-white/10 hover:bg-white/15 rounded-lg overflow-hidden w-60 focus-within:bg-white/20 focus-within:w-64 transition-all duration-300">
-              <Search className="w-4 h-4 text-[#9ca3af] ml-3 shrink-0" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search titles..."
-                className="bg-transparent text-xs text-white px-3 py-2 w-full outline-none placeholder:text-[#9ca3af]/60 font-medium font-sans"
-              />
-            </div>
-          </form>
-
-          {/* Mobile Search Toggle (If viewport is small) */}
-          <div className="md:hidden relative">
-            {searchOpen ? (
-              <form onSubmit={handleSearchSubmit} className="flex items-center">
-                <div className="flex items-center bg-[#13131a] border border-white/10 rounded-full overflow-hidden animate-slide-in-right">
-                  <Search className="w-4 h-4 text-[#9ca3af] ml-3" />
-                  <input
-                    ref={searchRef}
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search..."
-                    className="bg-transparent text-xs text-white px-3 py-1.5 w-32 outline-none placeholder:text-[#6b7280]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchOpen(false);
-                      setSearchQuery('');
-                    }}
-                    className="px-2 py-1.5 text-[#6b7280] hover:text-white transition-colors"
-                    aria-label="Close search"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <button
-                onClick={() => setSearchOpen(true)}
-                className="p-2 text-[#9ca3af] hover:text-white transition-colors cursor-pointer"
-                aria-label="Open search"
-              >
-                <Search className="w-4.5 h-4.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Profile Menu Dropdown */}
-          <div className="relative">
-            <button
-              onClick={() => setProfileOpen(!profileOpen)}
-              className="flex items-center cursor-pointer animate-fade-in"
-              aria-label="Profile menu"
-            >
-              <div
-                className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs text-white shadow bg-gradient-to-br transition-all duration-300 ${
-                  activeProfile === 'Kids'
-                    ? 'from-emerald-400 to-teal-500'
-                    : 'from-sv-red to-[#f43f5e]'
-                }`}
-              >
-                {activeProfile[0].toUpperCase()}
-              </div>
-            </button>
-
-            {profileOpen && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setProfileOpen(false)} />
-                <div className="absolute right-0 mt-2 w-48 rounded-xl bg-[#13131a] border border-white/5 shadow-xl z-20 py-1.5 animate-fade-in text-xs text-[#9ca3af]">
-                  <div className="px-4 py-2 border-b border-white/5">
-                    <p className="font-bold text-white">Profiles</p>
-                    <p className="text-[10px] text-[#6b7280] mt-0.5">
-                      Vibe: {kidsMode ? 'Kids Zone' : 'Standard View'}
-                    </p>
-                  </div>
-
-                  <div className="py-1">
-                    <button
-                      onClick={() => {
-                        setActiveProfile('Adult');
-                        setProfileOpen(false);
-                      }}
-                      className={`w-full text-left px-4 py-2 hover:bg-white/5 flex items-center gap-2 cursor-pointer ${
-                        activeProfile === 'Adult' ? 'text-sv-red font-bold' : ''
-                      }`}
-                    >
-                      <div className="w-4.5 h-4.5 rounded-full bg-gradient-to-br from-sv-red to-[#f43f5e] flex items-center justify-center text-[8px] text-white font-black">A</div>
-                      <span>Adult View</span>
-                    </button>
-                    <button
-                      onClick={() => {
-                        setActiveProfile('Kids');
-                        setProfileOpen(false);
-                      }}
-                      className={`w-full text-left px-4 py-2 hover:bg-white/5 flex items-center gap-2 cursor-pointer ${
-                        activeProfile === 'Kids' ? 'text-emerald-500 font-bold' : ''
-                      }`}
-                    >
-                      <div className="w-4.5 h-4.5 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-[8px] text-white font-black">K</div>
-                      <span>Kids View</span>
-                    </button>
-                  </div>
-
-                  <div className="border-t border-white/5 my-1" />
-
-                  {/* Settings / Theme Toggler */}
-                  <div className="py-1">
-                    <button
-                      onClick={() => {
-                        toggleTheme();
-                        setProfileOpen(false);
-                      }}
-                      className="w-full text-left px-4 py-2 hover:bg-white/5 text-white flex items-center justify-between cursor-pointer font-medium"
-                    >
-                      <span>Theme</span>
-                      <span>{theme === 'dark' ? '☀️ Light' : '🌙 Dark'}</span>
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Mobile Menu Toggle */}
-          <button
-            className="lg:hidden p-2 text-[#9ca3af] hover:text-white transition-colors cursor-pointer"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label="Toggle menu"
+        <div
+          className="flex items-center justify-between h-full px-6 md:px-10 lg:px-16"
+        >
+          {/* ── Logo ── */}
+          <Link
+            href="/"
+            id="navbar-logo"
+            className="flex items-center gap-2.5 shrink-0 group"
           >
-            {mobileMenuOpen ? (
-              <X className="w-6 h-6" />
-            ) : (
-              <Menu className="w-6 h-6" />
+            <img
+              src="/logo/stremiotv logo .png"
+              alt="StremioTV Logo"
+              className="w-8 h-8 object-contain transition-transform duration-300 group-hover:scale-110"
+            />
+            <span className="font-black text-lg tracking-tight text-[var(--sv-text-primary)] font-display">
+              Stremio
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e11d48] to-[#f43f5e]">
+                TV
+              </span>
+            </span>
+            {kidsMode && (
+              <span className="bg-emerald-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded leading-none">
+                KIDS
+              </span>
             )}
-          </button>
-        </div>
-      </div>
-    </nav>
+          </Link>
 
-      {/* Mobile Menu Drawer — rendered outside nav to avoid height clipping */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden fixed top-[var(--sv-navbar-height)] left-0 right-0 z-40 bg-[#0b0b0f] border-b border-white/5 animate-fade-in max-h-[85vh] overflow-y-auto shadow-xl">
-          <div className="py-4 px-6 md:px-10 space-y-1">
-            {/* Search row inside mobile menu */}
-            <form onSubmit={handleSearchSubmit} className="mb-4">
-              <div className="flex items-center bg-[#13131a] border border-white/5 rounded-full overflow-hidden w-full px-3.5 py-2">
-                <Search className="w-4 h-4 text-[#9ca3af] shrink-0" />
+          {/* ── Desktop Nav Links ── */}
+          <div className="hidden lg:flex items-center gap-7 ml-10">
+            {NAV_LINKS.map((link) => {
+              const isActive = pathname === link.href;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  id={`nav-link-${link.label.toLowerCase().replace(/\s+/g, '-')}`}
+                  className={`relative py-1 text-[13px] font-semibold tracking-wide transition-colors duration-200 hover:text-[var(--sv-text-primary)] flex flex-col items-center ${
+                    isActive ? 'text-[var(--sv-text-primary)] font-bold' : 'text-[var(--sv-text-secondary)]'
+                  }`}
+                >
+                  <span>{link.label}</span>
+                  {isActive && <span className="nav-link-indicator" />}
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* ── Right Controls ── */}
+          <div className="flex items-center gap-3">
+
+            {/* Desktop Search */}
+            <form
+              onSubmit={handleSearchSubmit}
+              className="hidden md:flex items-center"
+              id="navbar-search-form"
+            >
+              <div className="flex items-center rounded-xl overflow-hidden w-56 focus-within:w-64 transition-all duration-300 bg-[var(--sv-border)] hover:bg-[var(--sv-border-hover)] border border-[var(--sv-border)] focus-within:border-[var(--sv-red)]/40">
+                <Search className="w-3.5 h-3.5 text-[var(--sv-text-muted)] ml-3 shrink-0" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search titles..."
-                  className="bg-transparent text-sm text-white px-3 w-full outline-none placeholder:text-[#6b7280]"
+                  id="navbar-search-input"
+                  className="bg-transparent text-[12px] text-[var(--sv-text-primary)] px-3 py-2 w-full outline-none placeholder:text-[var(--sv-text-muted)] font-medium"
                 />
               </div>
             </form>
 
+            {/* Mobile Search Toggle */}
+            <div className="md:hidden relative">
+              {searchOpen ? (
+                <form onSubmit={handleSearchSubmit} className="flex items-center">
+                  <div className="flex items-center bg-[var(--sv-bg-card)] border border-[var(--sv-border)] rounded-full overflow-hidden animate-slide-in-right">
+                    <Search className="w-3.5 h-3.5 text-[var(--sv-text-muted)] ml-3" />
+                    <input
+                      ref={searchRef}
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search..."
+                      id="mobile-search-input"
+                      className="bg-transparent text-xs text-[var(--sv-text-primary)] px-3 py-1.5 w-32 outline-none placeholder:text-[var(--sv-text-muted)]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => { setSearchOpen(false); setSearchQuery(''); }}
+                      className="px-2 py-1.5 text-[var(--sv-text-muted)] hover:text-[var(--sv-text-primary)] transition-colors"
+                      aria-label="Close search"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <button
+                  onClick={() => setSearchOpen(true)}
+                  id="mobile-search-btn"
+                  className="p-2 text-[var(--sv-text-secondary)] hover:text-white transition-colors cursor-pointer"
+                  aria-label="Open search"
+                >
+                  <Search className="w-4.5 h-4.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Theme Toggle */}
+            <button
+              onClick={toggleTheme}
+              id="navbar-theme-toggle"
+              className="hidden md:flex p-2 rounded-lg text-[var(--sv-text-secondary)] hover:text-white hover:bg-white/[0.06] transition-all duration-200 cursor-pointer"
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark'
+                ? <Sun className="w-4 h-4" />
+                : <Moon className="w-4 h-4" />
+              }
+            </button>
+
+            {/* Profile Menu */}
+            <div className="relative">
+              <button
+                onClick={() => setProfileOpen(!profileOpen)}
+                id="navbar-profile-btn"
+                className="flex items-center cursor-pointer"
+                aria-label="Profile menu"
+                aria-expanded={profileOpen}
+              >
+                <div
+                  className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs text-white shadow-lg bg-gradient-to-br transition-all duration-300 ring-2 ring-transparent hover:ring-white/20 ${
+                    activeProfile === 'Kids'
+                      ? 'from-emerald-400 to-teal-500'
+                      : 'from-[#e11d48] to-[#f43f5e]'
+                  }`}
+                >
+                  {activeProfile[0].toUpperCase()}
+                </div>
+              </button>
+
+              {profileOpen && (
+                <>
+                  <div className="fixed inset-0 z-10" onClick={() => setProfileOpen(false)} />
+                  <div
+                    id="profile-dropdown"
+                    className="absolute right-0 mt-2 w-52 rounded-2xl border border-white/[0.06] shadow-2xl z-20 py-1.5 animate-scale-in overflow-hidden"
+                    style={{
+                      background: 'var(--sv-bg-glass)',
+                      backdropFilter: 'blur(var(--sv-glass-blur))',
+                    }}
+                  >
+                    {/* Header */}
+                    <div className="px-4 py-3 border-b border-white/[0.06]">
+                      <p className="font-bold text-white text-sm">Profiles</p>
+                      <p className="text-[10px] text-[var(--sv-text-muted)] mt-0.5">
+                        Mode: {kidsMode ? 'Kids Zone 🧒' : 'Standard View'}
+                      </p>
+                    </div>
+
+                    {/* Profile switcher */}
+                    <div className="py-1.5">
+                      {(['Adult', 'Kids'] as const).map((profile) => (
+                        <button
+                          key={profile}
+                          id={`profile-${profile.toLowerCase()}`}
+                          onClick={() => { setActiveProfile(profile); setProfileOpen(false); }}
+                          className={`w-full text-left px-4 py-2 hover:bg-white/[0.05] flex items-center gap-2.5 cursor-pointer text-xs transition-colors ${
+                            activeProfile === profile
+                              ? profile === 'Kids' ? 'text-emerald-400 font-bold' : 'text-[var(--sv-red)] font-bold'
+                              : 'text-[var(--sv-text-secondary)]'
+                          }`}
+                        >
+                          <div
+                            className={`w-5 h-5 rounded-full bg-gradient-to-br flex items-center justify-center text-[8px] text-white font-black ${
+                              profile === 'Kids'
+                                ? 'from-emerald-400 to-teal-500'
+                                : 'from-[var(--sv-red)] to-[#f43f5e]'
+                            }`}
+                          >
+                            {profile[0]}
+                          </div>
+                          <span>{profile} View</span>
+                          {activeProfile === profile && (
+                            <span className="ml-auto w-1.5 h-1.5 rounded-full bg-current" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="border-t border-white/[0.06] my-1" />
+
+                    {/* Theme toggle in dropdown */}
+                    <button
+                      onClick={() => { toggleTheme(); setProfileOpen(false); }}
+                      id="profile-theme-btn"
+                      className="w-full text-left px-4 py-2 hover:bg-white/[0.05] text-[var(--sv-text-secondary)] hover:text-white flex items-center justify-between cursor-pointer text-xs font-medium transition-colors"
+                    >
+                      <span>Theme</span>
+                      <span>{theme === 'dark' ? '☀️ Light' : '🌙 Dark'}</span>
+                    </button>
+
+                    {isInstallable && (
+                      <>
+                        <div className="border-t border-white/[0.06] my-1" />
+                        <button
+                          onClick={() => { handleInstallClick(); setProfileOpen(false); }}
+                          id="profile-install-btn"
+                          className="w-full text-left px-4 py-2 hover:bg-white/[0.05] text-emerald-400 hover:text-emerald-300 flex items-center justify-between cursor-pointer text-xs font-bold transition-colors"
+                        >
+                          <span>Install Desktop App</span>
+                          <span>📥</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Mobile Menu Toggle */}
+            <button
+              className="lg:hidden p-2 text-[var(--sv-text-secondary)] hover:text-white transition-colors cursor-pointer rounded-lg hover:bg-white/[0.06]"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              id="mobile-menu-toggle"
+              aria-label="Toggle mobile menu"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      {/* ── Mobile Drawer ── */}
+      {mobileMenuOpen && (
+        <div
+          id="mobile-menu-drawer"
+          className="lg:hidden fixed top-[var(--sv-navbar-height)] left-0 right-0 z-40 border-b border-white/[0.05] animate-fade-in-down max-h-[85vh] overflow-y-auto shadow-2xl"
+          style={{
+            background: 'var(--sv-bg-glass)',
+            backdropFilter: 'blur(var(--sv-glass-blur))',
+          }}
+        >
+          <div className="py-4 px-6 space-y-1">
+            {/* Mobile search */}
+            <form onSubmit={handleSearchSubmit} className="mb-4">
+              <div className="flex items-center bg-white/[0.06] border border-white/[0.06] rounded-xl overflow-hidden w-full px-3.5 py-2">
+                <Search className="w-3.5 h-3.5 text-[var(--sv-text-muted)] shrink-0" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search titles..."
+                  className="bg-transparent text-sm text-white px-3 w-full outline-none placeholder:text-[var(--sv-text-muted)]"
+                />
+              </div>
+            </form>
+
+            {/* Nav links */}
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`block py-3 px-4 rounded-lg text-base font-medium transition-colors ${
+                id={`mobile-nav-${link.label.toLowerCase().replace(/\s+/g, '-')}`}
+                className={`block py-3 px-4 rounded-xl text-sm font-semibold transition-colors ${
                   pathname === link.href
-                    ? 'text-white bg-white/5 font-semibold'
-                    : 'text-[#9ca3af] hover:text-white hover:bg-white/5'
+                    ? 'text-white bg-white/[0.07] border border-white/[0.06]'
+                    : 'text-[var(--sv-text-secondary)] hover:text-white hover:bg-white/[0.04]'
                 }`}
               >
                 {link.label}
               </Link>
             ))}
 
-            {/* Mobile Settings Section */}
-            <div className="border-t border-white/5 my-3 pt-3">
-              <p className="text-[10px] text-[#6b7280] font-bold uppercase tracking-wider px-4 mb-2">Profile & Settings</p>
-              
+            {/* Mobile settings */}
+            <div className="border-t border-white/[0.05] pt-3 mt-3">
+              <p className="text-[9px] text-[var(--sv-text-muted)] font-bold uppercase tracking-widest px-4 mb-2">
+                Profile & Settings
+              </p>
+
               <button
-                onClick={() => {
-                  setActiveProfile(activeProfile === 'Adult' ? 'Kids' : 'Adult');
-                }}
-                className="w-full flex items-center justify-between py-2 px-4 rounded-lg text-sm text-[#9ca3af] hover:text-white cursor-pointer"
+                id="mobile-profile-toggle"
+                onClick={() => setActiveProfile(activeProfile === 'Adult' ? 'Kids' : 'Adult')}
+                className="w-full flex items-center justify-between py-2.5 px-4 rounded-xl text-sm text-[var(--sv-text-secondary)] hover:text-white hover:bg-white/[0.04] cursor-pointer transition-colors"
               >
-                <span>Active Profile</span>
-                <span className={`text-[10px] px-2 py-0.5 rounded font-black text-white ${
-                  activeProfile === 'Kids' ? 'bg-emerald-500' : 'bg-sv-red'
-                }`}>
+                <span className="flex items-center gap-2">
+                  <User className="w-3.5 h-3.5" />
+                  Active Profile
+                </span>
+                <span
+                  className={`text-[9px] px-2 py-0.5 rounded font-black text-white ${
+                    activeProfile === 'Kids' ? 'bg-emerald-500' : 'bg-[var(--sv-red)]'
+                  }`}
+                >
                   {activeProfile.toUpperCase()}
                 </span>
               </button>
 
               <button
+                id="mobile-theme-toggle"
                 onClick={() => toggleTheme()}
-                className="w-full flex items-center justify-between py-2 px-4 rounded-lg text-sm text-[#9ca3af] hover:text-white cursor-pointer"
+                className="w-full flex items-center justify-between py-2.5 px-4 rounded-xl text-sm text-[var(--sv-text-secondary)] hover:text-white hover:bg-white/[0.04] cursor-pointer transition-colors"
               >
-                <span>Vibe Theme</span>
+                <span className="flex items-center gap-2">
+                  {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+                  Theme
+                </span>
                 <span className="text-xs font-semibold text-white">
                   {theme === 'dark' ? '🌙 Dark' : '☀️ Light'}
                 </span>
               </button>
+
+              {isInstallable && (
+                <button
+                  id="mobile-install-app"
+                  onClick={() => { handleInstallClick(); setMobileMenuOpen(false); }}
+                  className="w-full flex items-center justify-between py-2.5 px-4 rounded-xl text-sm text-emerald-400 hover:text-emerald-300 hover:bg-white/[0.04] cursor-pointer font-bold transition-colors"
+                >
+                  <span className="flex items-center gap-2">
+                    <Download className="w-3.5 h-3.5" />
+                    Install App
+                  </span>
+                  <span>📥</span>
+                </button>
+              )}
             </div>
           </div>
         </div>

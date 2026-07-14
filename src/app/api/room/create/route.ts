@@ -2,8 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createRoom, generateRoomCode } from '@/lib/room-store';
 import { pusherServer } from '@/lib/pusher-server';
 import type { RoomMember } from '@/types/room.types';
+import { rateLimit } from '@/lib/rate-limiter';
 
 export async function POST(req: NextRequest) {
+  // DDoS/Spam Protection: Limit room creation requests to 20 per minute per IP
+  if (rateLimit(req, 20)) {
+    return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 });
+  }
+
   try {
     const body = await req.json();
     const { movieId, mediaType, season, episode, title, poster, hostId, hostName, hostAvatar, hostColor } = body;

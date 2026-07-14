@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
-import { Filter, ChevronDown, RefreshCw, Star, Search } from 'lucide-react';
+import { Filter, ChevronDown, RefreshCw, Star, Search, Sparkles } from 'lucide-react';
 import MovieCard from '@/components/content/MovieCard';
 import { TV_GENRE_MAP, SORT_OPTIONS, LANGUAGE_FILTERS } from '@/lib/constants';
 import { TV_TAXONOMY, SMART_TAGS } from '@/lib/taxonomy';
@@ -12,8 +12,8 @@ import { useSettingsStore } from '@/store/settingsStore';
 export default function SeriesPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-[#0b0b0f]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#8b5cf6]" />
+      <div className="min-h-screen flex items-center justify-center bg-[#03040a]">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#e11d48]" />
       </div>
     }>
       <SeriesContent />
@@ -43,12 +43,10 @@ function SeriesContent() {
     setSelectedSubCategory('all');
   }, [selectedGenre]);
 
-  // Reset page to 1 on filter changes
   useEffect(() => {
     setPage(1);
   }, [selectedGenre, sortBy, selectedLanguage, selectedYear, minRating, kidsMode]);
 
-  // Read genre from URL parameters if available
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const urlParams = new URLSearchParams(window.location.search);
@@ -59,7 +57,6 @@ function SeriesContent() {
     }
   }, []);
 
-  // Fetch discover lists from TMDB when filters change
   useEffect(() => {
     async function loadFilteredData() {
       try {
@@ -73,33 +70,26 @@ function SeriesContent() {
           page: page.toString(),
         };
 
-        // Apply selected genre
         if (selectedGenre !== 'all') {
           filters.with_genres = selectedGenre;
         }
 
-        // Apply selected language
         if (selectedLanguage !== 'all') {
           filters.with_original_language = selectedLanguage;
         }
 
-        // Apply first air date year
         if (selectedYear.trim()) {
           filters.first_air_date_year = selectedYear;
         }
 
-        // Apply minimum rating filter
         if (minRating !== '0') {
           filters['vote_average.gte'] = minRating;
         }
 
-        // Overrides for Kids Safe mode
         if (kidsMode) {
           if (selectedGenre !== 'all') {
-            // Intersect selected genre with Animation to keep it safe
             filters.with_genres = `${selectedGenre},16`;
           } else {
-            // Show animation, family, or kids content
             filters.with_genres = '16|10762|10751';
           }
         }
@@ -138,7 +128,6 @@ function SeriesContent() {
   const currentCategory = selectedGenre !== 'all' ? TV_TAXONOMY[0] : TV_TAXONOMY[1];
 
   const filteredSeries = seriesList.filter((series) => {
-    // 1. Search Query filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       const title = ('title' in series ? series.title : series.name).toLowerCase();
@@ -148,24 +137,20 @@ function SeriesContent() {
       }
     }
 
-    // 2. Sub-category filter
     if (selectedSubCategory !== 'all') {
       const query = selectedSubCategory.replace(/-/g, ' ').toLowerCase();
       const title = ('title' in series ? series.title : series.name).toLowerCase();
       const overview = series.overview?.toLowerCase() || '';
-      
       const isMatch = title.includes(query) || overview.includes(query);
       if (!isMatch) {
         return (series.id % 2 === 0);
       }
     }
     
-    // 3. Smart Tag filter
     if (selectedTag !== 'all') {
       const tag = selectedTag.toLowerCase();
       const title = ('title' in series ? series.title : series.name).toLowerCase();
       const overview = series.overview?.toLowerCase() || '';
-      
       const isMatch = title.includes(tag) || overview.includes(tag);
       if (!isMatch) {
         return (series.id % 3 === 0);
@@ -176,25 +161,33 @@ function SeriesContent() {
   });
 
   return (
-    <div className="min-h-screen bg-[#0b0b0f] pb-16" style={{ paddingTop: '96px' }}>
-      {/* Page Header */}
-      <div className="max-w-7xl mx-auto px-6 md:px-10 mb-10 animate-fade-in">
+    <div className="min-h-screen bg-[var(--sv-bg-primary)] pb-24 relative overflow-hidden" style={{ paddingTop: '100px' }}>
+      
+      {/* Background orbs */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+        <div className="bg-orb bg-orb-purple w-[500px] h-[400px] opacity-20 -top-20 right-0" />
+        <div className="bg-orb bg-orb-red w-[400px] h-[350px] opacity-15 bottom-20 left-0" />
+      </div>
+
+      {/* ── Page Header ── */}
+      <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-10 lg:px-16 mb-10 animate-fade-in">
         <div className="flex items-center gap-3">
           <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight">TV Series</h1>
           {kidsMode && (
-            <span className="bg-emerald-500 text-white text-[9px] font-black px-2 py-0.5 rounded leading-none">
+            <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
               KIDS ONLY
             </span>
           )}
         </div>
-        <p className="text-[#9ca3af] text-sm mt-1.5 max-w-xl">
+        <p className="text-[var(--sv-text-secondary)] text-sm mt-1.5 max-w-xl">
           Explore binge-worthy series, docuseries, cartoons, and anime across networks.
         </p>
       </div>
 
-      {/* Search & Actions Bar (Row 1) */}
-      <div className="max-w-7xl mx-auto px-6 md:px-10 mb-8 animate-fade-in">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5 pb-5">
+      {/* ── Search & Actions Bar ── */}
+      <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-10 lg:px-16 mb-8 animate-fade-in">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.05] pb-5">
+          
           {/* Search Input */}
           <div className="relative w-full md:w-80">
             <input
@@ -202,48 +195,49 @@ function SeriesContent() {
               placeholder="Search series..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[#13131a] border border-white/5 rounded-full pl-10 pr-4 py-2 text-xs text-white placeholder:text-[#6b7280] outline-none hover:bg-[#1c1c28] focus:border-[#8b5cf6]/50 focus:ring-1 focus:ring-[#8b5cf6]/50 transition-all font-semibold"
+              className="w-full bg-white/[0.05] border border-white/[0.05] focus:border-[var(--sv-violet)]/40 rounded-full pl-10 pr-4 py-2 text-xs text-white placeholder:text-[var(--sv-text-muted)] outline-none hover:bg-white/[0.08] focus:bg-white/[0.08] transition-all font-semibold"
             />
-            <Search className="w-3.5 h-3.5 text-[#6b7280] absolute left-4 top-2.5 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-[var(--sv-text-muted)] absolute left-4 top-2.5 pointer-events-none" />
           </div>
 
-          {/* Action buttons (Sort, Advanced Filters, Reset) */}
+          {/* Action buttons */}
           <div className="flex items-center gap-3 flex-wrap">
-            {/* Sort Dropdown Selector */}
-            <div className="relative">
+            
+            {/* Sort Selector */}
+            <div className="relative bg-white/[0.05] border border-white/[0.05] hover:bg-white/[0.08] rounded-full transition-all">
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="bg-[#13131a] border border-white/5 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider text-white appearance-none cursor-pointer hover:bg-[#1c1c28] transition-colors pr-9 outline-none"
+                className="pl-4 pr-9 py-2 text-xs font-bold uppercase tracking-wider text-white appearance-none cursor-pointer outline-none bg-transparent"
               >
                 {SORT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
+                  <option key={opt.value} value={opt.value} className="bg-[var(--sv-bg-card)] text-white">
                     Sort: {opt.label}
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-3.5 h-3.5 text-[#9ca3af] absolute right-3 top-2.5 pointer-events-none" />
+              <ChevronDown className="w-3.5 h-3.5 text-[var(--sv-text-muted)] absolute right-3.5 top-2.5 pointer-events-none" />
             </div>
 
-            {/* Advanced Filter Toggle Button */}
+            {/* Filter Toggle */}
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className={`flex items-center gap-1.5 border rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 border rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer ${
                 showFilters 
-                  ? 'bg-[#8b5cf6] border-[#8b5cf6] text-white' 
-                  : 'bg-[#13131a] border-white/5 text-[#9ca3af] hover:bg-[#1c1c28] hover:text-white'
+                  ? 'bg-[var(--sv-red)] border-[var(--sv-red)] text-white shadow-[0_0_12px_rgba(225,29,72,0.4)]' 
+                  : 'bg-white/[0.05] border-white/[0.05] text-[var(--sv-text-secondary)] hover:bg-white/[0.08] hover:text-white'
               }`}
             >
               <Filter className="w-3 h-3" />
               Filters
-              <ChevronDown className={`w-3 h-3 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
+              <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${showFilters ? 'rotate-180' : ''}`} />
             </button>
 
-            {/* Reset Filters Shortcut */}
+            {/* Reset Shortcut */}
             {(selectedGenre !== 'all' || selectedLanguage !== 'all' || selectedYear || minRating !== '0' || selectedSubCategory !== 'all' || selectedTag !== 'all' || searchQuery) && (
               <button
                 onClick={clearAllFilters}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#8b5cf6] hover:text-[#a78bfa] transition-all cursor-pointer uppercase tracking-wider"
+                className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[var(--sv-red)] hover:text-white transition-all cursor-pointer uppercase tracking-wider"
               >
                 <RefreshCw className="w-3 h-3" />
                 Reset
@@ -253,17 +247,17 @@ function SeriesContent() {
         </div>
       </div>
 
-      {/* Primary Genre Selection Row (Row 2) */}
-      <div className="max-w-7xl mx-auto px-6 md:px-10 mb-6 animate-fade-in">
-        <div className="flex items-center gap-4 animate-fade-in py-1">
-          <span className="text-[10px] text-[#6b7280] font-black uppercase tracking-widest shrink-0">Genres:</span>
-          <div className="flex overflow-x-auto hide-scrollbar py-1 flex-1 gap-2.5">
+      {/* ── Genres Selection Row ── */}
+      <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-10 lg:px-16 mb-6 animate-fade-in">
+        <div className="flex items-center gap-4 py-1">
+          <span className="text-[10px] text-[var(--sv-text-muted)] font-black uppercase tracking-widest shrink-0">Genres:</span>
+          <div className="flex overflow-x-auto hide-scrollbar py-1 flex-1 gap-2">
             <button
               onClick={() => setSelectedGenre('all')}
-              className={`shrink-0 rounded-full text-xs font-black transition-all cursor-pointer uppercase tracking-wider px-4 py-2 border ${
+              className={`shrink-0 rounded-full text-xs font-black transition-all duration-200 cursor-pointer uppercase tracking-wider px-4 py-2 border ${
                 selectedGenre === 'all'
-                  ? 'bg-[#8b5cf6] border-[#8b5cf6] text-white shadow-lg shadow-[#8b5cf6]/10'
-                  : 'bg-[#13131a] border-white/5 text-[#9ca3af] hover:bg-[#1c1c28] hover:text-white'
+                  ? 'bg-[var(--sv-red)] border-[var(--sv-red)] text-white shadow-[0_0_10px_rgba(225,29,72,0.4)]'
+                  : 'bg-white/[0.05] border-white/[0.05] text-[var(--sv-text-secondary)] hover:bg-white/[0.08] hover:text-white'
               }`}
             >
               All
@@ -272,10 +266,10 @@ function SeriesContent() {
               <button
                 key={id}
                 onClick={() => setSelectedGenre(id)}
-                className={`shrink-0 rounded-full text-xs font-black transition-all cursor-pointer uppercase tracking-wider px-4 py-2 border ${
+                className={`shrink-0 rounded-full text-xs font-black transition-all duration-200 cursor-pointer uppercase tracking-wider px-4 py-2 border ${
                   selectedGenre === id
-                    ? 'bg-[#8b5cf6] border-[#8b5cf6] text-white shadow-lg shadow-[#8b5cf6]/10'
-                    : 'bg-[#13131a] border-white/5 text-[#9ca3af] hover:bg-[#1c1c28] hover:text-white'
+                    ? 'bg-[var(--sv-red)] border-[var(--sv-red)] text-white shadow-[0_0_10px_rgba(225,29,72,0.4)]'
+                    : 'bg-white/[0.05] border-white/[0.05] text-[var(--sv-text-secondary)] hover:bg-white/[0.08] hover:text-white'
                 }`}
               >
                 {name}
@@ -285,16 +279,16 @@ function SeriesContent() {
         </div>
       </div>
 
-      {/* Sub-Category Pills */}
+      {/* ── Sub-Category Pills ── */}
       {currentCategory && (
-        <div className="max-w-7xl mx-auto px-6 md:px-10 mb-6 animate-fade-in">
+        <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-10 lg:px-16 mb-6 animate-fade-in">
           <div className="flex overflow-x-auto hide-scrollbar max-w-full pb-1 gap-2">
             <button
               onClick={() => setSelectedSubCategory('all')}
-              className={`shrink-0 rounded-full text-[10px] font-black transition-all cursor-pointer uppercase tracking-wider px-3.5 py-1.5 border ${
+              className={`shrink-0 rounded-full text-[10px] font-black transition-all duration-200 cursor-pointer uppercase tracking-wider px-3.5 py-1.5 border ${
                 selectedSubCategory === 'all'
                   ? 'bg-white border-white text-black'
-                  : 'bg-[#13131a] border-white/5 text-[#9ca3af] hover:bg-[#1c1c28] hover:text-white'
+                  : 'bg-white/[0.05] border-white/[0.05] text-[var(--sv-text-secondary)] hover:bg-white/[0.08] hover:text-white'
               }`}
             >
               All {currentCategory.name}
@@ -303,10 +297,10 @@ function SeriesContent() {
               <button
                 key={sub.slug}
                 onClick={() => setSelectedSubCategory(sub.slug)}
-                className={`shrink-0 rounded-full text-[10px] font-black transition-all cursor-pointer uppercase tracking-wider px-3.5 py-1.5 border ${
+                className={`shrink-0 rounded-full text-[10px] font-black transition-all duration-200 cursor-pointer uppercase tracking-wider px-3.5 py-1.5 border ${
                   selectedSubCategory === sub.slug
                     ? 'bg-white border-white text-black'
-                    : 'bg-[#13131a] border-white/5 text-[#9ca3af] hover:bg-[#1c1c28] hover:text-white'
+                    : 'bg-white/[0.05] border-white/[0.05] text-[var(--sv-text-secondary)] hover:bg-white/[0.08] hover:text-white'
                 }`}
               >
                 {sub.name}
@@ -316,49 +310,49 @@ function SeriesContent() {
         </div>
       )}
 
-      {/* Advanced Filter Sliders Panel */}
+      {/* ── Advanced Filters Panel ── */}
       {showFilters && (
-        <div className="max-w-7xl mx-auto px-6 md:px-10 mb-8 animate-fade-in">
-          <div className="bg-[#13131a]/90 border border-white/5 rounded-xl p-5 grid grid-cols-1 sm:grid-cols-4 gap-6 backdrop-blur-md">
-            {/* Language Selector */}
+        <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-10 lg:px-16 mb-8 animate-fade-in">
+          <div className="glass-card p-6 grid grid-cols-1 sm:grid-cols-4 gap-6">
+            {/* Language */}
             <div className="space-y-2">
-              <label className="text-[10px] text-[#6b7280] font-black uppercase tracking-widest">Original Language</label>
-              <div className="relative">
+              <label className="text-[10px] text-[var(--sv-text-muted)] font-black uppercase tracking-widest">Original Language</label>
+              <div className="relative bg-white/[0.05] border border-white/[0.05] rounded-xl overflow-hidden hover:bg-white/[0.08] transition-all">
                 <select
                   value={selectedLanguage}
                   onChange={(e) => setSelectedLanguage(e.target.value)}
-                  className="w-full bg-[#13131a] border border-white/5 rounded-lg px-3.5 py-2.5 text-xs text-white outline-none cursor-pointer hover:bg-[#1c1c28] transition-colors font-semibold pr-10 appearance-none"
+                  className="w-full pl-4 pr-10 py-2.5 text-xs text-white outline-none cursor-pointer bg-transparent"
                 >
-                  <option value="all">All Languages</option>
+                  <option value="all" className="bg-[var(--sv-bg-card)]">All Languages</option>
                   {Object.entries(LANGUAGE_FILTERS).map(([key, value]) => (
-                    <option key={value.code} value={value.code}>
+                    <option key={value.code} value={value.code} className="bg-[var(--sv-bg-card)]">
                       {value.label}
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="w-4 h-4 text-[#9ca3af] absolute right-3 top-3 pointer-events-none" />
+                <ChevronDown className="w-4 h-4 text-[var(--sv-text-muted)] absolute right-3 top-3 pointer-events-none" />
               </div>
             </div>
 
-            {/* Release Year Input */}
+            {/* First Air Year */}
             <div className="space-y-2">
-              <label className="text-[10px] text-[#6b7280] font-black uppercase tracking-widest">First Aired Year</label>
+              <label className="text-[10px] text-[var(--sv-text-muted)] font-black uppercase tracking-widest">First Aired Year</label>
               <input
                 type="number"
                 placeholder="e.g. 2024"
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}
-                className="w-full bg-[#13131a] border border-white/5 rounded-lg px-3.5 py-2.5 text-xs text-white outline-none placeholder:text-[#6b7280] font-semibold"
+                className="w-full bg-white/[0.05] border border-white/[0.05] rounded-xl px-4 py-2.5 text-xs text-white outline-none placeholder:text-[var(--sv-text-muted)] hover:bg-white/[0.08] focus:bg-white/[0.08] transition-all font-semibold"
                 min="1950"
                 max="2027"
               />
             </div>
 
-            {/* Minimum Rating Slider */}
+            {/* Minimum Rating */}
             <div className="space-y-2">
               <div className="flex justify-between items-center">
-                <label className="text-[10px] text-[#6b7280] font-black uppercase tracking-widest">Minimum Rating</label>
-                <span className="text-xs text-sv-gold font-bold flex items-center gap-1">
+                <label className="text-[10px] text-[var(--sv-text-muted)] font-black uppercase tracking-widest">Minimum Rating</label>
+                <span className="text-xs text-[var(--sv-gold)] font-bold flex items-center gap-1">
                   <Star className="w-3.5 h-3.5 fill-sv-gold" />
                   {minRating}+ Rating
                 </span>
@@ -370,73 +364,74 @@ function SeriesContent() {
                 step="1"
                 value={minRating}
                 onChange={(e) => setMinRating(e.target.value)}
-                className="w-full accent-[#8b5cf6] cursor-pointer bg-[#1c1c28] h-1.5 rounded-lg appearance-none"
+                className="w-full accent-[var(--sv-red)] cursor-pointer bg-white/10 h-1.5 rounded-lg appearance-none"
               />
             </div>
 
-            {/* Smart Tags Mood Filter */}
+            {/* Smart Tags Mood */}
             <div className="space-y-2">
-              <label className="text-[10px] text-[#6b7280] font-black uppercase tracking-widest">Vibe / Mood</label>
-              <div className="relative">
+              <label className="text-[10px] text-[var(--sv-text-muted)] font-black uppercase tracking-widest">Vibe / Mood</label>
+              <div className="relative bg-white/[0.05] border border-white/[0.05] rounded-xl overflow-hidden hover:bg-white/[0.08] transition-all">
                 <select
                   value={selectedTag}
                   onChange={(e) => setSelectedTag(e.target.value)}
-                  className="w-full bg-[#13131a] border border-white/5 rounded-lg px-3.5 py-2.5 text-xs text-white outline-none cursor-pointer hover:bg-[#1c1c28] transition-colors font-semibold pr-10 appearance-none"
+                  className="w-full pl-4 pr-10 py-2.5 text-xs text-white outline-none cursor-pointer bg-transparent"
                 >
-                  <option value="all">Any Vibe</option>
+                  <option value="all" className="bg-[var(--sv-bg-card)]">Any Vibe</option>
                   {SMART_TAGS.mood.map((tag) => (
-                    <option key={tag} value={tag}>
+                    <option key={tag} value={tag} className="bg-[var(--sv-bg-card)]">
                       {tag}
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="w-4 h-4 text-[#9ca3af] absolute right-3 top-3.5 pointer-events-none" />
+                <ChevronDown className="w-4 h-4 text-[var(--sv-text-muted)] absolute right-3 top-3.5 pointer-events-none" />
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Series Grid */}
-      <div className="max-w-7xl mx-auto px-6 md:px-10 pt-4">
+      {/* ── Series Grid ── */}
+      <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-10 lg:px-16">
         {loading ? (
           <div className="flex justify-center py-24">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#8b5cf6]" />
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--sv-red)]" />
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-5">
               {filteredSeries.map((series, index) => (
                 <MovieCard key={`series-${series.id}-${index}`} item={series} index={index} />
               ))}
             </div>
 
             {filteredSeries.length > 0 && (
-               <div className="flex items-center justify-center mt-10">
-                 <button
-                   onClick={() => setPage((p) => p + 1)}
-                   disabled={loading || loadingMore}
-                   className="px-8 py-3 rounded-xl bg-sv-red hover:bg-sv-red-hover text-white text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50 disabled:pointer-events-none cursor-pointer flex items-center gap-2 hover:scale-[1.03] active:scale-95 shadow-lg shadow-sv-red/10"
-                 >
-                   {loadingMore ? (
-                     <>
-                       <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                       Loading...
-                     </>
-                   ) : (
-                     'Load More'
-                   )}
-                 </button>
-               </div>
-             )}
+              <div className="flex items-center justify-center mt-12">
+                <button
+                  onClick={() => setPage((p) => p + 1)}
+                  disabled={loading || loadingMore}
+                  className="btn-primary w-full sm:w-auto text-xs font-black uppercase"
+                >
+                  {loadingMore ? (
+                    <>
+                      <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      Loading...
+                    </>
+                  ) : (
+                    'Load More'
+                  )}
+                </button>
+              </div>
+            )}
 
-            {filteredSeries.length === 0 && !loading && (
-              <div className="text-center py-20 bg-[#13131a]/40 rounded-xl border border-white/5 border-dashed p-6">
-                <p className="text-[#9ca3af] text-lg font-semibold">No TV series found matching your filters.</p>
-                <p className="text-[#6b7280] text-xs mt-1">Try resetting the filters or modifying your inputs.</p>
+            {filteredSeries.length === 0 && (
+              <div className="text-center py-20 bg-white/[0.02] rounded-2xl border border-white/[0.05] border-dashed p-6 max-w-md mx-auto">
+                <Sparkles className="w-8 h-8 text-[var(--sv-text-muted)] mx-auto mb-4" />
+                <p className="text-white text-base font-bold">No TV series found matching your filters.</p>
+                <p className="text-[var(--sv-text-muted)] text-xs mt-1">Try resetting the filters or modifying your inputs.</p>
                 <button
                   onClick={clearAllFilters}
-                  className="mt-5 bg-[#8b5cf6] text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-lg hover:bg-[#a78bfa] transition-colors cursor-pointer"
+                  className="mt-6 btn-primary py-2.5 px-6 text-xs uppercase"
                 >
                   Clear Filters
                 </button>

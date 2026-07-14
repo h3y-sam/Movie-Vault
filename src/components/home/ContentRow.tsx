@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { MediaItem } from '@/types/tmdb.types';
 import MovieCard from '@/components/content/MovieCard';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -11,27 +11,29 @@ interface ContentRowProps {
   title: string;
   items: MediaItem[];
   seeAllHref?: string;
+  accent?: 'red' | 'purple' | 'gold';
 }
 
-export default function ContentRow({ title, items, seeAllHref }: ContentRowProps) {
+const ACCENT_STYLES = {
+  red:    { dot: 'bg-[var(--sv-red)]',   text: 'text-[var(--sv-red)]',   seeAll: 'text-[var(--sv-red)] hover:text-[#f43f5e]' },
+  purple: { dot: 'bg-[var(--sv-violet)]', text: 'text-[var(--sv-violet)]', seeAll: 'text-[var(--sv-violet)] hover:text-[#a78bfa]' },
+  gold:   { dot: 'bg-[var(--sv-gold)]',   text: 'text-[var(--sv-gold)]',   seeAll: 'text-[var(--sv-gold)] hover:text-[#fbbf24]'  },
+};
+
+export default function ContentRow({ title, items, seeAllHref, accent = 'purple' }: ContentRowProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [showLeftArrow, setShowLeftArrow] = useState(false);
+  const [showLeftArrow, setShowLeftArrow]   = useState(false);
   const [showRightArrow, setShowRightArrow] = useState(true);
   const { kidsMode } = useSettingsStore();
 
   const familySafeItems = kidsMode
-    ? items.filter((item) =>
-        item.genre_ids?.some((id) => id === 16 || id === 10751 || id === 10762)
-      )
+    ? items.filter((item) => item.genre_ids?.some((id) => id === 16 || id === 10751 || id === 10762))
     : items;
 
   const scroll = (direction: 'left' | 'right') => {
     if (!scrollRef.current) return;
-    const scrollAmount = scrollRef.current.clientWidth * 0.75;
-    scrollRef.current.scrollBy({
-      left: direction === 'left' ? -scrollAmount : scrollAmount,
-      behavior: 'smooth',
-    });
+    const amount = scrollRef.current.clientWidth * 0.75;
+    scrollRef.current.scrollBy({ left: direction === 'left' ? -amount : amount, behavior: 'smooth' });
   };
 
   const handleScroll = () => {
@@ -43,63 +45,77 @@ export default function ContentRow({ title, items, seeAllHref }: ContentRowProps
 
   if (!familySafeItems.length) return null;
 
-  // Remove leading emojis/special characters from the title
   const cleanTitle = title.replace(/^[^a-zA-Z0-9]+/, '').trim();
+  const styles     = ACCENT_STYLES[accent];
 
   return (
     <section className="content-row-container mb-10 md:mb-14">
-      {/* Section Header */}
-      <div className="flex items-center justify-between px-6 md:px-10 lg:px-16" style={{ paddingTop: '1.5rem', paddingBottom: '0.75rem' }}>
-        <div className="flex items-center gap-2">
-          <span className="text-[#8b5cf6] text-xs shrink-0 select-none">●</span>
-          <h2 className="text-sm md:text-base font-extrabold text-white tracking-wider uppercase">{cleanTitle}</h2>
+      {/* ── Section Header ── */}
+      <div className="flex items-center justify-between px-6 md:px-10 lg:px-16 pt-6 pb-3">
+        <div className="flex items-center gap-2.5">
+          {/* Accent indicator */}
+          <span className={`w-1 h-5 rounded-full ${styles.dot} shadow-[0_0_8px_currentColor] opacity-80`} aria-hidden="true" />
+          <h2 className="text-sm md:text-base font-extrabold text-[var(--sv-text-primary)] tracking-wide uppercase">
+            {cleanTitle}
+          </h2>
         </div>
+
         {seeAllHref && (
           <Link
             href={seeAllHref}
-            className="text-xs font-bold text-[#8b5cf6] hover:text-[#a78bfa] transition-colors flex items-center gap-0.5 group tracking-widest uppercase"
+            className={`group flex items-center gap-1 text-[11px] font-bold tracking-widest uppercase transition-colors duration-200 ${styles.seeAll}`}
           >
             See All
-            <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            <ArrowRight className="w-3 h-3 transition-transform duration-200 group-hover:translate-x-0.5" />
           </Link>
         )}
       </div>
 
-      {/* Scrollable Row */}
+      {/* ── Scrollable Row ── */}
       <div className="relative group/row">
-        {/* Left Arrow */}
-        {showLeftArrow && (
+        {/* Left fade + arrow */}
+        <div
+          className={`absolute left-0 top-0 bottom-0 z-20 w-16 flex items-center justify-start pl-3 pointer-events-none transition-opacity duration-200 ${
+            showLeftArrow ? 'opacity-100' : 'opacity-0'
+          }`}
+          style={{ background: 'linear-gradient(to right, var(--sv-bg-primary) 0%, transparent 100%)' }}
+        >
           <button
             onClick={() => scroll('left')}
-            className="row-arrow absolute left-0 top-0 bottom-0 z-20 w-12 bg-gradient-to-r from-[#0b0b0f] to-transparent flex items-center justify-start pl-3 hover:scale-105 transition-all cursor-pointer opacity-0 group-hover/row:opacity-100"
+            className="pointer-events-auto row-arrow w-9 h-9 rounded-full bg-[var(--sv-bg-elevated)]/80 backdrop-blur-sm border border-white/[0.08] flex items-center justify-center text-white hover:bg-[var(--sv-bg-elevated)] hover:border-white/15 transition-all duration-200 cursor-pointer shadow-lg"
             aria-label="Scroll left"
           >
-            <ChevronLeft className="w-7 h-7 text-white/80" />
+            <ChevronLeft className="w-4.5 h-4.5" />
           </button>
-        )}
+        </div>
 
-        {/* Cards Container */}
+        {/* Cards */}
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="flex gap-4 overflow-x-auto hide-scrollbar px-6 md:px-10 lg:px-16 snap-x snap-mandatory"
-          style={{ paddingTop: '0.5rem', paddingBottom: '0.75rem' }}
+          className="flex gap-3 md:gap-4 overflow-x-auto hide-scrollbar px-6 md:px-10 lg:px-16 snap-x snap-mandatory"
+          style={{ paddingTop: '0.5rem', paddingBottom: '1rem' }}
         >
           {familySafeItems.map((item, index) => (
             <MovieCard key={`${item.id}-${index}`} item={item} index={index} />
           ))}
         </div>
 
-        {/* Right Arrow */}
-        {showRightArrow && (
+        {/* Right fade + arrow */}
+        <div
+          className={`absolute right-0 top-0 bottom-0 z-20 w-16 flex items-center justify-end pr-3 pointer-events-none transition-opacity duration-200 ${
+            showRightArrow ? 'opacity-100' : 'opacity-0'
+          }`}
+          style={{ background: 'linear-gradient(to left, var(--sv-bg-primary) 0%, transparent 100%)' }}
+        >
           <button
             onClick={() => scroll('right')}
-            className="row-arrow absolute right-0 top-0 bottom-0 z-20 w-12 bg-gradient-to-l from-[#0b0b0f] to-transparent flex items-center justify-end pr-3 hover:scale-105 transition-all cursor-pointer opacity-0 group-hover/row:opacity-100"
+            className="pointer-events-auto row-arrow w-9 h-9 rounded-full bg-[var(--sv-bg-elevated)]/80 backdrop-blur-sm border border-white/[0.08] flex items-center justify-center text-white hover:bg-[var(--sv-bg-elevated)] hover:border-white/15 transition-all duration-200 cursor-pointer shadow-lg"
             aria-label="Scroll right"
           >
-            <ChevronRight className="w-7 h-7 text-white/80" />
+            <ChevronRight className="w-4.5 h-4.5" />
           </button>
-        )}
+        </div>
       </div>
     </section>
   );

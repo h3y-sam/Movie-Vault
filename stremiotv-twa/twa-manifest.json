@@ -13,8 +13,8 @@
   "backgroundColor": "#09090B",
   "enableNotifications": true,
   "startUrl": "/browse",
-  "iconUrl": "https://stremiotv.vercel.app/logo.png",
-  "maskableIconUrl": "https://stremiotv.vercel.app/logo.png",
+  "iconUrl": "https://stremiotv.vercel.app/logo/stremiotv%20logo%20.png",
+  "maskableIconUrl": "https://stremiotv.vercel.app/logo/stremiotv%20logo%20.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "D:\\CODING\\My Projects\\Video Streaming - VC app\\streamvault\\stremiotv-twa\\android.keystore",

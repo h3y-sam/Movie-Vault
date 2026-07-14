@@ -4,7 +4,7 @@ const OFFLINE_URL = '/offline.html';
 const STATIC_ASSETS = [
   OFFLINE_URL,
   '/favicon.png',
-  '/logo.png',
+  '/logo/stremiotv%20logo%20.png',
   '/file.svg',
   '/globe.svg',
   '/window.svg'

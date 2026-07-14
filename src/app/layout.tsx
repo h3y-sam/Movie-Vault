@@ -1,9 +1,22 @@
 import type { Metadata } from "next";
+import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import MobileNav from "@/components/layout/MobileNav";
 import SecurityProvider from "@/components/common/SecurityProvider";
+
+const outfit = Outfit({
+  subsets: ["latin"],
+  variable: "--font-outfit",
+  display: "swap",
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-plus-jakarta",
+  display: "swap",
+});
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://stremiostv.com';
 
@@ -73,12 +86,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark" data-scroll-behavior="smooth">
+    <html lang="en" className={`${outfit.variable} ${plusJakarta.variable} dark`} data-scroll-behavior="smooth">
       <head>
         <meta name="theme-color" content="#e11d48" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
       </head>
-      <body className="bg-sv-bg text-sv-text min-h-dvh antialiased">
+      <body className="bg-sv-bg text-sv-text min-h-dvh antialiased font-sans">
         <SecurityProvider>
           <Navbar />
           <main className="min-h-screen">{children}</main>

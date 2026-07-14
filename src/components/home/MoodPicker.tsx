@@ -1,40 +1,106 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { Laugh, Zap, Heart, Ghost, Brain } from 'lucide-react';
 
 const MOODS = [
-  { label: 'Funny', emoji: '😂', genreId: '35', color: 'from-amber-500/10 to-orange-500/10 hover:from-amber-500/20 hover:to-orange-500/20 text-amber-500 dark:text-amber-400 border-amber-500/30' },
-  { label: 'Thrilling', emoji: '🚀', genreId: '28', color: 'from-red-500/10 to-rose-600/10 hover:from-red-500/20 hover:to-rose-600/20 text-red-500 dark:text-red-400 border-red-500/30' },
-  { label: 'Romantic', emoji: '❤️', genreId: '10749', color: 'from-pink-500/10 to-rose-500/10 hover:from-pink-500/20 hover:to-rose-500/20 text-pink-500 dark:text-pink-400 border-pink-500/30' },
-  { label: 'Scary', emoji: '😱', genreId: '27', color: 'from-purple-500/10 to-indigo-600/10 hover:from-purple-500/20 hover:to-indigo-600/20 text-purple-600 dark:text-purple-400 border-purple-500/30' },
-  { label: 'Mind-Bending', emoji: '🧠', genreId: '878', color: 'from-cyan-500/10 to-blue-600/10 hover:from-cyan-500/20 hover:to-blue-600/20 text-cyan-600 dark:text-cyan-400 border-cyan-500/30' },
+  {
+    label:   'Funny',
+    genreId: '35',
+    Icon:    Laugh,
+    from:    'from-amber-500/15',
+    to:      'to-orange-500/15',
+    hover:   'hover:from-amber-500/25 hover:to-orange-500/25',
+    text:    'dark:text-amber-400 text-amber-600',
+    border:  'border-amber-500/20 hover:border-amber-500/40',
+    glow:    'hover:shadow-[0_0_20px_rgba(245,158,11,0.2)]',
+  },
+  {
+    label:   'Thrilling',
+    genreId: '28',
+    Icon:    Zap,
+    from:    'from-red-500/15',
+    to:      'to-rose-600/15',
+    hover:   'hover:from-red-500/25 hover:to-rose-600/25',
+    text:    'dark:text-red-400 text-red-600',
+    border:  'border-red-500/20 hover:border-red-500/40',
+    glow:    'hover:shadow-[0_0_20px_rgba(225,29,72,0.2)]',
+  },
+  {
+    label:   'Romantic',
+    genreId: '10749',
+    Icon:    Heart,
+    from:    'from-pink-500/15',
+    to:      'to-rose-500/15',
+    hover:   'hover:from-pink-500/25 hover:to-rose-500/25',
+    text:    'dark:text-pink-400 text-pink-600',
+    border:  'border-pink-500/20 hover:border-pink-500/40',
+    glow:    'hover:shadow-[0_0_20px_rgba(236,72,153,0.2)]',
+  },
+  {
+    label:   'Scary',
+    genreId: '27',
+    Icon:    Ghost,
+    from:    'from-purple-500/15',
+    to:      'to-indigo-600/15',
+    hover:   'hover:from-purple-500/25 hover:to-indigo-600/25',
+    text:    'dark:text-purple-400 text-purple-600',
+    border:  'border-purple-500/20 hover:border-purple-500/40',
+    glow:    'hover:shadow-[0_0_20px_rgba(139,92,246,0.2)]',
+  },
+  {
+    label:   'Mind-Bending',
+    genreId: '878',
+    Icon:    Brain,
+    from:    'from-cyan-500/15',
+    to:      'to-blue-600/15',
+    hover:   'hover:from-cyan-500/25 hover:to-blue-600/25',
+    text:    'dark:text-cyan-400 text-cyan-600',
+    border:  'border-cyan-500/20 hover:border-cyan-500/40',
+    glow:    'hover:shadow-[0_0_20px_rgba(6,182,212,0.2)]',
+  },
 ];
 
 export default function MoodPicker() {
   const router = useRouter();
 
-  const handleMoodClick = (genreId: string) => {
-    router.push(`/movies?genre=${genreId}`);
-  };
-
   return (
-    <section className="pt-6 mb-8 md:mb-10 px-6 md:px-10 lg:px-16 animate-fade-in">
+    <section className="pt-8 mb-8 md:mb-10 px-6 md:px-10 lg:px-16 animate-fade-in" id="mood-picker">
+      {/* Header */}
       <div className="mb-4">
-        <h2 className="text-lg md:text-xl font-bold text-sv-text">🎭 What's your vibe today?</h2>
-        <p className="text-xs text-sv-text-muted mt-0.5">Select a mood to discover tailored content instantly.</p>
+        <h2 className="text-base md:text-lg font-extrabold text-[var(--sv-text-primary)] tracking-wide">
+          What&apos;s your vibe today?
+        </h2>
+        <p className="text-xs text-[var(--sv-text-muted)] mt-0.5 font-medium">
+          Pick a mood to discover perfectly matched content.
+        </p>
       </div>
 
+      {/* Mood chips */}
       <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-2">
-        {MOODS.map((mood) => (
-          <button
-            key={mood.label}
-            onClick={() => handleMoodClick(mood.genreId)}
-            className={`shrink-0 flex items-center gap-2 px-5 py-3 rounded-xl border bg-gradient-to-br ${mood.color} hover:scale-[1.03] transition-all cursor-pointer font-bold text-xs uppercase tracking-wider shadow-sm`}
-          >
-            <span className="text-base">{mood.emoji}</span>
-            <span>{mood.label}</span>
-          </button>
-        ))}
+        {MOODS.map((mood) => {
+          const Icon = mood.Icon;
+          return (
+            <button
+              key={mood.label}
+              id={`mood-${mood.label.toLowerCase().replace(/\W/g, '-')}`}
+              onClick={() => router.push(`/movies?genre=${mood.genreId}`)}
+              className={`
+                shrink-0 flex items-center gap-2.5 px-5 py-2.5 rounded-xl border
+                bg-gradient-to-br ${mood.from} ${mood.to} ${mood.hover}
+                ${mood.border} ${mood.glow}
+                transition-all duration-250 cursor-pointer
+                backdrop-blur-sm
+                hover:-translate-y-0.5 active:translate-y-0 active:scale-95
+              `}
+            >
+              <Icon className={`w-4 h-4 shrink-0 ${mood.text}`} strokeWidth={1.75} />
+              <span className={`text-xs font-bold tracking-wide ${mood.text}`}>
+                {mood.label}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );

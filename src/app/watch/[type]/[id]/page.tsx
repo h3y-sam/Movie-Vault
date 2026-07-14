@@ -3,7 +3,7 @@
 import { use, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, AlertCircle, ExternalLink, Play, Plus, Check, Loader2, Film, Tv, Search, ArrowUpDown, Volume2, VolumeX, ArrowRight, ChevronDown, Download, Users } from 'lucide-react';
+import { ArrowLeft, AlertCircle, ExternalLink, Play, Plus, Check, Loader2, Film, Tv, Search, ArrowUpDown, Volume2, VolumeX, ArrowRight, ChevronDown, Download, Users, Maximize } from 'lucide-react';
 import { STREAM_SOURCES } from '@/lib/constants';
 import { getImageUrl, getBackdropUrl, tmdb } from '@/lib/tmdb';
 import { useWatchlistStore } from '@/store/watchlistStore';
@@ -94,6 +94,78 @@ export default function WatchPage({ params }: WatchPageProps) {
   // immediately hide the shield so subsequent clicks reach the player normally.
   const [clickShieldActive, setClickShieldActive] = useState(false);
   const clickShieldRef = useRef<HTMLDivElement>(null);
+  const playerContainerRef = useRef<HTMLDivElement>(null);
+
+  const toggleFullScreen = () => {
+    if (!playerContainerRef.current) return;
+    if (!document.fullscreenElement) {
+      playerContainerRef.current.requestFullscreen().catch((err) => {
+        console.error('Error attempting to enable fullscreen:', err);
+      });
+    } else {
+      document.exitFullscreen();
+    }
+  };
+
+  const togglePiP = async () => {
+    if (typeof window === 'undefined') return;
+    
+    // Check if browser supports Document Picture-in-Picture API
+    if ('documentPictureInPicture' in window) {
+      const pip = (window as any).documentPictureInPicture;
+      if (pip.window) {
+        pip.window.close();
+        return;
+      }
+
+      try {
+        const playerContainer = playerContainerRef.current;
+        if (!playerContainer) return;
+
+        const parent = playerContainer.parentNode;
+        const nextSibling = playerContainer.nextSibling;
+
+        const pipWindow = await pip.requestWindow({
+          width: 800,
+          height: 450,
+        });
+
+        // Copy styles to the picture-in-picture window document
+        document.querySelectorAll('style, link[rel="stylesheet"]').forEach((styleNode) => {
+          pipWindow.document.head.appendChild(styleNode.cloneNode(true));
+        });
+
+        // Move player element into PiP window
+        pipWindow.document.body.appendChild(playerContainer);
+
+        // Adjust dimensions to fit the PiP frame
+        playerContainer.style.width = '100vw';
+        playerContainer.style.height = '100vh';
+        playerContainer.style.minHeight = '100vh';
+        playerContainer.style.borderRadius = '0px';
+        playerContainer.style.border = 'none';
+
+        // When the PiP window is closed by the user, return the element home
+        pipWindow.addEventListener('pagehide', () => {
+          playerContainer.style.width = '';
+          playerContainer.style.height = '60vh';
+          playerContainer.style.minHeight = '400px';
+          playerContainer.style.borderRadius = '';
+          playerContainer.style.border = '';
+
+          if (nextSibling) {
+            parent?.insertBefore(playerContainer, nextSibling);
+          } else {
+            parent?.appendChild(playerContainer);
+          }
+        });
+      } catch (err) {
+        console.error('Failed to open Document PiP:', err);
+      }
+    } else {
+      alert('Your browser does not support Document Picture-in-Picture. Please try Chrome, Edge, or other Chromium-based browsers.');
+    }
+  };
 
   // Auto-switch failover timer effect
   // Only switches if the iframe fails to load within the timeout — cancelled on successful iframe load.
@@ -648,12 +720,18 @@ export default function WatchPage({ params }: WatchPageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-black pb-20">
+    <div className="min-h-screen bg-[var(--sv-bg-primary)] pb-20 relative overflow-hidden">
+      {/* ── Background Orbs ── */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+        <div className="bg-orb bg-orb-purple w-[600px] h-[500px] opacity-15 top-1/3 left-1/4" />
+        <div className="bg-orb bg-orb-red w-[400px] h-[400px] opacity-10 bottom-10 right-10" />
+      </div>
+
       {/* 1. Header Media Element: Hero details or active video player */}
       {!isPlaying ? (
         /* Stranger Things Style Info Header Backdrop Banner */
         <div
-          className="relative w-full bg-cover bg-center bg-no-repeat flex items-end animate-fade-in overflow-hidden mt-16 bg-black"
+          className="relative w-full bg-cover bg-center bg-no-repeat flex items-end animate-fade-in overflow-hidden mt-[var(--sv-navbar-height)] bg-black"
           style={{
             height: '60vh',
             minHeight: '400px',
@@ -681,8 +759,8 @@ export default function WatchPage({ params }: WatchPageProps) {
           />
 
           {/* Double Gradient overlays for readability */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent pointer-events-none z-20" />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/30 to-transparent pointer-events-none z-20" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[var(--sv-bg-primary)] via-[var(--sv-bg-primary)]/50 to-[var(--sv-bg-primary)]/20 pointer-events-none z-20" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[var(--sv-bg-primary)] via-[var(--sv-bg-primary)]/30 to-transparent pointer-events-none z-20" />
 
           {/* Navigation Controls overlay */}
           <button
@@ -744,30 +822,27 @@ export default function WatchPage({ params }: WatchPageProps) {
             <div className="flex items-center gap-3 flex-wrap pt-2">
               <button
                 onClick={() => setIsPlaying(true)}
-                className="flex items-center gap-2 bg-white rounded-lg font-bold text-xs uppercase tracking-wider transition-all active:scale-95 cursor-pointer shadow-md"
-                style={{ color: 'black', padding: '0.75rem 1.5rem' }}
+                className="btn-primary flex items-center gap-2 cursor-pointer shadow-md text-xs uppercase"
               >
-                <Play className="w-4 h-4 fill-black text-black" />
+                <Play className="w-4 h-4 fill-white text-white" />
                 Play
               </button>
 
               <button
                 onClick={toggleWatchlist}
-                className={`rounded-lg border flex items-center justify-center transition-all cursor-pointer bg-black/30 backdrop-blur-sm ${inList
-                    ? 'border-sv-red text-sv-red'
-                    : 'border-white/30 text-white hover:border-white'
+                className={`w-11 h-11 rounded-xl border flex items-center justify-center transition-all cursor-pointer backdrop-blur-sm ${inList
+                    ? 'border-[var(--sv-red)] bg-[var(--sv-red)]/10 text-[var(--sv-red)] shadow-[0_0_12px_rgba(225,29,72,0.3)]'
+                    : 'border-white/20 bg-white/5 text-white hover:bg-white/10 hover:border-white'
                   }`}
-                style={{ width: '2.75rem', height: '2.75rem' }}
                 aria-label="Add to watchlist"
               >
-                {inList ? <Check className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
+                {inList ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
               </button>
 
               {type === 'tv' && (
                 <button
                   onClick={() => scrollToSection('episodes-section')}
-                  className="flex items-center gap-2 border border-white/20 hover:border-white text-white rounded-lg font-bold text-xs uppercase tracking-wider bg-black/30 backdrop-blur-sm transition-all cursor-pointer"
-                  style={{ padding: '0.75rem 1.25rem' }}
+                  className="btn-secondary flex items-center gap-2 text-xs uppercase cursor-pointer"
                 >
                   <Tv className="w-4 h-4" />
                   Episodes
@@ -776,16 +851,15 @@ export default function WatchPage({ params }: WatchPageProps) {
 
               <button
                 onClick={() => scrollToSection('similars-section')}
-                className="flex items-center gap-2 border border-white/20 hover:border-white text-white rounded-lg font-bold text-xs uppercase tracking-wider bg-black/30 backdrop-blur-sm transition-all cursor-pointer"
-                style={{ padding: '0.75rem 1.25rem' }}
+                className="btn-secondary flex items-center gap-2 text-xs uppercase cursor-pointer"
               >
                 <Film className="w-4 h-4" />
                 Similars
               </button>
+              
               <button
                 onClick={handleStartWatchTogether}
-                className="flex items-center gap-2 border border-sv-red/35 hover:border-sv-red text-sv-red rounded-lg font-bold text-xs uppercase tracking-wider bg-[#e11d48]/5 backdrop-blur-sm transition-all cursor-pointer"
-                style={{ padding: '0.75rem 1.25rem' }}
+                className="btn-secondary !text-[var(--sv-red)] hover:!bg-[var(--sv-red)]/15 flex items-center gap-2 text-xs uppercase cursor-pointer"
               >
                 <Users className="w-4 h-4" />
                 Watch Together
@@ -832,6 +906,24 @@ export default function WatchPage({ params }: WatchPageProps) {
               </button>
 
               <button
+                onClick={togglePiP}
+                className="flex items-center gap-1.5 bg-[var(--sv-border)] border border-[var(--sv-border)] text-[var(--sv-text-secondary)] hover:text-[var(--sv-text-primary)] px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                title="Picture-in-Picture Mode"
+              >
+                <Tv className="w-4 h-4" />
+                PiP
+              </button>
+
+              <button
+                onClick={toggleFullScreen}
+                className="flex items-center gap-1.5 bg-[var(--sv-border)] border border-[var(--sv-border)] text-[var(--sv-text-secondary)] hover:text-[var(--sv-text-primary)] px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                title="Fullscreen Mode"
+              >
+                <Maximize className="w-4 h-4" />
+                Fullscreen
+              </button>
+
+              <button
                 onClick={() => setIsPlaying(false)}
                 className="flex items-center gap-1.5 bg-white/5 border border-white/5 text-[#9ca3af] hover:text-white hover:bg-white/10 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer"
               >
@@ -842,6 +934,7 @@ export default function WatchPage({ params }: WatchPageProps) {
           </div>
 
           <div
+            ref={playerContainerRef}
             className="relative w-full aspect-video bg-[#0a0a0c] border border-white/5 rounded-2xl overflow-hidden shadow-2xl shadow-black/80 animate-fade-in"
             style={{ height: '60vh', minHeight: '400px' }}
           >
@@ -903,18 +996,18 @@ export default function WatchPage({ params }: WatchPageProps) {
 
           {/* Active player controls panel (only visible when player is active) */}
           {isPlaying && (
-            <div className="bg-[#13131a]/45 border border-white/5 rounded-2xl flex flex-col gap-6 backdrop-blur-md animate-fade-in shadow-xl p-6 transition-all duration-300">
+            <div className="glass-card flex flex-col gap-6 p-6">
               {/* Servers row */}
               <div className="flex flex-col gap-2">
-                <span className="text-[10px] text-sv-red font-bold uppercase tracking-widest">Streaming Servers</span>
+                <span className="text-[10px] text-[var(--sv-red)] font-black uppercase tracking-widest">Streaming Servers</span>
                 <div className="flex flex-wrap gap-2.5">
                   {sources.map((source, index) => (
                     <button
                       key={source.name}
                       onClick={() => setActiveSource(index)}
-                      className={`px-4 py-2 rounded-full text-xs font-bold transition-all duration-300 cursor-pointer border ${activeSource === index
-                          ? 'bg-sv-red border-sv-red text-white shadow-lg shadow-sv-red/20'
-                          : 'bg-[#13131a] border-white/5 text-[#9ca3af] hover:bg-[#1c1c28] hover:text-white'
+                      className={`px-4 py-2 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer border ${activeSource === index
+                          ? 'bg-[var(--sv-red)] border-[var(--sv-red)] text-white shadow-lg shadow-[var(--sv-red)]/20'
+                          : 'bg-[var(--sv-border)] border-[var(--sv-border)] text-[var(--sv-text-secondary)] hover:bg-[var(--sv-border-hover)] hover:text-[var(--sv-text-primary)]'
                         }`}
                     >
                       {getServerLabel(source.name)}
@@ -926,15 +1019,15 @@ export default function WatchPage({ params }: WatchPageProps) {
               {/* DUB selection row (only shown for Server 1 / Peachify) */}
               {activeSource === 0 && (
                 <div className="flex flex-col gap-2">
-                  <span className="text-[10px] text-sv-red font-bold uppercase tracking-widest">DUB Audio Language</span>
+                  <span className="text-[10px] text-[var(--sv-red)] font-black uppercase tracking-widest">DUB Audio Language</span>
                   <div className="flex flex-wrap gap-2">
                     {['Hindi', 'English', 'Tamil', 'Telugu', 'Spanish', 'French'].map((dub) => (
                       <button
                         key={dub}
                         onClick={() => setSelectedDub(dub)}
-                        className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border transition-all cursor-pointer ${selectedDub === dub
-                            ? 'bg-sv-red border-sv-red text-white shadow-md shadow-sv-red/20'
-                            : 'bg-[#13131a] border-white/5 text-[#9ca3af] hover:bg-[#1c1c28] hover:text-white'
+                        className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border transition-all duration-200 cursor-pointer ${selectedDub === dub
+                            ? 'bg-[var(--sv-red)] border-[var(--sv-red)] text-white shadow-md shadow-[var(--sv-red)]/20'
+                            : 'bg-[var(--sv-border)] border-[var(--sv-border)] text-[var(--sv-text-secondary)] hover:bg-[var(--sv-border-hover)] hover:text-[var(--sv-text-primary)]'
                           }`}
                       >
                         {dub}
@@ -945,31 +1038,31 @@ export default function WatchPage({ params }: WatchPageProps) {
               )}
 
               {/* Toggles & Selectors Row */}
-              <div className="flex items-center gap-4 flex-wrap justify-between pt-2 border-t border-white/5">
+              <div className="flex items-center gap-4 flex-wrap justify-between pt-4 border-t border-white/[0.05]">
                 {/* Auto-Switch Toggle */}
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-[10px] text-sv-red font-bold uppercase tracking-widest">Failover Option</span>
-                  <label className="flex items-center gap-2 cursor-pointer select-none bg-[#13131a] px-3 py-1.5 rounded-full border border-white/5 hover:bg-[#1c1c28] transition-all duration-300 font-semibold text-[10px] text-white/80 uppercase">
+                  <span className="text-[10px] text-[var(--sv-red)] font-black uppercase tracking-widest">Failover Option</span>
+                  <label className="flex items-center gap-2 cursor-pointer select-none bg-white/5 px-3 py-1.5 rounded-full border border-white/[0.05] hover:bg-white/10 transition-all duration-200 font-semibold text-[10px] text-white/80 uppercase">
                     <input
                       type="checkbox"
                       checked={autoSwitch}
                       onChange={(e) => setAutoSwitch(e.target.checked)}
                       className="sr-only peer"
                     />
-                    <div className="relative w-7 h-4 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-sv-red"></div>
+                    <div className="relative w-7 h-4 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-[var(--sv-red)]"></div>
                     <span>Auto Switch Server</span>
                   </label>
                 </div>
 
-                {/* Download Buttons / Mirrors — marked data-sv-safe so our ad-blocker doesn't intercept these legitimate outbound links */}
+                {/* Download Buttons / Mirrors */}
                 <div className="flex flex-col gap-1.5" data-sv-safe>
-                  <span className="text-[10px] text-sv-red font-bold uppercase tracking-widest">Download Options</span>
+                  <span className="text-[10px] text-[var(--sv-red)] font-black uppercase tracking-widest">Download Options</span>
                   <div className="flex gap-2">
                     <a
                       href={type === 'movie' ? `https://dl.vidsrc.me/movie/${numericId}` : `https://dl.vidsrc.me/tv/${numericId}/${season}/${episode}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 bg-[#e11d48]/10 hover:bg-[#e11d48]/20 text-sv-red hover:text-white px-3.5 py-1.5 rounded-full border border-sv-red/20 hover:border-sv-red/40 transition-all font-semibold text-[10px] uppercase tracking-wider cursor-pointer"
+                      className="flex items-center gap-1.5 bg-[var(--sv-red)]/10 hover:bg-[var(--sv-red)]/20 text-[var(--sv-red)] hover:text-white px-3.5 py-1.5 rounded-full border border-[var(--sv-red)]/20 hover:border-[var(--sv-red)]/40 transition-all font-semibold text-[10px] uppercase tracking-wider cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>Primary DL</span>
@@ -978,7 +1071,7 @@ export default function WatchPage({ params }: WatchPageProps) {
                       href={type === 'movie' ? `https://vidsrc.xyz/embed/movie/${numericId}` : `https://vidsrc.xyz/embed/tv/${numericId}/${season}/${episode}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 bg-white/5 hover:bg-white/10 text-[#9ca3af] hover:text-white px-3.5 py-1.5 rounded-full border border-white/5 hover:border-white/10 transition-all font-semibold text-[10px] uppercase tracking-wider cursor-pointer"
+                      className="flex items-center gap-1.5 bg-[var(--sv-border)] hover:bg-[var(--sv-border-hover)] text-[var(--sv-text-secondary)] hover:text-[var(--sv-text-primary)] px-3.5 py-1.5 rounded-full border border-[var(--sv-border)] transition-all font-semibold text-[10px] uppercase tracking-wider cursor-pointer"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span>Mirror DL</span>
@@ -986,46 +1079,49 @@ export default function WatchPage({ params }: WatchPageProps) {
                   </div>
                 </div>
 
-
                 {type === 'tv' && (
                   <div className="flex items-center gap-3">
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-[10px] text-sv-red font-bold uppercase tracking-widest">Season</label>
-                      <select
-                        value={season}
-                        onChange={(e) => {
-                          setSeason(parseInt(e.target.value));
-                          setEpisode(1);
-                        }}
-                        className="bg-[#13131a] border border-white/5 rounded-xl px-4 py-2 text-xs text-white outline-none cursor-pointer hover:bg-[#1c1c28] transition-all duration-300 font-bold"
-                      >
-                        {seasonsData.length > 0 ? (
-                          seasonsData.map((s) => (
-                            <option key={s.season_number} value={s.season_number}>
-                              Season {s.season_number}
-                            </option>
-                          ))
-                        ) : (
-                          <option value={season}>Season {season}</option>
-                        )}
-                      </select>
+                      <label className="text-[10px] text-[var(--sv-red)] font-black uppercase tracking-widest">Season</label>
+                      <div className="relative bg-[var(--sv-border)] border border-[var(--sv-border)] rounded-xl overflow-hidden hover:bg-[var(--sv-border-hover)] transition-all">
+                        <select
+                          value={season}
+                          onChange={(e) => {
+                            setSeason(parseInt(e.target.value));
+                            setEpisode(1);
+                          }}
+                          className="pl-4 pr-8 py-2 text-xs text-[var(--sv-text-primary)] outline-none cursor-pointer bg-transparent font-bold appearance-none animate-fade-in"
+                        >
+                          {seasonsData.length > 0 ? (
+                            seasonsData.map((s) => (
+                              <option key={s.season_number} value={s.season_number} className="bg-[var(--sv-bg-card)] text-[var(--sv-text-primary)]">
+                                Season {s.season_number}
+                              </option>
+                            ))
+                          ) : (
+                            <option value={season} className="bg-[var(--sv-bg-card)] text-[var(--sv-text-primary)]">Season {season}</option>
+                          )}
+                        </select>
+                      </div>
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-[10px] text-sv-red font-bold uppercase tracking-widest">Episode</label>
-                      <select
-                        value={episode}
-                        onChange={(e) => setEpisode(parseInt(e.target.value))}
-                        className="bg-[#13131a] border border-white/5 rounded-xl px-4 py-2 text-xs text-white outline-none cursor-pointer hover:bg-[#1c1c28] transition-all duration-300 font-bold"
-                      >
-                        {Array.from(
-                          { length: seasonsData.find((s) => s.season_number === season)?.episode_count || 24 },
-                          (_, i) => i + 1
-                        ).map((ep) => (
-                          <option key={ep} value={ep}>
-                            Episode {ep}
-                          </option>
-                        ))}
-                      </select>
+                      <label className="text-[10px] text-[var(--sv-red)] font-black uppercase tracking-widest">Episode</label>
+                      <div className="relative bg-[var(--sv-border)] border border-[var(--sv-border)] rounded-xl overflow-hidden hover:bg-[var(--sv-border-hover)] transition-all">
+                        <select
+                          value={episode}
+                          onChange={(e) => setEpisode(parseInt(e.target.value))}
+                          className="pl-4 pr-8 py-2 text-xs text-[var(--sv-text-primary)] outline-none cursor-pointer bg-transparent font-bold appearance-none animate-fade-in"
+                        >
+                          {Array.from(
+                            { length: seasonsData.find((s) => s.season_number === season)?.episode_count || 24 },
+                            (_, i) => i + 1
+                          ).map((ep) => (
+                            <option key={ep} value={ep} className="bg-[var(--sv-bg-card)] text-[var(--sv-text-primary)]">
+                              Episode {ep}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -1035,7 +1131,7 @@ export default function WatchPage({ params }: WatchPageProps) {
 
           {/* About Movie/Show metadata card */}
           {mediaDetail ? (
-            <div className="bg-sv-card/40 border border-sv-border p-6 rounded-2xl space-y-4 backdrop-blur-md hover:border-sv-border-hover transition-all duration-300 shadow-md">
+            <div className="glass-card p-6 space-y-4">
               <h3 className="text-base font-bold text-white border-b border-sv-border pb-2">
                 About {type === 'movie' ? 'Movie' : 'Show'}
               </h3>
@@ -1080,21 +1176,21 @@ export default function WatchPage({ params }: WatchPageProps) {
               </div>
             </div>
           ) : (
-            <div className="bg-sv-card/40 border border-sv-border p-5 rounded-xl h-48 animate-pulse flex items-center justify-center">
-              <p className="text-xs text-sv-text-muted">Loading details metadata...</p>
+            <div className="glass-card p-5 h-48 animate-pulse flex items-center justify-center">
+              <p className="text-xs text-[var(--sv-text-muted)]">Loading details metadata...</p>
             </div>
           )}
 
           {/* Adblock helper warning */}
-          <div className="bg-gradient-to-r from-sv-red/10 via-sv-red/5 to-transparent border border-sv-red/20 p-6 rounded-2xl shadow-lg hover:border-sv-red/40 transition-all duration-300">
+          <div className="glass-card bg-gradient-to-r from-[var(--sv-red)]/10 via-[var(--sv-red)]/[0.03] to-transparent border-[var(--sv-red)]/20 p-6">
             <div className="flex gap-4">
-              <AlertCircle className="w-5 h-5 text-sv-red shrink-0 mt-0.5" />
+              <AlertCircle className="w-5 h-5 text-[var(--sv-red)] shrink-0 mt-0.5" />
               <div>
-                <h4 className="text-sm font-bold text-white mb-1 uppercase tracking-wider">AdBlocker Highly Recommended</h4>
-                <p className="text-xs text-sv-text-secondary leading-relaxed font-medium">
+                <h4 className="text-sm font-black text-white mb-1 uppercase tracking-wider">AdBlocker Highly Recommended</h4>
+                <p className="text-xs text-[var(--sv-text-secondary)] leading-relaxed font-medium">
                   StremioTV does not host any video content. All streams are retrieved from open third-party indexing
                   embed services. These networks may trigger redirects or popups. We highly suggest using an extension
-                  like <strong className="text-sv-red">uBlock Origin</strong> or the <strong className="text-sv-red">Brave Browser</strong> to enjoy a perfectly clean, ad-free streaming experience.
+                  like <strong className="text-[var(--sv-red)]">uBlock Origin</strong> or the <strong className="text-[var(--sv-red)]">Brave Browser</strong> to enjoy a perfectly clean, ad-free streaming experience.
                 </p>
               </div>
             </div>
@@ -1104,7 +1200,7 @@ export default function WatchPage({ params }: WatchPageProps) {
           {type === 'tv' && (
             <div id="episodes-section" className="space-y-4 pt-4">
               {/* Heading with vertical red bar */}
-              <div className="flex items-center border-l-[3px] border-sv-red pl-3">
+              <div className="flex items-center border-l-[3px] border-[var(--sv-red)] pl-3">
                 <h2 className="text-lg md:text-xl font-bold text-white uppercase tracking-wider">
                   Episodes
                 </h2>
@@ -1113,44 +1209,44 @@ export default function WatchPage({ params }: WatchPageProps) {
               {/* Sub-Filters Toolbar (dropdown, search input, sort) */}
               <div className="flex items-center gap-3 flex-wrap mt-4 mb-6">
                 {/* Season Dropdown */}
-                <div className="relative">
+                <div className="relative bg-white/5 border border-white/[0.05] rounded-xl overflow-hidden hover:bg-white/10 transition-all">
                   <select
                     value={season}
                     onChange={(e) => {
                       setSeason(parseInt(e.target.value));
                       setEpisode(1);
                     }}
-                    className="bg-sv-card border border-sv-border rounded-xl px-4.5 py-3 text-xs text-white outline-none cursor-pointer hover:bg-sv-card-hover font-bold pr-10 appearance-none transition-all duration-300"
+                    className="pl-4 pr-10 py-3 text-xs text-white outline-none cursor-pointer bg-transparent font-bold appearance-none transition-all duration-300"
                   >
                     {seasonsData.length > 0 ? (
                       seasonsData.map((s) => (
-                        <option key={s.season_number} value={s.season_number}>
+                        <option key={s.season_number} value={s.season_number} className="bg-[var(--sv-bg-card)]">
                           Season {s.season_number}
                         </option>
                       ))
                     ) : (
-                      <option value={season}>Season {season}</option>
+                      <option value={season} className="bg-[var(--sv-bg-card)]">Season {season}</option>
                     )}
                   </select>
-                  <ChevronDown className="w-3.5 h-3.5 text-sv-text-muted absolute right-3.5 top-4 pointer-events-none" />
+                  <ChevronDown className="w-3.5 h-3.5 text-[var(--sv-text-muted)] absolute right-3.5 top-4 pointer-events-none" />
                 </div>
 
                 {/* Search box input */}
                 <div className="relative flex-1 max-w-md">
-                  <Search className="w-4 h-4 text-sv-text-muted absolute left-3.5 top-3.5" />
+                  <Search className="w-4 h-4 text-[var(--sv-text-muted)] absolute left-3.5 top-3.5" />
                   <input
                     type="text"
                     placeholder="Search episode..."
                     value={episodeSearch}
                     onChange={(e) => setEpisodeSearch(e.target.value)}
-                    className="w-full bg-sv-card border border-sv-border rounded-xl pl-10 pr-4 py-3 text-xs text-white outline-none focus:border-sv-red/50 hover:border-sv-border-hover placeholder:text-sv-text-dim font-medium transition-all duration-300"
+                    className="w-full bg-white/5 border border-white/[0.05] rounded-xl pl-10 pr-4 py-3 text-xs text-white outline-none focus:border-[var(--sv-red)]/50 hover:bg-white/10 placeholder:text-[var(--sv-text-muted)] font-medium transition-all duration-300"
                   />
                 </div>
 
                 {/* Sort Button */}
                 <button
                   onClick={() => setEpisodeSort(episodeSort === 'asc' ? 'desc' : 'asc')}
-                  className="p-3 rounded-xl bg-sv-card border border-sv-border hover:bg-sv-card-hover text-sv-text-secondary hover:text-white hover:scale-105 transition-all cursor-pointer flex items-center justify-center shrink-0"
+                  className="w-10 h-10 rounded-xl bg-white/5 border border-white/[0.05] hover:bg-white/10 text-[var(--sv-text-secondary)] hover:text-white transition-all cursor-pointer flex items-center justify-center shrink-0"
                   title="Sort episodes"
                 >
                   <ArrowUpDown className="w-4 h-4" />
@@ -1162,12 +1258,12 @@ export default function WatchPage({ params }: WatchPageProps) {
                 /* Loading skeletons */
                 <div className="space-y-3">
                   {Array.from({ length: 4 }).map((_, idx) => (
-                    <div key={idx} className="w-full flex gap-4 p-4 rounded-xl border border-sv-border bg-sv-card/40 animate-pulse">
-                      <div className="w-36 md:w-48 aspect-video rounded-lg bg-sv-surface flex-shrink-0" />
+                    <div key={idx} className="w-full flex gap-4 p-4 rounded-xl border border-white/[0.05] bg-white/[0.02] animate-pulse">
+                      <div className="w-36 md:w-48 aspect-video rounded-xl bg-white/5 flex-shrink-0" />
                       <div className="flex-1 space-y-2 py-1">
-                        <div className="h-4 bg-sv-surface rounded w-1/3" />
-                        <div className="h-3 bg-sv-surface rounded w-1/4" />
-                        <div className="h-3 bg-sv-surface rounded w-full" />
+                        <div className="h-4 bg-white/5 rounded w-1/3" />
+                        <div className="h-3 bg-white/5 rounded w-1/4" />
+                        <div className="h-3 bg-white/5 rounded w-full" />
                       </div>
                     </div>
                   ))}
@@ -1184,13 +1280,13 @@ export default function WatchPage({ params }: WatchPageProps) {
                           setIsPlaying(true);
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
-                        className={`w-full flex gap-4 p-5 rounded-2xl border text-left transition-all duration-300 hover:scale-[1.015] hover:shadow-lg ${isCurrent
-                            ? 'bg-sv-red/5 border-sv-red/60 shadow-[0_0_12px_rgba(225,29,72,0.15)] ring-1 ring-sv-red/25'
-                            : 'bg-sv-card/40 border-sv-border hover:bg-sv-card-hover hover:border-sv-border-hover'
+                        className={`w-full flex gap-4 p-5 rounded-2xl border text-left transition-all duration-200 hover:scale-[1.01] hover:shadow-lg ${isCurrent
+                            ? 'bg-[var(--sv-red)]/[0.05] border-[var(--sv-red)]/50 shadow-[0_0_12px_rgba(225,29,72,0.15)] ring-1 ring-[var(--sv-red)]/20'
+                            : 'glass-card border-white/[0.05] hover:bg-white/[0.05] hover:border-white/15'
                           }`}
                       >
                         {/* Still Image aspect-video thumbnail */}
-                        <div className="relative w-36 md:w-48 aspect-video rounded-xl overflow-hidden flex-shrink-0 bg-sv-card/80 border border-sv-border/70 shadow-md flex items-center justify-center">
+                        <div className="relative w-36 md:w-48 aspect-video rounded-xl overflow-hidden flex-shrink-0 bg-white/[0.02] border border-white/[0.05] shadow-md flex items-center justify-center">
                           {ep.still_path ? (
                             <img
                               src={getImageUrl(ep.still_path, 'w300')}
@@ -1202,9 +1298,9 @@ export default function WatchPage({ params }: WatchPageProps) {
                               }}
                             />
                           ) : (
-                            <div className="w-full h-full bg-gradient-to-br from-[#1c1c28] to-[#13131a] flex flex-col items-center justify-center gap-1.5 p-3">
-                              <Film className="w-5 h-5 text-sv-text-muted/40" />
-                              <span className="text-[9px] text-sv-text-secondary font-black uppercase tracking-wider">Episode {ep.episode_number}</span>
+                            <div className="w-full h-full bg-gradient-to-br from-white/[0.02] to-white/[0.05] flex flex-col items-center justify-center gap-1.5 p-3">
+                              <Film className="w-5 h-5 text-[var(--sv-text-muted)]/40" />
+                              <span className="text-[9px] text-[var(--sv-text-secondary)] font-black uppercase tracking-wider">Episode {ep.episode_number}</span>
                             </div>
                           )}
                           {/* Episode number badge at bottom-left corner */}
@@ -1218,28 +1314,28 @@ export default function WatchPage({ params }: WatchPageProps) {
 
                         {/* Episode Text Info */}
                         <div className="flex-1 min-w-0 pr-4 flex flex-col justify-center">
-                          <h4 className={`text-sm md:text-base font-bold truncate ${isCurrent ? 'text-sv-red' : 'text-white'}`}>
+                          <h4 className={`text-sm md:text-base font-bold truncate ${isCurrent ? 'text-[var(--sv-red)]' : 'text-white'}`}>
                             {ep.name || `Episode ${ep.episode_number}`}
                           </h4>
-                          <p className="text-[10px] text-sv-text-muted mt-0.5 font-bold uppercase tracking-wider">
+                          <p className="text-[10px] text-[var(--sv-text-muted)] mt-0.5 font-bold uppercase tracking-wider">
                             {ep.runtime ? `${ep.runtime} min` : '45 min'}
                           </p>
-                          <p className="text-xs text-sv-text-secondary line-clamp-2 mt-2 leading-relaxed font-medium">
+                          <p className="text-xs text-[var(--sv-text-secondary)] line-clamp-2 mt-2 leading-relaxed font-medium">
                             {ep.overview || 'No description available for this episode.'}
                           </p>
                         </div>
 
                         {/* Far Right link Arrow/Tray icon */}
                         <div className="flex items-center shrink-0 pr-1">
-                          <ArrowRight className="w-4 h-4 text-sv-text-dim hover:text-white transition-colors" />
+                          <ArrowRight className="w-4 h-4 text-[var(--sv-text-dim)] hover:text-white transition-colors" />
                         </div>
                       </button>
                     );
                   })}
 
                   {filteredEpisodes.length === 0 && (
-                    <div className="text-center py-10 bg-sv-card/20 rounded-xl border border-sv-border border-dashed p-6">
-                      <p className="text-sv-text-muted text-sm font-semibold">No episodes found matching "{episodeSearch}".</p>
+                    <div className="text-center py-10 bg-white/[0.02] rounded-xl border border-white/[0.05] border-dashed p-6">
+                      <p className="text-[var(--sv-text-muted)] text-sm font-semibold">No episodes found matching &ldquo;{episodeSearch}&rdquo;.</p>
                     </div>
                   )}
                 </div>

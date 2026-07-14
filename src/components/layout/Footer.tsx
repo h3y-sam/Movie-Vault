@@ -2,134 +2,155 @@
 
 import Link from 'next/link';
 import { useSettingsStore } from '@/store/settingsStore';
+import { Film, Sun, Moon } from 'lucide-react';
+
+const FOOTER_LINKS = [
+  {
+    title: 'Navigate',
+    links: [
+      { label: 'Home',      href: '/' },
+      { label: 'Movies',    href: '/movies' },
+      { label: 'TV Series', href: '/series' },
+      { label: 'Anime',     href: '/anime' },
+    ],
+  },
+  {
+    title: 'Categories',
+    links: [
+      { label: 'Bollywood',     href: '/bollywood' },
+      { label: 'Hollywood',     href: '/movies' },
+      { label: 'K-Drama',       href: '/series' },
+      { label: 'Documentaries', href: '/movies' },
+    ],
+  },
+  {
+    title: 'My Library',
+    links: [
+      { label: 'My Watchlist', href: '/watchlist' },
+      { label: 'Live TV',      href: '/livetv' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { label: 'Privacy Policy',   href: '/privacy-policy' },
+      { label: 'Terms of Service', href: '/terms-of-service' },
+      { label: 'DMCA',             href: '/dmca' },
+    ],
+  },
+];
 
 export default function Footer() {
-  const { theme, toggleTheme, language, setLanguage } = useSettingsStore();
-
-  const footerLinks = [
-    {
-      title: 'Navigate',
-      links: [
-        { label: 'Home', href: '/' },
-        { label: 'Movies', href: '/movies' },
-        { label: 'TV Series', href: '/series' },
-        { label: 'Anime', href: '/anime' },
-      ],
-    },
-    {
-      title: 'Categories',
-      links: [
-        { label: 'Bollywood', href: '/bollywood' },
-        { label: 'Hollywood', href: '/movies' },
-        { label: 'K-Drama', href: '/series' },
-        { label: 'Documentaries', href: '/movies' },
-      ],
-    },
-    {
-      title: 'Account & Vibe',
-      links: [
-        { label: 'My Watchlist', href: '/watchlist' },
-        {
-          label: `Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`,
-          href: '#',
-          onClick: (e: React.MouseEvent) => {
-            e.preventDefault();
-            toggleTheme();
-          }
-        },
-      ],
-    },
-    {
-      title: 'Legal',
-      links: [
-        { label: 'Privacy Policy', href: '/privacy-policy' },
-        { label: 'Terms of Service', href: '/terms-of-service' },
-        { label: 'DMCA', href: '/dmca' },
-      ],
-    },
-  ];
+  const { theme, toggleTheme } = useSettingsStore();
 
   return (
-    <footer className="bg-sv-bg border-t border-sv-border mt-20 pb-24 md:pb-8">
-      <div className="sv-container" style={{ paddingTop: '6rem', paddingBottom: '6rem' }}>
-        {/* Links Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-8 mb-10">
-          {footerLinks.map((section) => (
+    <footer
+      id="site-footer"
+      className="relative border-t border-[var(--sv-border)] mt-20 pb-24 md:pb-8 overflow-hidden"
+      style={{ background: 'var(--sv-bg-secondary)' }}
+    >
+      {/* Subtle top glow */}
+      <div
+        className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[1px] pointer-events-none"
+        style={{
+          background: 'linear-gradient(90deg, transparent, rgba(225,29,72,0.3), rgba(124,58,237,0.2), transparent)',
+        }}
+      />
+
+      <div className="sv-container" style={{ paddingTop: '4.5rem', paddingBottom: '3rem' }}>
+
+        {/* ── Top section: Brand + Links ── */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-10 mb-12">
+          {/* Brand block */}
+          <div className="col-span-2 md:col-span-3 lg:col-span-1">
+            <div className="flex items-center gap-2.5 mb-4">
+              <div className="w-8 h-8 rounded-xl bg-[var(--sv-red)]/10 flex items-center justify-center">
+                <Film className="w-4 h-4 text-[var(--sv-red)]" />
+              </div>
+              <span className="font-black text-base tracking-tight text-white font-display">
+                Stremio<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e11d48] to-[#f43f5e]">TV</span>
+              </span>
+            </div>
+            <p className="text-[var(--sv-text-muted)] text-sm leading-relaxed max-w-xs">
+              Your personal streaming universe. All movies, all series, all in one beautiful place.
+            </p>
+          </div>
+
+          {/* Link columns */}
+          {FOOTER_LINKS.map((section) => (
             <div key={section.title}>
-              <h3 className="text-sv-text-secondary text-xs font-bold uppercase tracking-wider mb-4">
+              <h3 className="text-[var(--sv-text-secondary)] text-[10px] font-black uppercase tracking-widest mb-4">
                 {section.title}
               </h3>
               <ul className="space-y-2.5">
                 {section.links.map((link) => (
                   <li key={link.label}>
-                    {link.onClick ? (
-                      <button
-                        onClick={link.onClick}
-                        className="text-sv-text-muted text-sm hover:text-sv-text transition-colors duration-200 cursor-pointer bg-transparent border-none p-0 text-left font-medium"
-                      >
-                        {link.label}
-                      </button>
-                    ) : (
-                      <Link
-                        href={link.href}
-                        className="text-sv-text-muted text-sm hover:text-sv-text transition-colors duration-200 font-medium"
-                      >
-                        {link.label}
-                      </Link>
-                    )}
+                    <Link
+                      href={link.href}
+                      className="text-[var(--sv-text-muted)] text-sm hover:text-white transition-colors duration-200 font-medium"
+                    >
+                      {link.label}
+                    </Link>
                   </li>
                 ))}
               </ul>
             </div>
           ))}
-
-          {/* Brand Column */}
-          <div>
-            <h3 className="text-sv-text-secondary text-xs font-bold uppercase tracking-wider mb-4">
-              StremioTV
-            </h3>
-            <p className="text-sv-text-muted text-sm leading-relaxed font-medium">
-              Your personal streaming universe. All movies, all series, all in one place.
-            </p>
-          </div>
         </div>
 
-        {/* Divider */}
-        <div className="border-t border-sv-border pt-8">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-            {/* Logo */}
-            <div className="flex items-center gap-2">
-              <img src="/logo.png" alt="StremioTV Logo" className="w-9 h-9 object-contain" />
-              <div className="flex items-center gap-0.5">
-                <span className="text-white font-black text-lg">STREMIO</span>
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e11d48] to-[#f43f5e] font-black text-lg">TV</span>
-              </div>
-            </div>
+        {/* ── Divider ── */}
+        <div className="section-divider mb-8" />
 
+        {/* ── Bottom bar ── */}
+        <div className="flex flex-col md:flex-row items-center justify-between gap-5">
 
+          {/* Logo */}
+          <Link href="/" id="footer-logo" className="flex items-center gap-2 group">
+            <img
+              src="/logo/stremiotv logo .png"
+              alt="StremioTV"
+              className="w-7 h-7 object-contain transition-transform duration-300 group-hover:scale-110"
+            />
+            <span className="text-white font-black text-sm font-display">
+              STREMIO<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e11d48] to-[#f43f5e]">TV</span>
+            </span>
+          </Link>
 
-            {/* TMDB Attribution */}
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 bg-[#032541] px-3 py-1.5 rounded-md">
-                <svg width="20" height="18" viewBox="0 0 185.04 133.4" fill="none">
-                  <linearGradient id="tmdb-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#90cea1" />
-                    <stop offset="50%" stopColor="#3cbec9" />
-                    <stop offset="100%" stopColor="#00b3e5" />
-                  </linearGradient>
-                  <circle cx="92.52" cy="66.7" r="50" stroke="url(#tmdb-gradient)" strokeWidth="8" fill="none" />
-                </svg>
-                <span className="text-white text-xs font-bold">TMDB</span>
-              </div>
-            </div>
+          {/* TMDB Attribution */}
+          <div className="flex items-center gap-2.5 bg-[#032541]/70 border border-[#032541] px-3 py-1.5 rounded-lg backdrop-blur-sm">
+            <svg width="18" height="16" viewBox="0 0 185.04 133.4" fill="none">
+              <defs>
+                <linearGradient id="tmdb-g" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%"   stopColor="#90cea1" />
+                  <stop offset="50%"  stopColor="#3cbec9" />
+                  <stop offset="100%" stopColor="#00b3e5" />
+                </linearGradient>
+              </defs>
+              <circle cx="92.52" cy="66.7" r="50" stroke="url(#tmdb-g)" strokeWidth="8" fill="none" />
+            </svg>
+            <span className="text-white text-[11px] font-bold">TMDB</span>
+          </div>
 
-            {/* Copyright & Credit */}
-            <div className="flex flex-col items-center md:items-end gap-1.5">
-              <p className="text-sv-text-dim text-xs text-center md:text-right font-medium">
-                This product uses the TMDB API but is not endorsed or certified by TMDB.
+          {/* Theme + copyright */}
+          <div className="flex flex-col md:flex-row items-center gap-4">
+            <button
+              onClick={toggleTheme}
+              id="footer-theme-btn"
+              className="flex items-center gap-2 text-[var(--sv-text-muted)] hover:text-white text-xs font-medium cursor-pointer transition-colors px-3 py-1.5 rounded-lg hover:bg-white/[0.04]"
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark'
+                ? <><Sun className="w-3.5 h-3.5" /> Light Mode</>
+                : <><Moon className="w-3.5 h-3.5" /> Dark Mode</>
+              }
+            </button>
+
+            <div className="flex flex-col items-center md:items-end gap-1">
+              <p className="text-[var(--sv-text-dim)] text-[10px] font-medium">
+                This product uses the TMDB API but is not endorsed by TMDB.
               </p>
-              <p className="text-sv-red text-[10px] font-black uppercase tracking-widest flex items-center gap-1">
-                Made with <span className="text-sv-red animate-pulse">❤️</span> by h3y-Sam
+              <p className="text-[var(--sv-red)] text-[10px] font-black uppercase tracking-widest">
+                Made with ❤️ by h3y-Sam
               </p>
             </div>
           </div>

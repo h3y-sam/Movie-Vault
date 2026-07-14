@@ -1,9 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { rateLimit } from '@/lib/rate-limiter';
 
 function isAllowed(url: string): boolean {
-  // Basic security: only proxy http/https URLs
   if (!url.startsWith('http')) return false;
-  return true;
+
+  try {
+    const parsed = new URL(url);
+    const hostname = parsed.hostname.toLowerCase();
+
+    // 1. SSRF Mitigation: Block loopback and local hosts
+    if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]') {
+      return false;
+    }
+
+    // 2. SSRF Mitigation: Block private IPv4 space and link-local address mapping (AWS metadata/etc.)
+    const ipv4Pattern = /^(?:10\.|127\.|172\.(?:1[6-9]|2[0-9]|3[01])\.|192\.168\.|169\.254\.)/;
+    if (ipv4Pattern.test(hostname)) {
+      return false;
+    }
+
+    // 3. SSRF Mitigation: Block local domain prefixes
+    if (hostname.endsWith('.local') || hostname.endsWith('.internal')) {
+      return false;
+    }
+
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function rewriteM3u8(playlistText: string, targetUrl: string): string {
@@ -44,6 +68,11 @@ function rewriteM3u8(playlistText: string, targetUrl: string): string {
 }
 
 export async function GET(request: NextRequest) {
+  // DDoS/Spam Protection: HLS segments make many concurrent requests. Max 120 per minute.
+  if (rateLimit(request, 120)) {
+    return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 });
+  }
+
   const { searchParams } = new URL(request.url);
   const targetUrl = searchParams.get('url');
 
@@ -52,7 +81,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (!isAllowed(targetUrl)) {
-    return NextResponse.json({ error: 'URL not allowed' }, { status: 403 });
+    return NextResponse.json({ error: 'URL is restricted or unauthorized' }, { status: 403 });
   }
 
   try {
