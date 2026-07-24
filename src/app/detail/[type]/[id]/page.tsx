@@ -8,6 +8,7 @@ import { getYear } from '@/lib/mockData';
 import ContentRow from '@/components/home/ContentRow';
 import { useWatchlistStore } from '@/store/watchlistStore';
 import { MediaItem } from '@/types/tmdb.types';
+import { Button, Chip, Card, Skeleton, Avatar, toast } from '@heroui/react';
 
 interface DetailPageProps {
   params: Promise<{ type: string; id: string }>;
@@ -63,7 +64,6 @@ export default function DetailPage({ params }: DetailPageProps) {
           : { event: 'command', func: 'unMute' };
         trailerIframeRef.current.contentWindow?.postMessage(JSON.stringify(message), '*');
         
-        // Auto-fade cover image 1 second after iframe loaded (when autoplay video has started buffering/playing)
         setTimeout(() => {
           setTrailerPlaying(true);
         }, 1000);
@@ -94,11 +94,20 @@ export default function DetailPage({ params }: DetailPageProps) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#03040a]">
-        <div className="animate-pulse flex gap-2">
-          <div className="w-3 h-3 bg-[var(--sv-red)] rounded-full"></div>
-          <div className="w-3 h-3 bg-[var(--sv-red)] rounded-full"></div>
-          <div className="w-3 h-3 bg-[var(--sv-red)] rounded-full"></div>
+      <div className="min-h-screen bg-[#03040a] p-8 pt-24 max-w-7xl mx-auto space-y-8">
+        <Skeleton className="w-full h-[400px] rounded-3xl bg-white/5" />
+        <div className="flex gap-8">
+          <Skeleton className="w-[240px] h-[360px] rounded-2xl bg-white/5 shrink-0" />
+          <div className="flex-1 space-y-4">
+            <Skeleton className="w-2/3 h-10 rounded-xl bg-white/5" />
+            <Skeleton className="w-1/2 h-6 rounded-lg bg-white/5" />
+            <div className="flex gap-2">
+              <Skeleton className="w-20 h-8 rounded-lg bg-white/5" />
+              <Skeleton className="w-20 h-8 rounded-lg bg-white/5" />
+              <Skeleton className="w-20 h-8 rounded-lg bg-white/5" />
+            </div>
+            <Skeleton className="w-full h-24 rounded-xl bg-white/5" />
+          </div>
         </div>
       </div>
     );
@@ -107,15 +116,19 @@ export default function DetailPage({ params }: DetailPageProps) {
   if (!item) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#03040a]">
-        <div className="text-center p-6 bg-white/[0.02] border border-white/[0.05] rounded-2xl max-w-sm">
-          <h1 className="text-xl font-bold mb-2">Content not found</h1>
-          <p className="text-[var(--sv-text-secondary)] mb-6 text-sm">
-            We couldn&apos;t find details for this title.
-          </p>
-          <Link href="/" className="btn-primary py-2.5 px-6 text-xs uppercase">
-            Go Home
-          </Link>
-        </div>
+        <Card className="text-center p-6 bg-white/[0.02] border border-white/[0.05] rounded-2xl max-w-sm">
+          <Card.Header className="flex flex-col gap-1 items-center">
+            <Card.Title className="text-xl font-bold">Content not found</Card.Title>
+            <Card.Description className="text-[var(--sv-text-secondary)] text-sm">
+              We couldn&apos;t find details for this title.
+            </Card.Description>
+          </Card.Header>
+          <Card.Footer className="justify-center mt-4">
+            <Button render={(props) => <Link href="/" {...props} />} size="sm" className="bg-[var(--sv-red)] text-white font-bold uppercase">
+              Go Home
+            </Button>
+          </Card.Footer>
+        </Card>
       </div>
     );
   }
@@ -128,6 +141,7 @@ export default function DetailPage({ params }: DetailPageProps) {
   const toggleWatchlist = () => {
     if (inList) {
       removeItem(item.id, mediaType);
+      toast('Removed from My List', { variant: 'default' });
     } else {
       addItem({
         tmdbId: item.id,
@@ -138,6 +152,7 @@ export default function DetailPage({ params }: DetailPageProps) {
         voteAverage: item.vote_average,
         addedAt: new Date().toISOString(),
       });
+      toast.success('Added to My List');
     }
   };
 
@@ -187,23 +202,29 @@ export default function DetailPage({ params }: DetailPageProps) {
         <div className="absolute inset-0 bg-gradient-to-r from-[var(--sv-bg-primary)] via-[var(--sv-bg-primary)]/30 to-transparent pointer-events-none z-20" />
 
         {/* Back Button */}
-        <button
-          onClick={() => window.history.back()}
-          className="absolute top-6 left-4 md:left-8 lg:left-12 z-35 w-9 h-9 rounded-full bg-black/40 backdrop-blur-md border border-white/10 flex items-center justify-center text-white/80 hover:bg-black/60 hover:text-white transition-all cursor-pointer"
+        <Button
+          isIconOnly
+          size="sm"
+          variant="ghost"
+          onPress={() => window.history.back()}
+          className="absolute top-6 left-4 md:left-8 lg:left-12 z-35 min-w-0 w-9 h-9 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white/80 hover:bg-black/60 hover:text-white"
           aria-label="Go back"
         >
           <ArrowLeft className="w-4.5 h-4.5" />
-        </button>
+        </Button>
 
         {/* Volume Toggle */}
         {trailer && (
-          <button
-            onClick={() => setIsMuted(!isMuted)}
-            className="absolute top-6 right-4 md:right-8 lg:right-12 z-35 w-9 h-9 rounded-full bg-black/40 backdrop-blur-md border border-white/10 flex items-center justify-center text-white/80 hover:bg-black/60 hover:text-white transition-all cursor-pointer"
+          <Button
+            isIconOnly
+            size="sm"
+            variant="ghost"
+            onPress={() => setIsMuted(!isMuted)}
+            className="absolute top-6 right-4 md:right-8 lg:right-12 z-35 min-w-0 w-9 h-9 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white/80 hover:bg-black/60 hover:text-white"
             aria-label="Toggle mute"
           >
             {isMuted ? <VolumeX className="w-4.5 h-4.5" /> : <Volume2 className="w-4.5 h-4.5" />}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -213,14 +234,14 @@ export default function DetailPage({ params }: DetailPageProps) {
           
           {/* Left: Poster Column */}
           <div className="hidden md:block flex-shrink-0 animate-scale-in">
-            <div className="w-[240px] lg:w-[280px] aspect-[2/3] rounded-2xl overflow-hidden shadow-2xl border border-white/[0.06]">
+            <Card variant="transparent" className="p-0 w-[240px] lg:w-[280px] aspect-[2/3] rounded-2xl overflow-hidden shadow-2xl border border-white/[0.06]">
               <img
                 src={getImageUrl(item.poster_path, 'w500')}
                 alt={title}
                 className="w-full h-full object-cover"
                 onError={(e) => { e.currentTarget.src = '/no-image.svg'; }}
               />
-            </div>
+            </Card>
           </div>
 
           {/* Right: Meta & Actions Column */}
@@ -239,39 +260,39 @@ export default function DetailPage({ params }: DetailPageProps) {
             {/* Meta tags line */}
             <div className="flex items-center gap-2.5 mb-6 flex-wrap">
               {/* Rating */}
-              <div className="flex items-center gap-1 bg-[var(--sv-gold)]/10 border border-[var(--sv-gold)]/20 px-2.5 py-1 rounded-lg text-[var(--sv-gold)] text-xs font-bold shadow-[0_0_8px_rgba(245,158,11,0.12)]">
-                <Star className="w-3.5 h-3.5 fill-current" />
-                <span>{item.vote_average?.toFixed(1) || 'NR'}</span>
-                <span className="text-[var(--sv-text-muted)] text-[10px] font-normal">/ 10</span>
-              </div>
+              <Chip size="sm" variant="soft" color="warning" className="font-bold bg-[var(--sv-gold)]/10 text-[var(--sv-gold)] border border-[var(--sv-gold)]/20 shadow-[0_0_8px_rgba(245,158,11,0.12)]">
+                <Star className="w-3.5 h-3.5 fill-current inline-block mr-1" />
+                {item.vote_average?.toFixed(1) || 'NR'}
+                <span className="text-[var(--sv-text-muted)] text-[10px] font-normal ml-1">/ 10</span>
+              </Chip>
 
               {/* Year */}
               {releaseDate && (
-                <div className="flex items-center gap-1 text-[var(--sv-text-secondary)] bg-white/[0.05] border border-white/[0.05] px-2.5 py-1 rounded-lg text-xs font-semibold">
-                  <Calendar className="w-3.5 h-3.5" />
+                <Chip size="sm" variant="secondary" className="font-semibold text-[var(--sv-text-secondary)] bg-white/[0.05]">
+                  <Calendar className="w-3.5 h-3.5 inline-block mr-1" />
                   {getYear(releaseDate)}
-                </div>
+                </Chip>
               )}
 
               {/* Runtime / Seasons */}
               {type === 'movie' && item.runtime > 0 && (
-                <div className="flex items-center gap-1 text-[var(--sv-text-secondary)] bg-white/[0.05] border border-white/[0.05] px-2.5 py-1 rounded-lg text-xs font-semibold">
-                  <Clock className="w-3.5 h-3.5" />
+                <Chip size="sm" variant="secondary" className="font-semibold text-[var(--sv-text-secondary)] bg-white/[0.05]">
+                  <Clock className="w-3.5 h-3.5 inline-block mr-1" />
                   {Math.floor(item.runtime / 60)}h {item.runtime % 60}m
-                </div>
+                </Chip>
               )}
               {type === 'tv' && item.number_of_seasons && (
-                <div className="flex items-center gap-1 text-[var(--sv-text-secondary)] bg-white/[0.05] border border-white/[0.05] px-2.5 py-1 rounded-lg text-xs font-semibold">
-                  <Globe className="w-3.5 h-3.5" />
+                <Chip size="sm" variant="secondary" className="font-semibold text-[var(--sv-text-secondary)] bg-white/[0.05]">
+                  <Globe className="w-3.5 h-3.5 inline-block mr-1" />
                   {item.number_of_seasons} Season{item.number_of_seasons > 1 ? 's' : ''}
-                </div>
+                </Chip>
               )}
 
               {/* Language */}
               {item.original_language && (
-                <span className="px-2 py-0.5 border border-white/10 bg-white/[0.03] text-[var(--sv-text-muted)] text-[10px] rounded font-bold uppercase">
+                <Chip size="sm" variant="secondary" className="font-bold uppercase text-[10px] bg-white/[0.03]">
                   {item.original_language}
-                </span>
+                </Chip>
               )}
 
               {/* Hindi Audio Badge */}
@@ -285,10 +306,10 @@ export default function DetailPage({ params }: DetailPageProps) {
                 };
 
                 return isHindi(item) ? (
-                  <span className="badge-brand text-[9px] font-black tracking-wider px-2 py-0.5">
-                    <Sparkles className="w-3 h-3 text-[var(--sv-red)] animate-pulse" />
+                  <Chip size="sm" variant="soft" color="danger" className="font-black text-[9px] tracking-wider">
+                    <Sparkles className="w-3 h-3 text-[var(--sv-red)] animate-pulse inline-block mr-1" />
                     Hindi Audio
-                  </span>
+                  </Chip>
                 ) : null;
               })()}
             </div>
@@ -296,53 +317,68 @@ export default function DetailPage({ params }: DetailPageProps) {
             {/* Genres Row */}
             <div className="flex items-center gap-2 mb-6 flex-wrap">
               {genres.map((g: string) => (
-                <span
+                <Chip
                   key={g}
-                  className="px-3.5 py-1 bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.05] rounded-full text-xs text-[var(--sv-text-secondary)] hover:text-white transition-all cursor-pointer font-semibold"
+                  size="sm"
+                  variant="secondary"
+                  className="bg-white/[0.04] hover:bg-white/[0.07] text-xs text-[var(--sv-text-secondary)] hover:text-white font-semibold cursor-pointer"
                 >
                   {g}
-                </span>
+                </Chip>
               ))}
             </div>
 
             {/* ── Actions Bar ── */}
             <div className="flex items-center gap-3 mb-8 flex-wrap">
-              <Link
-                href={`/watch/${mediaType}/${item.id}?play=true`}
+              <Button
+                size="lg"
+                className="bg-[var(--sv-red)] hover:bg-[var(--sv-red-hover)] text-white font-bold shadow-lg shadow-red-900/30"
                 id="detail-action-play"
-                className="btn-primary"
               >
-                <Play className="w-4.5 h-4.5 fill-white" />
-                Play Now
-              </Link>
+                <Link href={`/watch/${mediaType}/${item.id}?play=true`} className="flex items-center gap-2 w-full h-full">
+                  <Play className="w-4.5 h-4.5 fill-white" />
+                  Play Now
+                </Link>
+              </Button>
               
-              <a
-                href={type === 'movie' ? `https://dl.vidsrc.me/movie/${item.id}` : `https://dl.vidsrc.me/tv/${item.id}/1/1`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Button
+                variant="outline"
+                size="lg"
+                className="border-white/20 text-white hover:bg-white/10 font-semibold backdrop-blur-sm"
                 id="detail-action-download"
-                className="btn-secondary"
               >
-                <Download className="w-4.5 h-4.5" />
-                Download
-              </a>
+                <a
+                  href={type === 'movie' ? `https://dl.vidsrc.me/movie/${item.id}` : `https://dl.vidsrc.me/tv/${item.id}/1/1`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 w-full h-full"
+                >
+                  <Download className="w-4.5 h-4.5" />
+                  Download
+                </a>
+              </Button>
 
-              <Link
-                href={`/watch/${mediaType}/${item.id}?play=true`}
+              <Button
+                variant="ghost"
+                size="lg"
+                className="text-[var(--sv-red)] hover:bg-[var(--sv-red)]/10 font-bold"
                 id="detail-action-watch-together"
-                className="btn-secondary !text-[var(--sv-red)] hover:!bg-[var(--sv-red)]/10"
               >
-                <Share2 className="w-4.5 h-4.5" />
-                Watch Together
-              </Link>
+                <Link href={`/watch/${mediaType}/${item.id}?play=true`} className="flex items-center gap-2 w-full h-full">
+                  <Share2 className="w-4.5 h-4.5" />
+                  Watch Together
+                </Link>
+              </Button>
 
-              <button
-                onClick={toggleWatchlist}
+              <Button
+                onPress={toggleWatchlist}
+                variant={inList ? 'primary' : 'ghost'}
+                size="lg"
                 id="detail-action-watchlist"
-                className={`flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-sm transition-all duration-200 cursor-pointer ${
+                className={`font-bold transition-all duration-200 ${
                   inList
-                    ? 'bg-[var(--sv-violet)]/10 text-[var(--sv-violet)] border border-[var(--sv-violet)]/30 shadow-[0_0_12px_rgba(139,92,246,0.12)]'
-                    : 'bg-white/5 text-white border border-white/5 hover:bg-white/10'
+                    ? 'bg-[var(--sv-violet)] text-white shadow-[0_0_12px_rgba(139,92,246,0.2)]'
+                    : 'bg-white/5 text-white border border-white/10 hover:bg-white/10'
                 }`}
               >
                 {inList ? (
@@ -354,7 +390,7 @@ export default function DetailPage({ params }: DetailPageProps) {
                     <Plus className="w-4.5 h-4.5" /> My List
                   </>
                 )}
-              </button>
+              </Button>
             </div>
 
             {/* ── Overview ── */}
@@ -377,15 +413,16 @@ export default function DetailPage({ params }: DetailPageProps) {
                       key={member.id}
                       className="flex-shrink-0 w-20 text-center"
                     >
-                      <div className="w-16 h-16 mx-auto rounded-full overflow-hidden bg-[var(--sv-bg-surface)] mb-2 ring-1 ring-white/10 hover:ring-[var(--sv-red)]/40 transition-all duration-200 hover:scale-105">
-                        <img
+                      <Avatar
+                        aria-label={member.name}
+                        className="w-16 h-16 mx-auto mb-2 ring-1 ring-white/10 hover:ring-[var(--sv-red)]/40 transition-all duration-200 hover:scale-105"
+                      >
+                        <Avatar.Image
                           src={getImageUrl(member.profile_path, 'w185')}
                           alt={member.name}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                          onError={(e) => { e.currentTarget.src = '/no-image.svg'; }}
                         />
-                      </div>
+                        <Avatar.Fallback>{member.name[0]}</Avatar.Fallback>
+                      </Avatar>
                       <p className="text-[10px] font-bold text-white line-clamp-1">
                         {member.name}
                       </p>
@@ -402,15 +439,15 @@ export default function DetailPage({ params }: DetailPageProps) {
             {trailer && (
               <div className="mb-8 border-t border-white/[0.05] pt-6">
                 <h3 className="text-base font-bold mb-4 text-white">Official Trailer</h3>
-                <div className="relative aspect-video max-w-2xl rounded-2xl overflow-hidden bg-black shadow-2xl border border-white/[0.06]">
+                <Card variant="transparent" className="p-0 relative aspect-video max-w-2xl rounded-2xl overflow-hidden bg-black shadow-2xl border border-white/[0.06]">
                   <iframe
                     src={`https://www.youtube.com/embed/${trailer.key}?modestbranding=1&rel=0`}
                     title={`${title} official trailer`}
                     className="absolute top-0 left-0 w-full h-full border-none"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
-                  ></iframe>
-                </div>
+                  />
+                </Card>
               </div>
             )}
           </div>

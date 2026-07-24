@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import "@heroui/styles/css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import MobileNav from "@/components/layout/MobileNav";
 import SecurityProvider from "@/components/common/SecurityProvider";
+import { Toast } from "@heroui/react";
 
 const outfit = Outfit({
   subsets: ["latin"],
@@ -73,6 +76,13 @@ export const metadata: Metadata = {
     },
   },
   manifest: '/manifest.json',
+  icons: {
+    icon: [
+      { url: '/logo/stremiotv logo .png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: '/logo/stremiotv logo .png',
+    shortcut: '/logo/stremiotv logo .png',
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
@@ -92,13 +102,16 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
       </head>
       <body className="bg-sv-bg text-sv-text min-h-dvh antialiased font-sans">
+        <Toast.Provider placement="bottom end" />
         <SecurityProvider>
           <Navbar />
           <main className="min-h-screen">{children}</main>
           <Footer />
           <MobileNav />
         </SecurityProvider>
-        <script
+        <Script
+          id="register-sw"
+          strategy="afterInteractive"
           dangerouslySetInnerHTML={{
             __html: `
               if ('serviceWorker' in navigator) {

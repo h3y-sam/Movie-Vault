@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Play, Trash2, Clock } from 'lucide-react';
 import { getImageUrl } from '@/lib/tmdb';
+import { Button, Card } from '@heroui/react';
 
 interface HistoryItem {
   id: number;
@@ -36,9 +37,7 @@ export default function ContinueWatchingRow() {
     return () => window.removeEventListener('storage', load);
   }, []);
 
-  const removeItem = (e: React.MouseEvent, id: number, type: 'movie' | 'tv') => {
-    e.preventDefault();
-    e.stopPropagation();
+  const removeItem = (id: number, type: 'movie' | 'tv') => {
     const updated = history.filter((h) => !(h.id === id && h.type === type));
     setHistory(updated);
     localStorage.setItem('streamvault-watch-history', JSON.stringify(updated));
@@ -74,7 +73,7 @@ export default function ContinueWatchingRow() {
               key={`${item.type}-${item.id}`}
               className="group relative flex-shrink-0 w-[160px] md:w-[200px] snap-start"
             >
-              <div className="rounded-xl overflow-hidden border border-[var(--sv-border)] hover:border-[var(--sv-violet)]/30 transition-all duration-300 bg-[var(--sv-bg-card)] shadow-[var(--sv-shadow-card)] hover:shadow-[0_8px_32px_rgba(139,92,246,0.15)]">
+              <Card variant="transparent" className="p-0 rounded-xl overflow-hidden border border-[var(--sv-border)] hover:border-[var(--sv-violet)]/30 transition-all duration-300 bg-[var(--sv-bg-card)] shadow-[var(--sv-shadow-card)] hover:shadow-[0_8px_32px_rgba(139,92,246,0.15)]">
 
                 {/* Backdrop / Thumbnail */}
                 <div className="relative aspect-video bg-[var(--sv-bg-surface)] overflow-hidden">
@@ -97,13 +96,16 @@ export default function ContinueWatchingRow() {
                   </Link>
 
                   {/* Remove button */}
-                  <button
-                    onClick={(e) => removeItem(e, item.id, item.type)}
-                    className="absolute top-2 right-2 p-1.5 rounded-full bg-black/60 backdrop-blur-sm hover:bg-[var(--sv-red)]/80 text-white/70 hover:text-white transition-all duration-200 z-20 opacity-0 group-hover:opacity-100 cursor-pointer"
+                  <Button
+                    isIconOnly
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => removeItem(item.id, item.type)}
+                    className="absolute top-2 right-2 p-1.5 min-w-0 w-7 h-7 rounded-full bg-black/60 backdrop-blur-sm hover:bg-[var(--sv-red)]/80 text-white/70 hover:text-white transition-all duration-200 z-20 opacity-0 group-hover:opacity-100 cursor-pointer"
                     aria-label="Remove from history"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  </Button>
 
                   {/* Progress bar */}
                   {item.progress && item.progress.percent > 0 && (
@@ -117,7 +119,7 @@ export default function ContinueWatchingRow() {
                 </div>
 
                 {/* Text */}
-                <div className="p-2.5">
+                <Card.Content className="p-2.5">
                   <Link href={watchUrl} className="block group/title">
                     <h3 className="text-[12px] font-bold truncate text-[var(--sv-text-primary)] group-hover/title:text-[var(--sv-violet)] transition-colors duration-200">
                       {item.title}
@@ -126,8 +128,8 @@ export default function ContinueWatchingRow() {
                   <p className="text-[10px] text-[var(--sv-text-muted)] mt-0.5 font-medium">
                     {subtitle}
                   </p>
-                </div>
-              </div>
+                </Card.Content>
+              </Card>
             </div>
           );
         })}

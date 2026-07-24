@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRoomStore } from '@/store/roomStore';
 import { Send, Users, MessageSquare, ChevronLeft, ChevronRight, Crown, UserX, LogOut } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Button, Input, Chip, Card, Avatar } from '@heroui/react';
 
 const REACTION_EMOJIS = ['❤️', '😂', '😮', '🔥', '💯', '👏', '😭', '👍'];
 
@@ -62,13 +63,15 @@ export default function WatchPartyPanel({ onSendMessage, onSendReaction, onKickM
   return (
     <div className="relative flex h-full">
       {/* Collapse/Expand Toggle Button */}
-      <button
-        onClick={() => setPanelOpen(!isPanelOpen)}
-        className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-full z-50 p-2 rounded-l-xl bg-[#0d111d] border-l border-y border-white/10 hover:text-white text-gray-400 hover:bg-[#161c2e] transition-all"
-        style={{ borderColor: 'rgba(255,255,255,0.1)' }}
+      <Button
+        isIconOnly
+        size="sm"
+        variant="ghost"
+        onPress={() => setPanelOpen(!isPanelOpen)}
+        className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-full z-50 min-w-0 w-8 h-10 p-0 rounded-l-xl rounded-r-none bg-[#0d111d] border-l border-y border-white/10 text-gray-400 hover:text-white hover:bg-[#161c2e]"
       >
         {isPanelOpen ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-      </button>
+      </Button>
 
       {/* Main Container */}
       <AnimatePresence initial={false}>
@@ -82,36 +85,39 @@ export default function WatchPartyPanel({ onSendMessage, onSendReaction, onKickM
           >
             {/* Header Tabs */}
             <div className="flex border-b border-white/10 bg-[#0d111d]">
-              <button
-                onClick={() => setActiveTab('chat')}
-                className={`flex-1 py-4 flex items-center justify-center gap-2 font-semibold text-sm transition-all border-b-2 ${
+              <Button
+                variant="ghost"
+                onPress={() => setActiveTab('chat')}
+                className={`flex-1 py-4 h-auto rounded-none border-b-2 font-semibold text-sm transition-all ${
                   activeTab === 'chat'
-                    ? 'border-sv-red text-white bg-sv-red/5'
+                    ? 'border-[var(--sv-red)] text-white bg-[var(--sv-red)]/5'
                     : 'border-transparent text-gray-400 hover:text-white hover:bg-white/5'
                 }`}
               >
-                <MessageSquare className="w-4 h-4" />
+                <MessageSquare className="w-4 h-4 mr-1.5" />
                 Chat
                 {messages.length > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-sv-red text-white text-[10px]">
+                  <Chip size="sm" variant="soft" color="danger" className="ml-1 px-1.5 py-0.5 text-[10px]">
                     {messages.length}
-                  </span>
+                  </Chip>
                 )}
-              </button>
-              <button
-                onClick={() => setActiveTab('members')}
-                className={`flex-1 py-4 flex items-center justify-center gap-2 font-semibold text-sm transition-all border-b-2 ${
+              </Button>
+
+              <Button
+                variant="ghost"
+                onPress={() => setActiveTab('members')}
+                className={`flex-1 py-4 h-auto rounded-none border-b-2 font-semibold text-sm transition-all ${
                   activeTab === 'members'
-                    ? 'border-sv-red text-white bg-sv-red/5'
+                    ? 'border-[var(--sv-red)] text-white bg-[var(--sv-red)]/5'
                     : 'border-transparent text-gray-400 hover:text-white hover:bg-white/5'
                 }`}
               >
-                <Users className="w-4 h-4" />
+                <Users className="w-4 h-4 mr-1.5" />
                 People
-                <span className="px-1.5 py-0.5 rounded-full bg-white/10 text-gray-300 text-[10px]">
+                <Chip size="sm" variant="secondary" className="ml-1 px-1.5 py-0.5 text-[10px] bg-white/10 text-gray-300">
                   {members.length}
-                </span>
-              </button>
+                </Chip>
+              </Button>
             </div>
 
             {/* Content Body */}
@@ -121,7 +127,7 @@ export default function WatchPartyPanel({ onSendMessage, onSendReaction, onKickM
                   <div className="flex-1 overflow-y-auto space-y-4 pr-1 min-h-0">
                     {messages.length === 0 ? (
                       <div className="h-full flex flex-col items-center justify-center text-center text-gray-500 p-4">
-                        <MessageSquare className="w-8 h-8 mb-2 opacity-55 text-sv-red" />
+                        <MessageSquare className="w-8 h-8 mb-2 opacity-55 text-[var(--sv-red)]" />
                         <p className="text-sm font-semibold text-gray-400">Welcome to the Watch Party!</p>
                         <p className="text-xs text-gray-500 mt-1">Send a message to start conversing.</p>
                       </div>
@@ -134,12 +140,13 @@ export default function WatchPartyPanel({ onSendMessage, onSendReaction, onKickM
                             className={`flex gap-2.5 items-start ${isMe ? 'flex-row-reverse' : ''}`}
                           >
                             {/* Avatar */}
-                            <div
-                              className="w-8 h-8 rounded-full flex items-center justify-center text-lg flex-shrink-0"
+                            <Avatar
+                              aria-label={msg.memberName}
+                              className="w-8 h-8 flex-shrink-0"
                               style={{ background: `${msg.memberColor}15`, border: `1px solid ${msg.memberColor}` }}
                             >
-                              {msg.memberAvatar}
-                            </div>
+                              <Avatar.Fallback className="text-sm">{msg.memberAvatar}</Avatar.Fallback>
+                            </Avatar>
                             
                             {/* Content Bubble */}
                             <div className={`flex flex-col max-w-[75%] ${isMe ? 'items-end' : ''}`}>
@@ -172,17 +179,19 @@ export default function WatchPartyPanel({ onSendMessage, onSendReaction, onKickM
                       Active Members ({members.length})
                     </div>
                     {members.map((member) => (
-                      <div
+                      <Card
                         key={member.id}
-                        className="flex items-center justify-between p-2.5 rounded-xl transition-colors bg-white/5 border border-white/5"
+                        variant="transparent"
+                        className="flex flex-row items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/5"
                       >
                         <div className="flex items-center gap-3">
-                          <div
-                            className="w-9 h-9 rounded-full flex items-center justify-center text-xl"
+                          <Avatar
+                            aria-label={member.name}
+                            className="w-9 h-9"
                             style={{ background: `${member.color}15`, border: `1px solid ${member.color}` }}
                           >
-                            {member.avatar}
-                          </div>
+                            <Avatar.Fallback className="text-lg">{member.avatar}</Avatar.Fallback>
+                          </Avatar>
                           <div>
                             <div className="font-semibold text-sm text-white flex items-center gap-1">
                               {member.name}
@@ -201,31 +210,33 @@ export default function WatchPartyPanel({ onSendMessage, onSendReaction, onKickM
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 rounded-full bg-green-500" />
-                          {/* Kick button — only visible to host, not for themselves */}
+                          <span className="w-2 h-2 rounded-full bg-green-500" />
+                          {/* Kick button */}
                           {isHost && member.id !== myId && !member.isHost && onKickMember && (
-                            <button
-                              onClick={() => {
+                            <Button
+                              isIconOnly
+                              size="sm"
+                              variant="ghost"
+                              onPress={() => {
                                 if (confirm(`Remove ${member.name} from the room?`)) {
                                   onKickMember(member.id);
                                 }
                               }}
-                              title={`Remove ${member.name}`}
-                              className="p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-400/10 transition-all cursor-pointer"
+                              className="p-1.5 min-w-0 w-7 h-7 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-400/10"
                             >
                               <UserX className="w-3.5 h-3.5" />
-                            </button>
+                            </Button>
                           )}
                         </div>
-                      </div>
+                      </Card>
                     ))}
                   </div>
 
-                  {/* Share Link & Exit Room actions at the bottom of People Tab */}
+                  {/* Share Link & Exit Room actions */}
                   <div className="mt-auto pt-4 border-t border-white/5 space-y-3 shrink-0">
-                    <div className="bg-white/5 border border-white/5 rounded-xl p-3">
+                    <Card variant="transparent" className="bg-white/5 border border-white/5 rounded-xl p-3">
                       <div className="text-xs font-semibold text-gray-300 mb-1.5 flex items-center gap-1.5">
-                        <Users className="w-3.5 h-3.5 text-sv-red" />
+                        <Users className="w-3.5 h-3.5 text-[var(--sv-red)]" />
                         <span>Invite Friends</span>
                       </div>
                       <p className="text-[11px] text-gray-400 mb-2.5">
@@ -235,27 +246,28 @@ export default function WatchPartyPanel({ onSendMessage, onSendReaction, onKickM
                         <span className="text-xs font-mono text-gray-300 truncate flex-1 pl-1">
                           {roomCode}
                         </span>
-                        <button
-                          onClick={handleCopyLink}
-                          className="px-2.5 py-1.5 rounded-md text-[11px] font-bold transition-all active:scale-95 cursor-pointer"
-                          style={{
-                            background: copied ? 'rgba(34,197,94,0.15)' : 'rgba(225,29,72,0.15)',
-                            color: copied ? '#22c55e' : '#e11d48',
-                          }}
+                        <Button
+                          onPress={handleCopyLink}
+                          size="sm"
+                          variant="ghost"
+                          className={`px-2.5 py-1.5 text-[11px] font-bold ${
+                            copied ? 'bg-emerald-500/15 text-emerald-400' : 'bg-[var(--sv-red)]/15 text-[var(--sv-red)]'
+                          }`}
                         >
                           {copied ? 'Copied!' : 'Copy Link'}
-                        </button>
+                        </Button>
                       </div>
-                    </div>
+                    </Card>
 
                     {onLeaveRoom && (
-                      <button
-                        onClick={onLeaveRoom}
-                        className="w-full py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 text-xs font-bold transition-all flex items-center justify-center gap-2 border border-red-500/15 cursor-pointer"
+                      <Button
+                        onPress={onLeaveRoom}
+                        variant="ghost"
+                        className="w-full py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 text-xs font-bold flex items-center justify-center gap-2 border border-red-500/15"
                       >
                         <LogOut className="w-3.5 h-3.5" />
                         <span>Exit Watch Room</span>
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -265,51 +277,57 @@ export default function WatchPartyPanel({ onSendMessage, onSendReaction, onKickM
             {/* Emoji Reactions Bar */}
             <div className="px-4 py-2 bg-[#0d111d] border-t border-white/10 flex justify-between gap-1">
               {REACTION_EMOJIS.map((emoji) => (
-                <button
+                <Button
                   key={emoji}
-                  onClick={() => onSendReaction(emoji)}
-                  className="text-lg hover:scale-125 transition-transform py-1 px-1.5 rounded-lg hover:bg-white/10"
+                  isIconOnly
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => onSendReaction(emoji)}
+                  className="text-lg hover:scale-125 min-w-0 w-8 h-8 p-0 rounded-lg hover:bg-white/10"
                 >
                   {emoji}
-                </button>
+                </Button>
               ))}
             </div>
 
             {/* Input Message Form */}
             {activeTab === 'chat' && (
               <div className="p-4 bg-[#0d111d] border-t border-white/10 flex items-center gap-2">
-                <input
+                <Input
                   type="text"
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
                   onKeyDown={handleKeyPress}
                   placeholder="Send message..."
-                  className="flex-1 px-4 py-2.5 rounded-xl text-sm text-white placeholder-gray-500 outline-none border border-white/10 bg-white/5 transition-all focus:border-sv-red"
+                  className="flex-1 px-4 py-2 rounded-xl text-sm text-white placeholder-gray-500 outline-none border border-white/10 bg-white/5 focus:border-[var(--sv-red)]"
                 />
-                <button
-                  onClick={handleSend}
-                  className="p-2.5 rounded-xl text-white transition-all active:scale-95 flex items-center justify-center"
-                  style={{ background: 'linear-gradient(135deg, #e11d48, #f43f5e)' }}
+                <Button
+                  isIconOnly
+                  onPress={handleSend}
+                  className="p-2.5 rounded-xl text-white bg-gradient-to-r from-[#e11d48] to-[#f43f5e] hover:brightness-110"
                 >
                   <Send className="w-4 h-4" />
-                </button>
+                </Button>
               </div>
             )}
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Floating Emoji bar (shown when panel is closed or on mobile) */}
+      {/* Floating Emoji bar */}
       {!isPanelOpen && (
         <div className="absolute right-4 bottom-24 flex flex-col gap-2 bg-black/85 backdrop-blur-md p-2 rounded-full border border-white/10 shadow-2xl z-55">
           {REACTION_EMOJIS.slice(0, 4).map((emoji) => (
-            <button
+            <Button
               key={emoji}
-              onClick={() => onSendReaction(emoji)}
-              className="w-10 h-10 flex items-center justify-center text-xl rounded-full hover:bg-white/10 hover:scale-110 active:scale-95 transition-all"
+              isIconOnly
+              size="sm"
+              variant="ghost"
+              onPress={() => onSendReaction(emoji)}
+              className="w-10 h-10 min-w-0 text-xl rounded-full hover:bg-white/10 hover:scale-110"
             >
               {emoji}
-            </button>
+            </Button>
           ))}
         </div>
       )}

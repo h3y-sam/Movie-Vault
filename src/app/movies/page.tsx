@@ -8,6 +8,7 @@ import { MOVIES_TAXONOMY, SMART_TAGS } from '@/lib/taxonomy';
 import { MediaItem } from '@/types/tmdb.types';
 import { tmdb } from '@/lib/tmdb';
 import { useSettingsStore } from '@/store/settingsStore';
+import { Button, Chip, Card, Skeleton } from '@heroui/react';
 
 export default function MoviesPage() {
   return (
@@ -185,9 +186,9 @@ function MoviesContent() {
         <div className="flex items-center gap-3">
           <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight">Movies</h1>
           {kidsMode && (
-            <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+            <Chip size="sm" variant="soft" color="success" className="font-black uppercase tracking-wider">
               KIDS ONLY
-            </span>
+            </Chip>
           )}
         </div>
         <p className="text-[var(--sv-text-secondary)] text-sm mt-1.5 max-w-xl">
@@ -208,7 +209,7 @@ function MoviesContent() {
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-white/[0.05] border border-white/[0.05] focus:border-[var(--sv-violet)]/40 rounded-full pl-10 pr-4 py-2 text-xs text-white placeholder:text-[var(--sv-text-muted)] outline-none hover:bg-white/[0.08] focus:bg-white/[0.08] transition-all font-semibold"
             />
-            <Search className="w-3.5 h-3.5 text-[var(--sv-text-muted)] absolute left-4 top-2.5 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-[var(--sv-text-muted)] absolute left-3.5 top-2.5 pointer-events-none" />
           </div>
 
           {/* Action buttons */}
@@ -231,28 +232,32 @@ function MoviesContent() {
             </div>
 
             {/* Filter Toggle */}
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className={`flex items-center gap-1.5 border rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer ${
+            <Button
+              onPress={() => setShowFilters(!showFilters)}
+              size="sm"
+              variant={showFilters ? 'primary' : 'ghost'}
+              className={`rounded-full px-4 font-bold uppercase tracking-wider ${
                 showFilters 
-                  ? 'bg-[var(--sv-red)] border-[var(--sv-red)] text-white shadow-[0_0_12px_rgba(225,29,72,0.4)]' 
-                  : 'bg-white/[0.05] border-white/[0.05] text-[var(--sv-text-secondary)] hover:bg-white/[0.08] hover:text-white'
+                  ? 'bg-[var(--sv-red)] text-white shadow-lg shadow-red-900/30' 
+                  : 'bg-white/[0.05] border border-white/[0.05] text-[var(--sv-text-secondary)] hover:text-white'
               }`}
             >
               <Filter className="w-3 h-3" />
               Filters
               <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${showFilters ? 'rotate-180' : ''}`} />
-            </button>
+            </Button>
 
             {/* Reset Shortcut */}
             {(selectedGenre !== 'all' || selectedLanguage !== 'all' || selectedYear || minRating !== '0' || selectedSubCategory !== 'all' || selectedTag !== 'all' || searchQuery) && (
-              <button
-                onClick={clearAllFilters}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[var(--sv-red)] hover:text-white transition-all cursor-pointer uppercase tracking-wider"
+              <Button
+                onPress={clearAllFilters}
+                size="sm"
+                variant="ghost"
+                className="text-xs font-bold text-[var(--sv-red)] hover:text-white uppercase tracking-wider"
               >
                 <RefreshCw className="w-3 h-3" />
                 Reset
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -263,28 +268,32 @@ function MoviesContent() {
         <div className="flex items-center gap-4 py-1">
           <span className="text-[10px] text-[var(--sv-text-muted)] font-black uppercase tracking-widest shrink-0">Genres:</span>
           <div className="flex overflow-x-auto hide-scrollbar py-1 flex-1 gap-2">
-            <button
-              onClick={() => setSelectedGenre('all')}
-              className={`shrink-0 rounded-full text-xs font-black transition-all duration-200 cursor-pointer uppercase tracking-wider px-4 py-2 border ${
+            <Button
+              onPress={() => setSelectedGenre('all')}
+              size="sm"
+              variant={selectedGenre === 'all' ? 'primary' : 'ghost'}
+              className={`shrink-0 rounded-full text-xs font-black uppercase tracking-wider ${
                 selectedGenre === 'all'
-                  ? 'bg-[var(--sv-red)] border-[var(--sv-red)] text-white shadow-[0_0_10px_rgba(225,29,72,0.4)]'
-                  : 'bg-white/[0.05] border-white/[0.05] text-[var(--sv-text-secondary)] hover:bg-white/[0.08] hover:text-white'
+                  ? 'bg-[var(--sv-red)] text-white shadow-lg shadow-red-900/30'
+                  : 'bg-white/[0.05] border border-white/[0.05] text-[var(--sv-text-secondary)] hover:text-white'
               }`}
             >
               All
-            </button>
+            </Button>
             {Object.entries(GENRE_MAP).slice(0, 8).map(([id, name]) => (
-              <button
+              <Button
                 key={id}
-                onClick={() => setSelectedGenre(id)}
-                className={`shrink-0 rounded-full text-xs font-black transition-all duration-200 cursor-pointer uppercase tracking-wider px-4 py-2 border ${
+                onPress={() => setSelectedGenre(id)}
+                size="sm"
+                variant={selectedGenre === id ? 'primary' : 'ghost'}
+                className={`shrink-0 rounded-full text-xs font-black uppercase tracking-wider ${
                   selectedGenre === id
-                    ? 'bg-[var(--sv-red)] border-[var(--sv-red)] text-white shadow-[0_0_10px_rgba(225,29,72,0.4)]'
-                    : 'bg-white/[0.05] border-white/[0.05] text-[var(--sv-text-secondary)] hover:bg-white/[0.08] hover:text-white'
+                    ? 'bg-[var(--sv-red)] text-white shadow-lg shadow-red-900/30'
+                    : 'bg-white/[0.05] border border-white/[0.05] text-[var(--sv-text-secondary)] hover:text-white'
                 }`}
               >
                 {name}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -294,28 +303,32 @@ function MoviesContent() {
       {currentCategory && (
         <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-10 lg:px-16 mb-6 animate-fade-in">
           <div className="flex overflow-x-auto hide-scrollbar max-w-full pb-1 gap-2">
-            <button
-              onClick={() => setSelectedSubCategory('all')}
-              className={`shrink-0 rounded-full text-[10px] font-black transition-all duration-200 cursor-pointer uppercase tracking-wider px-3.5 py-1.5 border ${
+            <Button
+              onPress={() => setSelectedSubCategory('all')}
+              size="sm"
+              variant={selectedSubCategory === 'all' ? 'primary' : 'ghost'}
+              className={`shrink-0 rounded-full text-[10px] font-black uppercase tracking-wider ${
                 selectedSubCategory === 'all'
-                  ? 'bg-white border-white text-black'
-                  : 'bg-white/[0.05] border-white/[0.05] text-[var(--sv-text-secondary)] hover:bg-white/[0.08] hover:text-white'
+                  ? 'bg-white text-black'
+                  : 'bg-white/[0.05] border border-white/[0.05] text-[var(--sv-text-secondary)] hover:text-white'
               }`}
             >
               All {currentCategory.name}
-            </button>
+            </Button>
             {currentCategory.subcategories.map((sub) => (
-              <button
+              <Button
                 key={sub.slug}
-                onClick={() => setSelectedSubCategory(sub.slug)}
-                className={`shrink-0 rounded-full text-[10px] font-black transition-all duration-200 cursor-pointer uppercase tracking-wider px-3.5 py-1.5 border ${
+                onPress={() => setSelectedSubCategory(sub.slug)}
+                size="sm"
+                variant={selectedSubCategory === sub.slug ? 'primary' : 'ghost'}
+                className={`shrink-0 rounded-full text-[10px] font-black uppercase tracking-wider ${
                   selectedSubCategory === sub.slug
-                    ? 'bg-white border-white text-black'
-                    : 'bg-white/[0.05] border-white/[0.05] text-[var(--sv-text-secondary)] hover:bg-white/[0.08] hover:text-white'
+                    ? 'bg-white text-black'
+                    : 'bg-white/[0.05] border border-white/[0.05] text-[var(--sv-text-secondary)] hover:text-white'
                 }`}
               >
                 {sub.name}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -324,7 +337,7 @@ function MoviesContent() {
       {/* ── Advanced Filters Panel ── */}
       {showFilters && (
         <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-10 lg:px-16 mb-8 animate-fade-in">
-          <div className="glass-card p-6 grid grid-cols-1 sm:grid-cols-4 gap-6">
+          <Card variant="transparent" className="glass-card p-6 grid grid-cols-1 sm:grid-cols-4 gap-6">
             {/* Language */}
             <div className="space-y-2">
               <label className="text-[10px] text-[var(--sv-text-muted)] font-black uppercase tracking-widest">Original Language</label>
@@ -348,12 +361,12 @@ function MoviesContent() {
             {/* Release Year */}
             <div className="space-y-2">
               <label className="text-[10px] text-[var(--sv-text-muted)] font-black uppercase tracking-widest">Release Year</label>
-              <input
+              <Input
                 type="number"
                 placeholder="e.g. 2024"
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}
-                className="w-full bg-white/[0.05] border border-white/[0.05] rounded-xl px-4 py-2.5 text-xs text-white outline-none placeholder:text-[var(--sv-text-muted)] hover:bg-white/[0.08] focus:bg-white/[0.08] transition-all font-semibold"
+                className="w-full bg-white/[0.05] border border-white/[0.05] rounded-xl px-4 py-2.5 text-xs text-white"
                 min="1950"
                 max="2027"
               />
@@ -398,15 +411,17 @@ function MoviesContent() {
                 <ChevronDown className="w-4 h-4 text-[var(--sv-text-muted)] absolute right-3 top-3.5 pointer-events-none" />
               </div>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
       {/* ── Movies Grid ── */}
       <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-10 lg:px-16">
         {loading ? (
-          <div className="flex justify-center py-24">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--sv-red)]" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-5">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <Skeleton key={i} className="aspect-[2/3] w-full rounded-xl bg-white/5" />
+            ))}
           </div>
         ) : (
           <>
@@ -418,35 +433,31 @@ function MoviesContent() {
 
             {filteredMovies.length > 0 && (
               <div className="flex items-center justify-center mt-12">
-                <button
-                  onClick={() => setPage((p) => p + 1)}
-                  disabled={loading || loadingMore}
-                  className="btn-primary w-full sm:w-auto text-xs font-black uppercase"
+                <Button
+                  onPress={() => setPage((p) => p + 1)}
+                  isDisabled={loading || loadingMore}
+                  isPending={loadingMore}
+                  size="lg"
+                  className="bg-[var(--sv-red)] text-white font-black uppercase text-xs w-full sm:w-auto shadow-lg shadow-red-900/30"
                 >
-                  {loadingMore ? (
-                    <>
-                      <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Loading...
-                    </>
-                  ) : (
-                    'Load More'
-                  )}
-                </button>
+                  Load More
+                </Button>
               </div>
             )}
 
             {filteredMovies.length === 0 && (
-              <div className="text-center py-20 bg-white/[0.02] rounded-2xl border border-white/[0.05] border-dashed p-6 max-w-md mx-auto">
+              <Card variant="transparent" className="text-center py-20 bg-white/[0.02] rounded-2xl border border-white/[0.05] border-dashed p-6 max-w-md mx-auto">
                 <Sparkles className="w-8 h-8 text-[var(--sv-text-muted)] mx-auto mb-4" />
                 <p className="text-white text-base font-bold">No movies found matching your filters.</p>
                 <p className="text-[var(--sv-text-muted)] text-xs mt-1">Try resetting the filters or modifying your inputs.</p>
-                <button
-                  onClick={clearAllFilters}
-                  className="mt-6 btn-primary py-2.5 px-6 text-xs uppercase"
+                <Button
+                  onPress={clearAllFilters}
+                  size="md"
+                  className="mt-6 bg-[var(--sv-red)] text-white font-bold uppercase text-xs"
                 >
                   Clear Filters
-                </button>
-              </div>
+                </Button>
+              </Card>
             )}
           </>
         )}

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useSettingsStore } from '@/store/settingsStore';
 import { Film, Sun, Moon } from 'lucide-react';
+import { Button } from '@heroui/react';
 
 const FOOTER_LINKS = [
   {
@@ -63,15 +64,17 @@ export default function Footer() {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-10 mb-12">
           {/* Brand block */}
           <div className="col-span-2 md:col-span-3 lg:col-span-1">
-            <div className="flex items-center gap-2.5 mb-4">
-              <div className="w-8 h-8 rounded-xl bg-[var(--sv-red)]/10 flex items-center justify-center">
-                <Film className="w-4 h-4 text-[var(--sv-red)]" />
-              </div>
-              <span className="font-black text-base tracking-tight text-white font-display">
+            <Link href="/" className="flex items-center gap-3 mb-4 group">
+              <img
+                src="/logo/stremiotv logo .png"
+                alt="StremioTV Logo"
+                className="w-10 h-10 object-contain transition-transform duration-300 group-hover:scale-105 drop-shadow-[0_0_12px_rgba(225,29,72,0.4)]"
+              />
+              <span className="font-black text-xl tracking-tight text-white font-display">
                 Stremio<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e11d48] to-[#f43f5e]">TV</span>
               </span>
-            </div>
-            <p className="text-[var(--sv-text-muted)] text-sm leading-relaxed max-w-xs">
+            </Link>
+            <p className="text-[var(--sv-text-muted)] text-xs leading-relaxed max-w-xs font-medium">
               Your personal streaming universe. All movies, all series, all in one beautiful place.
             </p>
           </div>
@@ -79,7 +82,7 @@ export default function Footer() {
           {/* Link columns */}
           {FOOTER_LINKS.map((section) => (
             <div key={section.title}>
-              <h3 className="text-[var(--sv-text-secondary)] text-[10px] font-black uppercase tracking-widest mb-4">
+              <h3 className="text-[var(--sv-text-secondary)] text-[11px] font-black uppercase tracking-widest mb-4">
                 {section.title}
               </h3>
               <ul className="space-y-2.5">
@@ -87,7 +90,7 @@ export default function Footer() {
                   <li key={link.label}>
                     <Link
                       href={link.href}
-                      className="text-[var(--sv-text-muted)] text-sm hover:text-white transition-colors duration-200 font-medium"
+                      className="text-[var(--sv-text-muted)] text-xs hover:text-white hover:translate-x-0.5 inline-block transition-all duration-200 font-semibold"
                     >
                       {link.label}
                     </Link>
@@ -105,13 +108,13 @@ export default function Footer() {
         <div className="flex flex-col md:flex-row items-center justify-between gap-5">
 
           {/* Logo */}
-          <Link href="/" id="footer-logo" className="flex items-center gap-2 group">
+          <Link href="/" id="footer-logo" className="flex items-center gap-2.5 group">
             <img
               src="/logo/stremiotv logo .png"
               alt="StremioTV"
               className="w-7 h-7 object-contain transition-transform duration-300 group-hover:scale-110"
             />
-            <span className="text-white font-black text-sm font-display">
+            <span className="text-white font-black text-sm font-display tracking-wide">
               STREMIO<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e11d48] to-[#f43f5e]">TV</span>
             </span>
           </Link>
@@ -133,17 +136,19 @@ export default function Footer() {
 
           {/* Theme + copyright */}
           <div className="flex flex-col md:flex-row items-center gap-4">
-            <button
-              onClick={toggleTheme}
+            <Button
+              onPress={toggleTheme}
+              variant="ghost"
+              size="sm"
               id="footer-theme-btn"
-              className="flex items-center gap-2 text-[var(--sv-text-muted)] hover:text-white text-xs font-medium cursor-pointer transition-colors px-3 py-1.5 rounded-lg hover:bg-white/[0.04]"
+              className="text-[var(--sv-text-muted)] hover:text-white text-xs font-medium"
               aria-label="Toggle theme"
             >
               {theme === 'dark'
                 ? <><Sun className="w-3.5 h-3.5" /> Light Mode</>
                 : <><Moon className="w-3.5 h-3.5" /> Dark Mode</>
               }
-            </button>
+            </Button>
 
             <div className="flex flex-col items-center md:items-end gap-1">
               <p className="text-[var(--sv-text-dim)] text-[10px] font-medium">

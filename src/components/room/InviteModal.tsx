@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Copy, Check, Link2, Users, ExternalLink } from 'lucide-react';
+import { Button, Card, Modal } from '@heroui/react';
 
 interface InviteModalProps {
   roomCode: string;
@@ -52,16 +53,16 @@ export default function InviteModal({ roomCode, movieTitle, memberCount, onClose
                 </h2>
                 <p className="text-sm text-gray-400 mt-1">Share the link to invite friends</p>
               </div>
-              <button onClick={onClose} className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors">
+              <Button isIconOnly size="sm" variant="ghost" onPress={onClose} className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10">
                 <X className="w-5 h-5" />
-              </button>
+              </Button>
             </div>
 
             {/* Room info card */}
-            <div className="rounded-xl p-4 mb-4" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+            <Card variant="transparent" className="rounded-xl p-4 mb-4 bg-white/[0.05] border border-white/[0.08]">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-sm text-gray-400">Room Code</span>
-                <span className="font-mono font-bold text-2xl tracking-widest" style={{ color: '#e11d48' }}>
+                <span className="font-mono font-bold text-2xl tracking-widest text-[var(--sv-red)]">
                   {roomCode}
                 </span>
               </div>
@@ -71,7 +72,7 @@ export default function InviteModal({ roomCode, movieTitle, memberCount, onClose
                   <Users className="w-3.5 h-3.5" /> {memberCount} watching
                 </span>
               </div>
-            </div>
+            </Card>
 
             {/* Invite link */}
             <div className="mb-5">
@@ -79,38 +80,35 @@ export default function InviteModal({ roomCode, movieTitle, memberCount, onClose
                 <Link2 className="w-4 h-4" /> Invite Link
               </label>
               <div
-                className="flex items-center gap-2 rounded-xl px-3 py-2.5"
-                style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)' }}
+                className="flex items-center gap-2 rounded-xl px-3 py-2.5 bg-white/[0.06] border border-white/10"
               >
                 <span className="flex-1 text-sm text-gray-300 truncate font-mono">{inviteUrl}</span>
-                <motion.button
-                  onClick={handleCopy}
-                  whileTap={{ scale: 0.9 }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all"
-                  style={{
-                    background: copied ? 'rgba(34,197,94,0.15)' : 'rgba(225,29,72,0.15)',
-                    color: copied ? '#22c55e' : '#e11d48',
-                  }}
+                <Button
+                  onPress={handleCopy}
+                  size="sm"
+                  variant="ghost"
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                    copied ? 'bg-emerald-500/15 text-emerald-400' : 'bg-[var(--sv-red)]/15 text-[var(--sv-red)]'
+                  }`}
                 >
                   {copied ? <><Check className="w-4 h-4" /> Copied!</> : <><Copy className="w-4 h-4" /> Copy</>}
-                </motion.button>
+                </Button>
               </div>
             </div>
 
             {/* Instructions */}
-            <div className="rounded-xl p-4 mb-5" style={{ background: 'rgba(225,29,72,0.08)', border: '1px solid rgba(225,29,72,0.15)' }}>
+            <Card variant="transparent" className="rounded-xl p-4 mb-5 bg-[var(--sv-red)]/10 border border-[var(--sv-red)]/20">
               <p className="text-sm text-gray-300 leading-relaxed">
-                📋 Send this link to your friends. When they open it, they'll pick a name and join your party instantly — no account needed.
+                📋 Send this link to your friends. When they open it, they&apos;ll pick a name and join your party instantly — no account needed.
               </p>
-            </div>
+            </Card>
 
-            <button
-              onClick={onClose}
-              className="w-full py-3 rounded-xl font-semibold text-white transition-all active:scale-95 flex items-center justify-center gap-2"
-              style={{ background: 'linear-gradient(135deg, #e11d48, #f43f5e)' }}
+            <Button
+              onPress={onClose}
+              className="w-full py-3 h-auto rounded-xl font-semibold text-white bg-gradient-to-r from-[#e11d48] to-[#f43f5e] hover:brightness-110 flex items-center justify-center gap-2"
             >
               <ExternalLink className="w-4 h-4" /> Start Watching
-            </button>
+            </Button>
           </div>
         </motion.div>
       </motion.div>

@@ -6,6 +6,7 @@ import { MediaItem } from '@/types/tmdb.types';
 import { getBackdropUrl } from '@/lib/tmdb';
 import { GENRE_MAP, TV_GENRE_MAP } from '@/lib/constants';
 import Link from 'next/link';
+import { Button, Chip } from '@heroui/react';
 
 interface HeroBannerProps {
   items?: MediaItem[];
@@ -96,14 +97,19 @@ export default function HeroBanner({ items = [] }: HeroBannerProps) {
 
           {/* Trending badge */}
           <div className={`flex items-center gap-2 mb-4 ${transitionCls}`} style={{ transitionDelay: '0ms' }}>
-            <span className="inline-flex items-center gap-1.5 badge-brand text-xs">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--sv-red)] animate-pulse" />
+            <Chip
+              size="sm"
+              variant="soft"
+              color="danger"
+              className="font-bold tracking-wide"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse inline-block mr-1" />
               Trending Now
-            </span>
+            </Chip>
             {type === 'tv' && (
-              <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded border border-[var(--sv-violet)]/30 bg-[var(--sv-violet)]/10 text-[var(--sv-purple-soft,#a78bfa)]">
+              <Chip size="sm" variant="soft" color="accent" className="font-black uppercase tracking-widest">
                 Series
-              </span>
+              </Chip>
             )}
           </div>
 
@@ -118,26 +124,26 @@ export default function HeroBanner({ items = [] }: HeroBannerProps) {
           {/* Meta row */}
           {currentItem && (
             <div
-              className={`flex flex-wrap items-center gap-2.5 mb-5 ${transitionCls}`}
+              className={`flex flex-wrap items-center gap-2 mb-5 ${transitionCls}`}
               style={{ transitionDelay: '120ms' }}
             >
               {/* Rating */}
-              <span className="flex items-center gap-1 text-xs font-bold text-[var(--sv-gold)] bg-[var(--sv-gold)]/10 border border-[var(--sv-gold)]/25 px-2.5 py-1 rounded-lg">
+              <Chip size="sm" variant="soft" color="warning" className="font-bold">
                 <Star className="w-3 h-3 fill-current" />
                 {currentItem.vote_average?.toFixed(1) ?? '—'}
-              </span>
+              </Chip>
 
               {/* Year */}
               {year && (
-                <span className="text-xs font-semibold text-[var(--sv-text-secondary)] bg-white/[0.07] px-2.5 py-1 rounded-lg">
+                <Chip size="sm" variant="secondary" className="font-semibold">
                   {year}
-                </span>
+                </Chip>
               )}
 
               {/* Type */}
-              <span className="text-[11px] font-black uppercase tracking-wider capitalize text-[var(--sv-red)] bg-[var(--sv-red)]/10 border border-[var(--sv-red)]/25 px-2.5 py-1 rounded-lg">
+              <Chip size="sm" variant="soft" color="danger" className="font-black uppercase tracking-wider">
                 {type === 'movie' ? 'Movie' : 'TV Show'}
-              </span>
+              </Chip>
 
               {/* Genres */}
               {genres.map((g, i) => (
@@ -165,22 +171,33 @@ export default function HeroBanner({ items = [] }: HeroBannerProps) {
               className={`flex flex-wrap items-center gap-3 ${transitionCls}`}
               style={{ transitionDelay: '240ms' }}
             >
-              <Link
-                href={`/watch/${type}/${currentItem.id}?play=true`}
+              <Button
+                size="lg"
+                className="bg-[var(--sv-red)] hover:bg-[var(--sv-red-hover)] text-white font-bold shadow-lg shadow-red-900/30"
                 id={`hero-play-${currentItem.id}`}
-                className="btn-primary"
               >
-                <Play className="w-4 h-4 fill-current" />
-                Play Now
-              </Link>
-              <Link
-                href={`/detail/${type}/${currentItem.id}`}
+                <Link
+                  href={`/watch/${type}/${currentItem.id}?play=true`}
+                  className="flex items-center gap-2 w-full h-full"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  Play Now
+                </Link>
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                className="border-white/20 text-white hover:bg-white/10 font-semibold backdrop-blur-sm"
                 id={`hero-info-${currentItem.id}`}
-                className="btn-secondary"
               >
-                <Info className="w-4 h-4" />
-                More Info
-              </Link>
+                <Link
+                  href={`/detail/${type}/${currentItem.id}`}
+                  className="flex items-center gap-2 w-full h-full"
+                >
+                  <Info className="w-4 h-4" />
+                  More Info
+                </Link>
+              </Button>
             </div>
           )}
         </div>
@@ -190,15 +207,18 @@ export default function HeroBanner({ items = [] }: HeroBannerProps) {
       {items.length > 1 && (
         <div className="absolute bottom-5 right-6 md:right-16 z-10 flex items-center gap-3">
           {/* Dot indicators */}
-          <div className="flex gap-1.5">
+          <div className="flex items-center gap-1.5">
             {items.map((_, idx) => (
-              <button
+              <Button
                 key={idx}
-                onClick={() => goToIndex(idx)}
-                className={`h-1 rounded-full transition-all duration-300 cursor-pointer ${
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                onPress={() => goToIndex(idx)}
+                className={`h-1 min-w-0 p-0 rounded-full transition-all duration-300 ${
                   idx === currentIndex
                     ? 'w-8 bg-[var(--sv-red)] shadow-[0_0_8px_rgba(225,29,72,0.7)]'
-                    : 'w-1 bg-white/25 hover:bg-white/50'
+                    : 'w-1.5 bg-white/25 hover:bg-white/50'
                 }`}
                 aria-label={`Go to slide ${idx + 1}`}
               />

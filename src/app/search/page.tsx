@@ -1,19 +1,17 @@
 'use client';
 
-import { useState, useEffect, use } from 'react';
+import { useState, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Search as SearchIcon, ArrowUpDown, Sparkles } from 'lucide-react';
 import MovieCard from '@/components/content/MovieCard';
 import { tmdb } from '@/lib/tmdb';
 import { MediaItem } from '@/types/tmdb.types';
 import { useSettingsStore } from '@/store/settingsStore';
+import { Button, Card, Skeleton } from '@heroui/react';
 
-interface SearchPageProps {
-  searchParams: Promise<{ q?: string }>;
-}
-
-export default function SearchPage({ searchParams }: SearchPageProps) {
-  const resolvedParams = use(searchParams);
-  const query = resolvedParams.q || '';
+function SearchContent() {
+  const searchParams = useSearchParams();
+  const query = searchParams.get('q') || '';
   
   const [activeTab, setActiveTab] = useState<'all' | 'movies' | 'tv' | 'anime'>('all');
   const [sortBy, setSortBy] = useState<'relevance' | 'rating' | 'year'>('relevance');
@@ -41,18 +39,22 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
           setLoadingMore(true);
         }
         const res = await tmdb.search(query, page);
-        // Filter out people or other media types if necessary
-        const filtered = res.results.filter(
-          (item: any) => {
-            const isCorrectType = item.media_type === 'movie' || item.media_type === 'tv';
-            if (!isCorrectType) return false;
+        const rawResults = (res.results || []) as any[];
+
+        const filtered = rawResults
+          .filter((item: any) => {
+            const type = item.media_type || (item.title ? 'movie' : 'tv');
+            if (type !== 'movie' && type !== 'tv') return false;
 
             if (kidsMode) {
               return item.genre_ids?.some((id: number) => id === 16 || id === 10751 || id === 10762);
             }
             return true;
-          }
-        );
+          })
+          .map((item: any) => ({
+            ...item,
+            media_type: item.media_type || (item.title ? 'movie' : 'tv'),
+          }));
 
         if (page === 1) {
           setResults(filtered);
@@ -72,10 +74,9 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
     loadData();
   }, [query, page, kidsMode]);
 
-  const movies = results.filter((item: any) => item.media_type === 'movie');
-  const tvShows = results.filter((item: any) => item.media_type === 'tv');
-  // Anime: has animation genre (16) and is from Japan (original_language === 'ja')
-  const anime = results.filter((item: any) => item.genre_ids?.includes(16) && item.original_language === 'ja');
+  const movies = results.filter((item: any) => item.media_type === 'movie' || !!item.title);
+  const tvShows = results.filter((item: any) => item.media_type === 'tv' || (!item.title && !!item.name));
+  const anime = results.filter((item: any) => item.genre_ids?.includes(16) || item.original_language === 'ja');
 
   const getFilteredItems = () => {
     switch (activeTab) {
@@ -100,7 +101,7 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
         return yearB - yearA;
       });
     }
-    return itemsCopy; // relevance / default
+    return itemsCopy;
   };
 
   const displayItems = getSortedItems(getFilteredItems());
@@ -117,49 +118,41 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
       <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-10 lg:px-16 mb-8">
         <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight mb-6">Search</h1>
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.05] pb-1.5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.05] pb-3">
           {/* Tabs */}
-          <div className="flex flex-wrap gap-4">
-            <button
-              onClick={() => setActiveTab('all')}
-              className={`pb-3 px-2 text-xs font-black uppercase tracking-wider transition-all border-b-2 cursor-pointer ${
-                activeTab === 'all'
-                  ? 'border-[var(--sv-red)] text-white'
-                  : 'border-transparent text-[var(--sv-text-muted)] hover:text-white'
-              }`}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              onPress={() => setActiveTab('all')}
+              size="sm"
+              variant={activeTab === 'all' ? 'primary' : 'ghost'}
+              className={`font-bold ${activeTab === 'all' ? 'bg-[var(--sv-red)] text-white' : 'text-[var(--sv-text-muted)] hover:text-white'}`}
             >
               All Results ({results.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('movies')}
-              className={`pb-3 px-2 text-xs font-black uppercase tracking-wider transition-all border-b-2 cursor-pointer ${
-                activeTab === 'movies'
-                  ? 'border-[var(--sv-red)] text-white'
-                  : 'border-transparent text-[var(--sv-text-muted)] hover:text-white'
-              }`}
+            </Button>
+            <Button
+              onPress={() => setActiveTab('movies')}
+              size="sm"
+              variant={activeTab === 'movies' ? 'primary' : 'ghost'}
+              className={`font-bold ${activeTab === 'movies' ? 'bg-[var(--sv-red)] text-white' : 'text-[var(--sv-text-muted)] hover:text-white'}`}
             >
               Movies ({movies.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('tv')}
-              className={`pb-3 px-2 text-xs font-black uppercase tracking-wider transition-all border-b-2 cursor-pointer ${
-                activeTab === 'tv'
-                  ? 'border-[var(--sv-red)] text-white'
-                  : 'border-transparent text-[var(--sv-text-muted)] hover:text-white'
-              }`}
+            </Button>
+            <Button
+              onPress={() => setActiveTab('tv')}
+              size="sm"
+              variant={activeTab === 'tv' ? 'primary' : 'ghost'}
+              className={`font-bold ${activeTab === 'tv' ? 'bg-[var(--sv-red)] text-white' : 'text-[var(--sv-text-muted)] hover:text-white'}`}
             >
               TV Shows ({tvShows.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('anime')}
-              className={`pb-3 px-2 text-xs font-black uppercase tracking-wider transition-all border-b-2 cursor-pointer ${
-                activeTab === 'anime'
-                  ? 'border-[var(--sv-red)] text-white'
-                  : 'border-transparent text-[var(--sv-text-muted)] hover:text-white'
-              }`}
+            </Button>
+            <Button
+              onPress={() => setActiveTab('anime')}
+              size="sm"
+              variant={activeTab === 'anime' ? 'primary' : 'ghost'}
+              className={`font-bold ${activeTab === 'anime' ? 'bg-[var(--sv-red)] text-white' : 'text-[var(--sv-text-muted)] hover:text-white'}`}
             >
               Anime ({anime.length})
-            </button>
+            </Button>
           </div>
 
           {/* Sort Dropdown */}
@@ -193,8 +186,10 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
             </p>
           </div>
         ) : loading ? (
-          <div className="flex justify-center py-24">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--sv-red)]" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-5">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <Skeleton key={i} className="aspect-[2/3] w-full rounded-xl bg-white/5" />
+            ))}
           </div>
         ) : displayItems.length > 0 ? (
           <>
@@ -204,25 +199,22 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
               ))}
             </div>
 
-            <div className="flex items-center justify-center mt-12">
-              <button
-                onClick={() => setPage((p) => p + 1)}
-                disabled={loading || loadingMore}
-                className="btn-primary w-full sm:w-auto text-xs font-black uppercase"
-              >
-                {loadingMore ? (
-                  <>
-                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    Loading...
-                  </>
-                ) : (
-                  'Load More'
-                )}
-              </button>
-            </div>
+            {results.length >= 20 && (
+              <div className="flex items-center justify-center mt-12">
+                <Button
+                  onPress={() => setPage((p) => p + 1)}
+                  isDisabled={loading || loadingMore}
+                  isPending={loadingMore}
+                  size="lg"
+                  className="bg-[var(--sv-red)] text-white font-black uppercase text-xs w-full sm:w-auto"
+                >
+                  Load More
+                </Button>
+              </div>
+            )}
           </>
         ) : (
-          <div className="text-center py-20 bg-white/[0.02] rounded-2xl border border-white/[0.05] border-dashed p-8 max-w-md mx-auto">
+          <Card variant="transparent" className="text-center py-20 bg-white/[0.02] rounded-2xl border border-white/[0.05] border-dashed p-8 max-w-md mx-auto">
             <Sparkles className="w-8 h-8 text-[var(--sv-text-muted)] mx-auto mb-4" />
             <p className="text-white text-base font-bold">
               No results found for &ldquo;{query}&rdquo;
@@ -230,9 +222,21 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
             <p className="text-[var(--sv-text-muted)] text-xs mt-1.5 leading-relaxed max-w-xs mx-auto">
               Try checking your spelling or using more general search terms.
             </p>
-          </div>
+          </Card>
         )}
       </div>
     </div>
+  );
+}
+
+export default function SearchPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-[var(--sv-bg-primary)] flex items-center justify-center pt-28">
+        <div className="w-8 h-8 border-2 border-[var(--sv-red)] border-t-transparent rounded-full animate-spin" />
+      </div>
+    }>
+      <SearchContent />
+    </Suspense>
   );
 }

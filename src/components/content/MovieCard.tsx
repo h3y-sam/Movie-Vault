@@ -1,16 +1,35 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Star, Play, Plus, Check } from 'lucide-react';
 import { TMDBMovie, TMDBTVShow, MediaItem } from '@/types/tmdb.types';
 import { getImageUrl } from '@/lib/tmdb';
 import { getYear } from '@/lib/mockData';
 import { useWatchlistStore } from '@/store/watchlistStore';
+import { Button, Card, Chip, toast } from '@heroui/react';
 
 interface MovieCardProps {
   item: MediaItem;
   index?: number;
+}
+
+let cachedHistory: any[] | null = null;
+let lastHistoryRead = 0;
+
+function getWatchHistory() {
+  const now = Date.now();
+  if (cachedHistory && now - lastHistoryRead < 2000) {
+    return cachedHistory;
+  }
+  try {
+    const raw = typeof window !== 'undefined' ? localStorage.getItem('streamvault-watch-history') : null;
+    cachedHistory = raw ? JSON.parse(raw) : [];
+    lastHistoryRead = now;
+    return cachedHistory;
+  } catch {
+    return [];
+  }
 }
 
 export default function MovieCard({ item, index = 0 }: MovieCardProps) {
@@ -24,32 +43,20 @@ export default function MovieCard({ item, index = 0 }: MovieCardProps) {
   const { addItem, removeItem, isInWatchlist } = useWatchlistStore();
   const inList = isInWatchlist(item.id, mediaType);
 
-  const [toastMessage, setToastMessage]     = useState<string | null>(null);
   const [progressPercent, setProgressPercent] = useState<number>(0);
 
   useEffect(() => {
-    const check = () => {
-      try {
-        const raw = localStorage.getItem('streamvault-watch-history');
-        if (!raw) return;
-        const history = JSON.parse(raw);
-        const found = history.find((h: { id: number; type: string; progress?: { percent?: number } }) => h.id === item.id && h.type === mediaType);
-        setProgressPercent(found?.progress?.percent ?? 0);
-      } catch {
-        /* ignore */
-      }
-    };
-    check();
-    window.addEventListener('storage', check);
-    return () => window.removeEventListener('storage', check);
+    const history = getWatchHistory();
+    const found = history.find((h: any) => h.id === item.id && h.type === mediaType);
+    if (found?.progress?.percent) {
+      setProgressPercent(found.progress.percent);
+    }
   }, [item.id, mediaType]);
 
-  const toggleWatchlist = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const toggleWatchlist = () => {
     if (inList) {
       removeItem(item.id, mediaType);
-      setToastMessage('Removed from My List');
+      toast('Removed from My List', { variant: 'default' });
     } else {
       addItem({
         tmdbId: item.id,
@@ -60,9 +67,8 @@ export default function MovieCard({ item, index = 0 }: MovieCardProps) {
         voteAverage: item.vote_average,
         addedAt: new Date().toISOString(),
       });
-      setToastMessage('Added to My List');
+      toast.success('Added to My List');
     }
-    setTimeout(() => setToastMessage(null), 2500);
   };
 
   const isHindiAvailable = (m: MediaItem) => {
@@ -87,7 +93,7 @@ export default function MovieCard({ item, index = 0 }: MovieCardProps) {
       />
 
       {/* ── Card Shell ── */}
-      <div className="relative rounded-xl overflow-hidden bg-[var(--sv-bg-card)] shadow-[var(--sv-shadow-card)]">
+      <Card variant="transparent" className="p-0 rounded-xl overflow-hidden bg-[var(--sv-bg-card)] shadow-[var(--sv-shadow-card)]">
 
         {/* Poster */}
         <div className="relative aspect-[2/3] w-full overflow-hidden">
@@ -96,36 +102,40 @@ export default function MovieCard({ item, index = 0 }: MovieCardProps) {
             alt={title}
             className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
             loading="lazy"
+            decoding="async"
             onError={(e) => { e.currentTarget.src = '/no-image.svg'; }}
           />
 
           {/* ── Top Badges ── */}
           <div className="absolute top-2 left-2 flex items-center gap-1.5 z-20">
             {/* Rating */}
-            <div className="flex items-center gap-0.5 bg-black/60 backdrop-blur-md px-1.5 py-0.5 rounded-md text-[10px] font-bold text-[var(--sv-gold)]">
-              <Star className="w-2.5 h-2.5 fill-current" />
-              <span>{item.vote_average.toFixed(1)}</span>
-            </div>
+            <Chip size="sm" variant="soft" color="warning" className="h-5 px-1.5 text-[10px] font-bold bg-black/60 backdrop-blur-md text-[var(--sv-gold)]">
+              <Star className="w-2.5 h-2.5 fill-current inline-block mr-0.5" />
+              {item.vote_average.toFixed(1)}
+            </Chip>
             {/* Hindi badge */}
             {hasHindi && (
-              <div className="bg-[var(--sv-red)]/90 backdrop-blur-md text-white text-[8px] font-black px-1.5 py-0.5 rounded-md tracking-wider">
+              <Chip size="sm" variant="soft" color="danger" className="h-5 px-1.5 text-[8px] font-black bg-[var(--sv-red)]/90 backdrop-blur-md text-white tracking-wider">
                 HINDI
-              </div>
+              </Chip>
             )}
           </div>
 
-          {/* ── Watchlist Button ── */}
-          <button
-            onClick={toggleWatchlist}
-            className={`absolute top-2 right-2 w-7 h-7 rounded-full border flex items-center justify-center backdrop-blur-md transition-all duration-250 z-40 cursor-pointer ${
+          {/* ── Watchlist Button (HeroUI) ── */}
+          <Button
+            onPress={toggleWatchlist}
+            isIconOnly
+            size="sm"
+            variant={inList ? 'primary' : 'ghost'}
+            className={`absolute top-2 right-2 z-40 w-7 h-7 min-w-0 rounded-full backdrop-blur-md transition-all duration-250 ${
               inList
-                ? 'bg-[var(--sv-violet)] border-[var(--sv-violet)] text-white opacity-100 shadow-[0_0_12px_rgba(139,92,246,0.5)]'
-                : 'bg-black/40 border-white/10 text-white hover:bg-white hover:text-black hover:border-white opacity-0 group-hover:opacity-100'
+                ? 'bg-[var(--sv-violet)] text-white shadow-[0_0_12px_rgba(139,92,246,0.5)] opacity-100'
+                : 'bg-black/40 text-white border border-white/10 opacity-0 group-hover:opacity-100 hover:bg-white hover:text-black hover:border-white'
             }`}
             aria-label={inList ? 'Remove from watchlist' : 'Add to watchlist'}
           >
             {inList ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-          </button>
+          </Button>
 
           {/* ── Hover Play Overlay ── */}
           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20 flex items-center justify-center">
@@ -154,22 +164,7 @@ export default function MovieCard({ item, index = 0 }: MovieCardProps) {
             </div>
           )}
         </div>
-      </div>
-
-      {/* ── Toast Notification ── */}
-      {toastMessage && (
-        <div className="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-[200] animate-slide-in-right">
-          <div className="flex items-center gap-2.5 bg-[var(--sv-bg-elevated)]/95 backdrop-blur-xl border border-[var(--sv-violet)]/25 text-white px-4 py-3 rounded-xl shadow-2xl text-xs font-bold">
-            <span className="w-5 h-5 rounded-full bg-[var(--sv-violet)]/20 flex items-center justify-center">
-              {inList
-                ? <Check className="w-3 h-3 text-[var(--sv-violet)]" />
-                : <Plus className="w-3 h-3 text-[var(--sv-violet)]" />
-              }
-            </span>
-            {toastMessage}
-          </div>
-        </div>
-      )}
+      </Card>
     </div>
   );
 }

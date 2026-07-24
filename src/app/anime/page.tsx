@@ -4,12 +4,14 @@ import { useState, useEffect } from 'react';
 import MovieCard from '@/components/content/MovieCard';
 import { MediaItem } from '@/types/tmdb.types';
 import { tmdb } from '@/lib/tmdb';
+import { useSettingsStore } from '@/store/settingsStore';
 
 export default function AnimePage() {
   const [anime, setAnime] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [page, setPage] = useState(1);
+  const { kidsMode } = useSettingsStore();
 
   useEffect(() => {
     async function loadData() {
@@ -19,11 +21,35 @@ export default function AnimePage() {
         } else {
           setLoadingMore(true);
         }
-        const res = await tmdb.getAnime(page);
+        const res = await tmdb.getAnime(page, kidsMode);
+        let results = (res.results || []) as MediaItem[];
+
+        if (kidsMode) {
+          // Filter out adult/ecchi/romance mature titles when Kids Mode is active
+          const adultKeywords = [
+            'overflow',
+            'hibernating bear',
+            'secret mission',
+            'souryo',
+            'sweet agony',
+            'harem',
+            'ecchi',
+            'hentai',
+            'uncles',
+            'virginity',
+            'no emotion',
+          ];
+          results = results.filter((item: any) => {
+            const title = (item.title || item.name || '').toLowerCase();
+            const overview = (item.overview || '').toLowerCase();
+            return !adultKeywords.some((kw) => title.includes(kw) || overview.includes(kw));
+          });
+        }
+
         if (page === 1) {
-          setAnime(res.results as MediaItem[]);
+          setAnime(results);
         } else {
-          setAnime((prev) => [...prev, ...(res.results as MediaItem[])]);
+          setAnime((prev) => [...prev, ...results]);
         }
       } catch (error) {
         console.error('Failed to fetch anime:', error);
@@ -32,9 +58,9 @@ export default function AnimePage() {
         setLoadingMore(false);
       }
     }
-    
+
     loadData();
-  }, [page]);
+  }, [page, kidsMode]);
 
   return (
     <div className="min-h-screen bg-[var(--sv-bg-primary)] pb-24 relative overflow-hidden" style={{ paddingTop: '100px' }}>

@@ -85,113 +85,131 @@ export const STREAM_SOURCES = {
   movie: [
     {
       name: 'Server 1',
-      url: (tmdbId: number) => `https://peachify.top/embed/movie/${tmdbId}?accent=e50914&dub=Hindi&quality=1080`,
+      url: (tmdbId: number) => `https://vidsrc.me/embed/movie?tmdb=${tmdbId}`,
     },
     {
       name: 'Server 2',
-      url: (tmdbId: number) => `https://streamimdb.ru/embed/movie/${tmdbId}`,
-    },
-    {
-      name: 'Server 3',
-      url: (tmdbId: number) => `https://vsembed.su/embed/movie/${tmdbId}`,
-    },
-    {
-      name: 'Server 4',
-      url: (tmdbId: number) => `https://vidlink.pro/movie/${tmdbId}?primaryColor=e50914&nextbutton=true&autoplay=true`,
-    },
-    {
-      name: 'Server 5',
       url: (tmdbId: number) => `https://www.vidking.net/embed/movie/${tmdbId}?color=e50914&autoPlay=true`,
     },
     {
-      name: 'Server 6',
-      url: (tmdbId: number) => `https://vidrock.ru/movie/${tmdbId}`,
-    },
-    {
-      name: 'Server 7',
+      name: 'Server 3',
       url: (tmdbId: number) => `https://player.videasy.net/movie/${tmdbId}?color=e50914&overlay=true`,
     },
     {
-      name: 'Server 8',
-      url: (tmdbId: number) => `https://www.2embed.cc/embed/${tmdbId}`,
+      name: 'Server 4',
+      url: (tmdbId: number) => `https://cinemaos.net/embed/movie/${tmdbId}`,
     },
     {
-      name: 'Server 9',
+      name: 'Server 5',
+      url: (tmdbId: number) => `https://vidrock.ru/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 6',
+      url: (tmdbId: number) => `https://vsembed.su/embed/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 7',
+      url: (tmdbId: number) => `https://multiembed.mov/directstream.php?video_id=${tmdbId}&tmdb=1`,
+    },
+    {
+      name: 'Server 8',
       url: (tmdbId: number) => `https://vidsrc.to/embed/movie/${tmdbId}`,
     },
     {
+      name: 'Server 9',
+      url: (tmdbId: number) => `https://vidlink.pro/movie/${tmdbId}?primaryColor=e50914&nextbutton=true&autoplay=true`,
+    },
+    {
       name: 'Server 10',
-      url: (tmdbId: number) => `https://111movies.net/movie/${tmdbId}`,
+      url: (tmdbId: number) => `https://player.autoembed.cc/embed/movie/${tmdbId}`,
     },
     {
       name: 'Server 11',
-      url: (tmdbId: number) => `https://vidnest.fun/movie/${tmdbId}`,
+      url: (tmdbId: number) => `https://vidfast.pro/movie/${tmdbId}`,
     },
     {
       name: 'Server 12',
-      url: (tmdbId: number) => `https://embedmaster.link/movie/${tmdbId}`,
+      url: (tmdbId: number) => `https://111movies.net/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 13',
+      url: (tmdbId: number) => `https://vidora.stream/embed/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 14',
+      url: (tmdbId: number) => `https://embed.smashystream.com/playere.php?tmdb=${tmdbId}`,
     },
   ],
   tv: [
     {
       name: 'Server 1',
       url: (tmdbId: number, s: number, e: number) =>
-        `https://peachify.top/embed/tv/${tmdbId}/${s}/${e}?accent=e50914&dub=Hindi&quality=1080&autoNext=true&showNextBtn=true`,
+        `https://vidsrc.me/embed/tv?tmdb=${tmdbId}&season=${s}&episode=${e}`,
     },
     {
       name: 'Server 2',
       url: (tmdbId: number, s: number, e: number) =>
-        `https://streamimdb.ru/embed/tv/${tmdbId}/${s}/${e}`,
+        `https://www.vidking.net/embed/tv/${tmdbId}/${s}/${e}?color=e50914&autoPlay=true&nextEpisode=true&episodeSelector=true`,
     },
     {
       name: 'Server 3',
       url: (tmdbId: number, s: number, e: number) =>
-        `https://vsembed.su/embed/tv/${tmdbId}/${s}/${e}`,
+        `https://player.videasy.net/tv/${tmdbId}/${s}/${e}?color=e50914&nextEpisode=true&autoplayNextEpisode=true&episodeSelector=true&overlay=true`,
     },
     {
       name: 'Server 4',
       url: (tmdbId: number, s: number, e: number) =>
-        `https://vidlink.pro/tv/${tmdbId}/${s}/${e}?primaryColor=e50914&nextbutton=true&autoplay=true`,
+        `https://cinemaos.net/embed/tv/${tmdbId}/${s}/${e}`,
     },
     {
       name: 'Server 5',
       url: (tmdbId: number, s: number, e: number) =>
-        `https://www.vidking.net/embed/tv/${tmdbId}/${s}/${e}?color=e50914&autoPlay=true&nextEpisode=true&episodeSelector=true`,
+        `https://vidrock.ru/tv/${tmdbId}/${s}/${e}`,
     },
     {
       name: 'Server 6',
       url: (tmdbId: number, s: number, e: number) =>
-        `https://vidrock.ru/tv/${tmdbId}/${s}/${e}`,
+        `https://vsembed.su/embed/tv/${tmdbId}/${s}/${e}`,
     },
     {
       name: 'Server 7',
       url: (tmdbId: number, s: number, e: number) =>
-        `https://player.videasy.net/tv/${tmdbId}/${s}/${e}?color=e50914&nextEpisode=true&autoplayNextEpisode=true&episodeSelector=true&overlay=true`,
+        `https://multiembed.mov/directstream.php?video_id=${tmdbId}&tmdb=1&s=${s}&e=${e}`,
     },
     {
       name: 'Server 8',
       url: (tmdbId: number, s: number, e: number) =>
-        `https://www.2embed.cc/embedtv/${tmdbId}&s=${s}&e=${e}`,
+        `https://vidsrc.to/embed/tv/${tmdbId}/${s}/${e}`,
     },
     {
       name: 'Server 9',
       url: (tmdbId: number, s: number, e: number) =>
-        `https://vidsrc.to/embed/tv/${tmdbId}/${s}/${e}`,
+        `https://vidlink.pro/tv/${tmdbId}/${s}/${e}?primaryColor=e50914&nextbutton=true&autoplay=true`,
     },
     {
       name: 'Server 10',
       url: (tmdbId: number, s: number, e: number) =>
-        `https://111movies.net/tv/${tmdbId}/${s}/${e}`,
+        `https://player.autoembed.cc/embed/tv/${tmdbId}/${s}/${e}`,
     },
     {
       name: 'Server 11',
       url: (tmdbId: number, s: number, e: number) =>
-        `https://vidnest.fun/tv/${tmdbId}/${s}/${e}`,
+        `https://vidfast.pro/tv/${tmdbId}/${s}/${e}`,
     },
     {
       name: 'Server 12',
       url: (tmdbId: number, s: number, e: number) =>
-        `https://embedmaster.link/tv/${tmdbId}/${s}/${e}`,
+        `https://111movies.net/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 13',
+      url: (tmdbId: number, s: number, e: number) =>
+        `https://vidora.stream/embed/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 14',
+      url: (tmdbId: number, s: number, e: number) =>
+        `https://embed.smashystream.com/playere.php?tmdb=${tmdbId}&season=${s}&episode=${e}`,
     },
   ],
 } as const;

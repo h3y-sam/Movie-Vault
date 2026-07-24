@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { MediaItem } from '@/types/tmdb.types';
 import MovieCard from '@/components/content/MovieCard';
 import { useSettingsStore } from '@/store/settingsStore';
+import { Button } from '@heroui/react';
 
 interface ContentRowProps {
   title: string;
@@ -80,13 +81,16 @@ export default function ContentRow({ title, items, seeAllHref, accent = 'purple'
           }`}
           style={{ background: 'linear-gradient(to right, var(--sv-bg-primary) 0%, transparent 100%)' }}
         >
-          <button
-            onClick={() => scroll('left')}
-            className="pointer-events-auto row-arrow w-9 h-9 rounded-full bg-[var(--sv-bg-elevated)]/80 backdrop-blur-sm border border-white/[0.08] flex items-center justify-center text-white hover:bg-[var(--sv-bg-elevated)] hover:border-white/15 transition-all duration-200 cursor-pointer shadow-lg"
+          <Button
+            onPress={() => scroll('left')}
+            isIconOnly
+            variant="ghost"
+            size="sm"
+            className="pointer-events-auto row-arrow w-9 h-9 rounded-full bg-[var(--sv-bg-elevated)]/80 backdrop-blur-sm border border-white/[0.08] text-white hover:bg-[var(--sv-bg-elevated)] hover:border-white/15 shadow-lg"
             aria-label="Scroll left"
           >
             <ChevronLeft className="w-4.5 h-4.5" />
-          </button>
+          </Button>
         </div>
 
         {/* Cards */}
@@ -108,13 +112,16 @@ export default function ContentRow({ title, items, seeAllHref, accent = 'purple'
           }`}
           style={{ background: 'linear-gradient(to left, var(--sv-bg-primary) 0%, transparent 100%)' }}
         >
-          <button
-            onClick={() => scroll('right')}
-            className="pointer-events-auto row-arrow w-9 h-9 rounded-full bg-[var(--sv-bg-elevated)]/80 backdrop-blur-sm border border-white/[0.08] flex items-center justify-center text-white hover:bg-[var(--sv-bg-elevated)] hover:border-white/15 transition-all duration-200 cursor-pointer shadow-lg"
+          <Button
+            onPress={() => scroll('right')}
+            isIconOnly
+            variant="ghost"
+            size="sm"
+            className="pointer-events-auto row-arrow w-9 h-9 rounded-full bg-[var(--sv-bg-elevated)]/80 backdrop-blur-sm border border-white/[0.08] text-white hover:bg-[var(--sv-bg-elevated)] hover:border-white/15 shadow-lg"
             aria-label="Scroll right"
           >
             <ChevronRight className="w-4.5 h-4.5" />
-          </button>
+          </Button>
         </div>
       </div>
     </section>

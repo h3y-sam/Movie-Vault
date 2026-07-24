@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { Laugh, Zap, Heart, Ghost, Brain } from 'lucide-react';
+import { Button } from '@heroui/react';
 
 const MOODS = [
   {
@@ -81,12 +82,13 @@ export default function MoodPicker() {
         {MOODS.map((mood) => {
           const Icon = mood.Icon;
           return (
-            <button
+            <Button
               key={mood.label}
               id={`mood-${mood.label.toLowerCase().replace(/\W/g, '-')}`}
-              onClick={() => router.push(`/movies?genre=${mood.genreId}`)}
+              onPress={() => router.push(`/movies?genre=${mood.genreId}`)}
+              variant="ghost"
               className={`
-                shrink-0 flex items-center gap-2.5 px-5 py-2.5 rounded-xl border
+                shrink-0 flex items-center gap-2.5 px-5 py-2.5 h-auto rounded-xl border
                 bg-gradient-to-br ${mood.from} ${mood.to} ${mood.hover}
                 ${mood.border} ${mood.glow}
                 transition-all duration-250 cursor-pointer
@@ -98,7 +100,7 @@ export default function MoodPicker() {
               <span className={`text-xs font-bold tracking-wide ${mood.text}`}>
                 {mood.label}
               </span>
-            </button>
+            </Button>
           );
         })}
       </div>

@@ -21,14 +21,23 @@ import InviteModal from '@/components/room/InviteModal';
 import SyncOverlay from '@/components/room/SyncOverlay';
 import FloatingEmoji from '@/components/room/FloatingEmoji';
 import WatchPartyPanel from '@/components/room/WatchPartyPanel';
+import { soundEffects } from '@/lib/sound-effects';
 
 function getServerLabel(name: string): string {
-  if (name === 'Server 1') return 'Server 1 ⭐ (Recommended - Multi-Audio)';
-  if (name === 'Server 4') return 'Server 4 ⭐ (Fast & Reliable)';
-  if (name === 'Server 7') return 'Server 7 ⭐ (High Quality - Low Ads)';
-  if (name === 'Server 9') return 'Server 9 (Popular - Auto-Updated)';
-  if (name === 'Server 11') return 'Server 11 (Dual Audio / Anime)';
-  if (name === 'Server 12') return 'Server 12 (Premium Player)';
+  if (name === 'Server 1') return 'Server 1 ⭐ (Recommended - Primary)';
+  if (name === 'Server 2') return 'Server 2 (Mirror 2)';
+  if (name === 'Server 3') return 'Server 3 ⭐ (High Quality)';
+  if (name === 'Server 4') return 'Server 4 (Mirror 4)';
+  if (name === 'Server 5') return 'Server 5 (Mirror 5)';
+  if (name === 'Server 6') return 'Server 6 (Mirror 6)';
+  if (name === 'Server 7') return 'Server 7 (Mirror 7)';
+  if (name === 'Server 8') return 'Server 8 (Mirror 8)';
+  if (name === 'Server 9') return 'Server 9 ⭐ (Fast & Reliable)';
+  if (name === 'Server 10') return 'Server 10 (Mirror 10)';
+  if (name === 'Server 11') return 'Server 11 (Mirror 11)';
+  if (name === 'Server 12') return 'Server 12 (Mirror 12)';
+  if (name === 'Server 13') return 'Server 13 (Mirror 13)';
+  if (name === 'Server 14') return 'Server 14 (Mirror 14)';
   return name;
 }
 
@@ -199,7 +208,10 @@ export default function RoomPage({ params }: RoomPageProps) {
     const channel = pusher.subscribe(`room-${code}`);
 
     // Member events
-    channel.bind('member_join', (member: any) => addMember(member));
+    channel.bind('member_join', (member: any) => {
+      addMember(member);
+      soundEffects.playJoin();
+    });
     channel.bind('member_leave', ({ memberId }: any) => removeMember(memberId));
 
     // Kicked — eject this user if they are the target
@@ -230,12 +242,19 @@ export default function RoomPage({ params }: RoomPageProps) {
         const updatedSources = currentMediaType === 'movie' ? STREAM_SOURCES.movie : STREAM_SOURCES.tv;
         const serverName = updatedSources?.[payload.activeSource]?.name || `Server ${payload.activeSource + 1}`;
         showSyncNotification(`Host changed streaming server to ${serverName}`, lastTimeRef.current);
+        soundEffects.playSync();
       }
     });
 
     // Chat & reactions
-    channel.bind('chat_message', (msg: any) => addMessage(msg));
-    channel.bind('emoji_reaction', (reaction: any) => addReaction(reaction));
+    channel.bind('chat_message', (msg: any) => {
+      addMessage(msg);
+      soundEffects.playMessage();
+    });
+    channel.bind('emoji_reaction', (reaction: any) => {
+      addReaction(reaction);
+      soundEffects.playPop();
+    });
 
     // ── Player sync events ──
 
@@ -246,6 +265,7 @@ export default function RoomPage({ params }: RoomPageProps) {
         postToIframe('seek', payload.currentTime);
         if (payload.isPlaying) postToIframe('play', payload.currentTime);
         showSyncNotification('Synced timeline to party position', payload.currentTime);
+        soundEffects.playSync();
       }
     });
 
@@ -518,7 +538,7 @@ export default function RoomPage({ params }: RoomPageProps) {
 
         <div className="flex items-center gap-2 shrink-0">
           {isHost ? (
-            <div className="relative shrink-0">
+            <div className="relative shrink-0 max-w-[180px] sm:max-w-[240px]">
               <select
                 value={activeSource}
                 onChange={(e) => {
@@ -526,7 +546,7 @@ export default function RoomPage({ params }: RoomPageProps) {
                   setActiveSource(val);
                   dispatchEvent('server_change', { activeSource: val, hostId: myId });
                 }}
-                className="bg-[#13131a] border border-white/10 rounded-lg px-3 py-1.5 pr-8 text-xs font-bold text-gray-300 outline-none cursor-pointer hover:bg-white/10 hover:text-white appearance-none transition-all"
+                className="w-full bg-[#13131a] border border-white/10 rounded-lg px-3 py-1.5 pr-8 text-xs font-bold text-gray-300 outline-none cursor-pointer hover:bg-white/10 hover:text-white appearance-none transition-all truncate"
               >
                 {sources.map((s, idx) => (
                   <option key={s.name} value={idx} className="bg-[#0d111d] text-white">
@@ -537,7 +557,7 @@ export default function RoomPage({ params }: RoomPageProps) {
               <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-2.5 pointer-events-none" />
             </div>
           ) : (
-            <div className="px-3 py-1.5 bg-white/5 border border-white/10 text-gray-400 text-xs font-semibold rounded-lg shrink-0">
+            <div className="px-3 py-1.5 bg-white/5 border border-white/10 text-gray-400 text-xs font-semibold rounded-lg shrink-0 max-w-[180px] truncate">
               Server: {sources[activeSource]?.name || `Server ${activeSource + 1}`}
             </div>
           )}
@@ -548,9 +568,23 @@ export default function RoomPage({ params }: RoomPageProps) {
           >
             Join Another
           </Link>
+          {isHost && (
+            <button
+              onClick={() => {
+                dispatchEvent('player_sync', { currentTime: lastTimeRef.current, isPlaying: true, hostId: myId });
+                soundEffects.playSync();
+                showSyncNotification('Broadcasted sync signal to all party members', lastTimeRef.current);
+              }}
+              className="hidden md:flex items-center gap-1.5 px-3 py-1.5 bg-blue-500/20 text-blue-400 border border-blue-500/40 hover:bg-blue-600 hover:text-white text-xs font-bold rounded-lg transition-all shadow-md cursor-pointer"
+              title="Broadcast current player timeline position to all guests"
+            >
+              🔄 Broadcast Sync
+            </button>
+          )}
+
           <button
             onClick={() => setShowInviteModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-sv-red text-white text-xs font-semibold rounded-lg hover:bg-red-700 active:scale-95 transition-all"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-sv-red text-white text-xs font-semibold rounded-lg hover:bg-red-700 active:scale-95 transition-all cursor-pointer shrink-0"
           >
             <Share2 className="w-3.5 h-3.5" />
             Invite
@@ -577,6 +611,12 @@ export default function RoomPage({ params }: RoomPageProps) {
               </div>
             )}
 
+            {/* Live Presence Badge */}
+            <div className="absolute top-4 left-4 z-20 flex items-center gap-2 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10 text-xs font-bold text-white shadow-lg pointer-events-none">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>{members.length} {members.length === 1 ? 'Person' : 'People'} Watching Now</span>
+            </div>
+
             {/* Sync Overlay */}
             <AnimatePresence>
               {syncOverlay?.visible && (
@@ -588,6 +628,20 @@ export default function RoomPage({ params }: RoomPageProps) {
                 />
               )}
             </AnimatePresence>
+
+            {/* Quick Emoji Reaction Floating Bar */}
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 bg-black/70 backdrop-blur-xl px-3 py-2 rounded-2xl border border-white/15 shadow-2xl transition-all hover:bg-black/90">
+              {['❤️', '😂', '🔥', '😮', '💯', '🎉', '🍿'].map((emoji) => (
+                <button
+                  key={emoji}
+                  onClick={() => handleSendReaction(emoji)}
+                  className="text-xl p-1.5 rounded-xl hover:bg-white/20 active:scale-125 transition-all cursor-pointer"
+                  title={`React with ${emoji}`}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
 
             {/* Floating Reactions */}
             <div className="absolute inset-x-0 bottom-0 top-1/2 pointer-events-none z-30 overflow-hidden">

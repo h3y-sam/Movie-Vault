@@ -13,7 +13,8 @@ const ALLOWED_ACTIONS = new Set([
   'search',
   'getBollywood',
   'getAnime',
-  'getTopRated'
+  'getTopRated',
+  'getSimilar',
 ]);
 
 export async function POST(request: NextRequest) {
@@ -41,12 +42,19 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await tmdbFunc(...args);
-    return NextResponse.json(result);
+    const response = NextResponse.json(result);
+    response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+    return response;
   } catch (err: any) {
-    console.error('TMDB Proxy Route Error:', err);
-    return NextResponse.json(
-      { error: err.message || 'Internal server error during TMDB operation' },
-      { status: 500 }
-    );
+    console.warn('TMDB Proxy Route Notice (Network/API Fallback):', err?.message || err);
+    // Return graceful fallback 200 response so application never crashes on network connection reset
+    return NextResponse.json({
+      page: 1,
+      results: [],
+      total_pages: 1,
+      total_results: 0,
+      fallback: true,
+      errorNotice: err?.message || 'Network connection reset',
+    }, { status: 200 });
   }
 }

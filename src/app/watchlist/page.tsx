@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { Bookmark, Sparkles, Plus } from 'lucide-react';
+import { Bookmark, Plus } from 'lucide-react';
 import { useWatchlistStore } from '@/store/watchlistStore';
 import MovieCard from '@/components/content/MovieCard';
+import { Button, Chip, Card } from '@heroui/react';
 
 export default function WatchlistPage() {
   const { items } = useWatchlistStore();
@@ -25,17 +26,20 @@ export default function WatchlistPage() {
             <p className="text-[var(--sv-text-secondary)] text-sm mt-1">Saved titles to watch later.</p>
           </div>
           
-          <button className="flex items-center gap-1.5 bg-gradient-to-r from-[var(--sv-red)] to-[var(--sv-purple)] hover:from-[var(--sv-red-hover)] hover:to-[var(--sv-purple)] text-white text-xs font-bold px-5 py-3 rounded-xl shadow-lg shadow-[var(--sv-red)]/15 hover:shadow-[var(--sv-red)]/25 transition-all duration-200 hover:scale-102 active:scale-98 shrink-0 cursor-pointer">
+          <Button
+            size="md"
+            className="bg-gradient-to-r from-[var(--sv-red)] to-[var(--sv-purple)] text-white font-bold shadow-lg shadow-red-900/20 shrink-0"
+          >
             <Plus className="w-4.5 h-4.5" />
             Create Watchlist
-          </button>
+          </Button>
         </div>
 
         {/* Tabs */}
         <div className="flex gap-2 border-b border-white/[0.05] pb-4">
-          <button className="bg-[var(--sv-red)] text-white text-xs font-bold px-5 py-2 rounded-full cursor-pointer shadow-[0_0_12px_rgba(225,29,72,0.4)]">
+          <Chip size="md" variant="soft" color="danger" className="font-bold">
             Default List ({items.length})
-          </button>
+          </Chip>
         </div>
       </div>
 
@@ -59,7 +63,7 @@ export default function WatchlistPage() {
           </div>
         ) : (
           /* Empty State */
-          <div className="text-center py-20 bg-white/[0.02] rounded-2xl border border-white/[0.05] border-dashed p-8 max-w-lg mx-auto animate-fade-in relative z-10">
+          <Card variant="transparent" className="text-center py-20 bg-white/[0.02] rounded-2xl border border-white/[0.05] border-dashed p-8 max-w-lg mx-auto animate-fade-in relative z-10">
             <div className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-white/[0.04] border border-white/[0.05] flex items-center justify-center">
               <Bookmark className="w-6 h-6 text-[var(--sv-text-muted)]" />
             </div>
@@ -68,20 +72,23 @@ export default function WatchlistPage() {
               No items added to your default watchlist yet. Explore our movies and series to add them!
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
-              <Link
-                href="/movies"
-                className="btn-primary py-3 px-6 text-xs uppercase"
+              <Button
+                render={(props) => <Link href="/movies" {...props} />}
+                size="md"
+                className="bg-[var(--sv-red)] text-white font-bold uppercase text-xs"
               >
                 Browse Movies
-              </Link>
-              <Link
-                href="/series"
-                className="btn-secondary py-3 px-6 text-xs uppercase"
+              </Button>
+              <Button
+                render={(props) => <Link href="/series" {...props} />}
+                variant="outline"
+                size="md"
+                className="border-white/20 text-white font-bold uppercase text-xs"
               >
                 Browse TV Shows
-              </Link>
+              </Button>
             </div>
-          </div>
+          </Card>
         )}
       </div>
     </div>

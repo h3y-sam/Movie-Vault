@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Trophy } from 'lucide-react';
 import { MediaItem, TMDBMovie, TMDBTVShow } from '@/types/tmdb.types';
 import { getImageUrl } from '@/lib/tmdb';
 import { useSettingsStore } from '@/store/settingsStore';
+import { Button, Card } from '@heroui/react';
 
 interface TopTenRowProps {
   title: string;
@@ -58,13 +59,16 @@ export default function TopTenRow({ title, items }: TopTenRowProps) {
           className="absolute left-0 top-0 bottom-0 z-20 w-16 flex items-center justify-start pl-3 pointer-events-none"
           style={{ background: 'linear-gradient(to right, var(--sv-bg-primary) 0%, transparent 100%)' }}
         >
-          <button
-            onClick={() => scroll('left')}
-            className="pointer-events-auto row-arrow w-9 h-9 rounded-full bg-[var(--sv-bg-elevated)]/80 backdrop-blur-sm border border-white/[0.08] flex items-center justify-center text-white hover:bg-[var(--sv-bg-elevated)] transition-all duration-200 cursor-pointer shadow-lg"
+          <Button
+            isIconOnly
+            size="sm"
+            variant="ghost"
+            onPress={() => scroll('left')}
+            className="pointer-events-auto row-arrow w-9 h-9 min-w-0 rounded-full bg-[var(--sv-bg-elevated)]/80 backdrop-blur-sm border border-white/[0.08] text-white hover:bg-[var(--sv-bg-elevated)] shadow-lg"
             aria-label="Scroll left"
           >
             <ChevronLeft className="w-4.5 h-4.5" />
-          </button>
+          </Button>
         </div>
 
         {/* Cards */}
@@ -98,7 +102,7 @@ export default function TopTenRow({ title, items }: TopTenRowProps) {
                 </span>
 
                 {/* Poster card */}
-                <div className="relative w-[95px] md:w-[120px] aspect-[2/3] rounded-xl overflow-hidden z-10 group-hover/card:scale-105 transition-transform duration-300 shadow-[var(--sv-shadow-card)]">
+                <Card variant="transparent" className="p-0 relative w-[95px] md:w-[120px] aspect-[2/3] rounded-xl overflow-hidden z-10 group-hover/card:scale-105 transition-transform duration-300 shadow-[var(--sv-shadow-card)]">
                   <img
                     src={getImageUrl(item.poster_path, 'w342')}
                     alt={itemTitle}
@@ -110,7 +114,7 @@ export default function TopTenRow({ title, items }: TopTenRowProps) {
                   <div className="absolute inset-0 rounded-xl ring-1 ring-inset ring-white/[0.08] group-hover/card:ring-[var(--sv-red)]/30 transition-all duration-300" />
                   {/* Bottom gradient */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                </div>
+                </Card>
               </Link>
             );
           })}
@@ -121,13 +125,16 @@ export default function TopTenRow({ title, items }: TopTenRowProps) {
           className="absolute right-0 top-0 bottom-0 z-20 w-16 flex items-center justify-end pr-3 pointer-events-none"
           style={{ background: 'linear-gradient(to left, var(--sv-bg-primary) 0%, transparent 100%)' }}
         >
-          <button
-            onClick={() => scroll('right')}
-            className="pointer-events-auto row-arrow w-9 h-9 rounded-full bg-[var(--sv-bg-elevated)]/80 backdrop-blur-sm border border-white/[0.08] flex items-center justify-center text-white hover:bg-[var(--sv-bg-elevated)] transition-all duration-200 cursor-pointer shadow-lg"
+          <Button
+            isIconOnly
+            size="sm"
+            variant="ghost"
+            onPress={() => scroll('right')}
+            className="pointer-events-auto row-arrow w-9 h-9 min-w-0 rounded-full bg-[var(--sv-bg-elevated)]/80 backdrop-blur-sm border border-white/[0.08] text-white hover:bg-[var(--sv-bg-elevated)] shadow-lg"
             aria-label="Scroll right"
           >
             <ChevronRight className="w-4.5 h-4.5" />
-          </button>
+          </Button>
         </div>
       </div>
     </section>

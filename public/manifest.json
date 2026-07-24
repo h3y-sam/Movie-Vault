@@ -11,22 +11,16 @@
   "categories": ["entertainment", "video"],
   "icons": [
     {
-      "src": "/logo/stremiotv%20logo%20.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/logo/stremiotv%20logo%20.png",
+      "src": "/logo/stremiotv logo .png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/logo/stremiotv%20logo%20.png",
+      "src": "/logo/stremiotv logo .png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ]
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, User, ChevronRight, Shuffle } from 'lucide-react';
+import { Button, Card, Input } from '@heroui/react';
 
 const AVATARS = ['🎬', '🦊', '🐼', '🦁', '🐯', '🐸', '🦋', '🐙', '🦄', '🎃', '👽', '🤖',
   '🧙', '🧛', '🧜', '🧝', '🦸', '🕵️', '🥷', '🎅', '👾', '🎭', '🍿', '🌙'];
@@ -81,24 +82,29 @@ export default function JoinRoomModal({ roomCode, movieTitle, onJoin, onClose }:
                   </p>
                 )}
               </div>
-              <button
-                onClick={onClose}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+              <Button
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                onPress={onClose}
+                className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10"
               >
                 <X className="w-5 h-5" />
-              </button>
+              </Button>
             </div>
 
             {/* Avatar picker */}
             <div className="mb-5">
               <div className="flex items-center justify-between mb-3">
                 <label className="text-sm font-medium text-gray-300">Choose your avatar</label>
-                <button
-                  onClick={pickRandom}
-                  className="flex items-center gap-1 text-xs text-gray-400 hover:text-white transition-colors"
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onPress={pickRandom}
+                  className="flex items-center gap-1 text-xs text-gray-400 hover:text-white"
                 >
                   <Shuffle className="w-3.5 h-3.5" /> Random
-                </button>
+                </Button>
               </div>
 
               {/* Selected preview */}
@@ -112,15 +118,18 @@ export default function JoinRoomModal({ roomCode, movieTitle, onJoin, onClose }:
                 <div className="flex-1">
                   <div className="grid grid-cols-8 gap-1.5">
                     {AVATARS.map((a) => (
-                      <button
+                      <Button
                         key={a}
-                        onClick={() => setAvatar(a)}
+                        isIconOnly
+                        size="sm"
+                        variant="ghost"
+                        onPress={() => setAvatar(a)}
                         className={`text-xl w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
                           avatar === a ? 'bg-white/20 scale-110' : 'hover:bg-white/10'
                         }`}
                       >
                         {a}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
@@ -129,10 +138,13 @@ export default function JoinRoomModal({ roomCode, movieTitle, onJoin, onClose }:
               {/* Color picker */}
               <div className="flex items-center gap-2 flex-wrap">
                 {COLORS.map((c) => (
-                  <button
+                  <Button
                     key={c}
-                    onClick={() => setColor(c)}
-                    className="w-7 h-7 rounded-full transition-transform"
+                    isIconOnly
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => setColor(c)}
+                    className="w-7 h-7 min-w-0 rounded-full transition-transform p-0"
                     style={{
                       background: c,
                       transform: color === c ? 'scale(1.3)' : 'scale(1)',
@@ -150,7 +162,7 @@ export default function JoinRoomModal({ roomCode, movieTitle, onJoin, onClose }:
                 <User className="w-4 h-4 inline mr-1.5" />
                 Display Name
               </label>
-              <input
+              <Input
                 type="text"
                 value={name}
                 onChange={(e) => { setName(e.target.value); setError(''); }}
@@ -158,24 +170,19 @@ export default function JoinRoomModal({ roomCode, movieTitle, onJoin, onClose }:
                 placeholder="Enter your name..."
                 maxLength={20}
                 autoFocus
-                className="w-full px-4 py-3 rounded-xl text-white placeholder-gray-500 outline-none transition-all"
-                style={{
-                  background: 'rgba(255,255,255,0.06)',
-                  border: error ? '1px solid #e11d48' : '1px solid rgba(255,255,255,0.1)',
-                }}
+                className="w-full px-4 py-3 rounded-xl text-white placeholder-gray-500 outline-none transition-all bg-white/[0.06] border border-white/10 focus:border-[var(--sv-red)]"
               />
               {error && <p className="text-xs text-[#e11d48] mt-1.5">{error}</p>}
             </div>
 
             {/* CTA */}
-            <button
-              onClick={handleJoin}
-              className="w-full py-3.5 rounded-xl font-semibold text-white flex items-center justify-center gap-2 transition-all active:scale-95"
-              style={{ background: 'linear-gradient(135deg, #e11d48, #f43f5e)' }}
+            <Button
+              onPress={handleJoin}
+              className="w-full py-3.5 h-auto rounded-xl font-semibold text-white bg-gradient-to-r from-[#e11d48] to-[#f43f5e] hover:brightness-110 flex items-center justify-center gap-2"
             >
               {roomCode ? 'Join Party' : 'Create Party'}
               <ChevronRight className="w-5 h-5" />
-            </button>
+            </Button>
           </div>
         </motion.div>
       </motion.div>
