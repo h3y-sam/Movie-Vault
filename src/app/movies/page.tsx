@@ -8,7 +8,7 @@ import { MOVIES_TAXONOMY, SMART_TAGS } from '@/lib/taxonomy';
 import { MediaItem } from '@/types/tmdb.types';
 import { tmdb } from '@/lib/tmdb';
 import { useSettingsStore } from '@/store/settingsStore';
-import { Button, Chip, Card, Skeleton } from '@heroui/react';
+import { Button, Chip, Card, Skeleton, Input } from '@heroui/react';
 
 export default function MoviesPage() {
   return (
