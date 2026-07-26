@@ -84,7 +84,7 @@ export const LANGUAGE_FILTERS: Record<string, { code: string; label: string }> =
 export const STREAM_SOURCES = {
   movie: [
     {
-      name: 'Server 1 (VidSrc)',
+      name: 'Server 1 (VidSrc - Multi-Audio)',
       url: (tmdbId: number) => `https://vidsrc.me/embed/movie?tmdb=${tmdbId}`,
     },
     {
@@ -92,7 +92,7 @@ export const STREAM_SOURCES = {
       url: (tmdbId: number) => `https://www.vidking.net/embed/movie/${tmdbId}?color=e50914&autoPlay=true`,
     },
     {
-      name: 'Server 3 (Videasy)',
+      name: 'Server 3 (Videasy - Dual Audio)',
       url: (tmdbId: number) => `https://player.videasy.net/movie/${tmdbId}?color=e50914&overlay=true`,
     },
     {
@@ -108,7 +108,7 @@ export const STREAM_SOURCES = {
       url: (tmdbId: number) => `https://vsembed.su/embed/movie/${tmdbId}`,
     },
     {
-      name: 'Server 7 (MultiEmbed)',
+      name: 'Server 7 (MultiEmbed - Hindi & Dual Audio)',
       url: (tmdbId: number) => `https://multiembed.mov/directstream.php?video_id=${tmdbId}&tmdb=1`,
     },
     {
@@ -116,11 +116,11 @@ export const STREAM_SOURCES = {
       url: (tmdbId: number) => `https://vidsrc.to/embed/movie/${tmdbId}`,
     },
     {
-      name: 'Server 9 (VidLink)',
+      name: 'Server 9 (VidLink - Multi-Audio)',
       url: (tmdbId: number) => `https://vidlink.pro/movie/${tmdbId}?primaryColor=e50914&nextbutton=true&autoplay=true`,
     },
     {
-      name: 'Server 10 (AutoEmbed)',
+      name: 'Server 10 (AutoEmbed - Hindi Dub)',
       url: (tmdbId: number) => `https://player.autoembed.cc/embed/movie/${tmdbId}`,
     },
     {
@@ -136,17 +136,33 @@ export const STREAM_SOURCES = {
       url: (tmdbId: number) => `https://vidora.stream/embed/movie/${tmdbId}`,
     },
     {
-      name: 'Server 14 (SmashyStream)',
+      name: 'Server 14 (SmashyStream - Hindi & Dual Audio)',
       url: (tmdbId: number) => `https://embed.smashystream.com/playere.php?tmdb=${tmdbId}`,
     },
     {
       name: 'Server 15 (Peachify)',
       url: (tmdbId: number) => `https://peachify.top/embed/movie/${tmdbId}`,
     },
+    {
+      name: 'Server 16 (VidSrc.icu - Hindi & Dual Audio)',
+      url: (tmdbId: number) => `https://vidsrc.icu/embed/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 17 (MovieAPI - Hindi Audio)',
+      url: (tmdbId: number) => `https://movieapi.club/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 18 (VidSrc.cc - Dual Audio)',
+      url: (tmdbId: number) => `https://vidsrc.cc/v2/embed/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 19 (2Embed - Dual Audio)',
+      url: (tmdbId: number) => `https://www.2embed.cc/embed/${tmdbId}`,
+    },
   ],
   tv: [
     {
-      name: 'Server 1 (VidSrc)',
+      name: 'Server 1 (VidSrc - Multi-Audio)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://vidsrc.me/embed/tv?tmdb=${tmdbId}&season=${s}&episode=${e}`,
     },
@@ -156,7 +172,7 @@ export const STREAM_SOURCES = {
         `https://www.vidking.net/embed/tv/${tmdbId}/${s}/${e}?color=e50914&autoPlay=true&nextEpisode=true&episodeSelector=true`,
     },
     {
-      name: 'Server 3 (Videasy)',
+      name: 'Server 3 (Videasy - Dual Audio)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://player.videasy.net/tv/${tmdbId}/${s}/${e}?color=e50914&nextEpisode=true&autoplayNextEpisode=true&episodeSelector=true&overlay=true`,
     },
@@ -176,7 +192,7 @@ export const STREAM_SOURCES = {
         `https://vsembed.su/embed/tv/${tmdbId}/${s}/${e}`,
     },
     {
-      name: 'Server 7 (MultiEmbed)',
+      name: 'Server 7 (MultiEmbed - Hindi & Dual Audio)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://multiembed.mov/directstream.php?video_id=${tmdbId}&tmdb=1&s=${s}&e=${e}`,
     },
@@ -186,12 +202,12 @@ export const STREAM_SOURCES = {
         `https://vidsrc.to/embed/tv/${tmdbId}/${s}/${e}`,
     },
     {
-      name: 'Server 9 (VidLink)',
+      name: 'Server 9 (VidLink - Multi-Audio)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://vidlink.pro/tv/${tmdbId}/${s}/${e}?primaryColor=e50914&nextbutton=true&autoplay=true`,
     },
     {
-      name: 'Server 10 (AutoEmbed)',
+      name: 'Server 10 (AutoEmbed - Hindi Dub)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://player.autoembed.cc/embed/tv/${tmdbId}/${s}/${e}`,
     },
@@ -211,7 +227,7 @@ export const STREAM_SOURCES = {
         `https://vidora.stream/embed/tv/${tmdbId}/${s}/${e}`,
     },
     {
-      name: 'Server 14 (SmashyStream)',
+      name: 'Server 14 (SmashyStream - Hindi & Dual Audio)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://embed.smashystream.com/playere.php?tmdb=${tmdbId}&season=${s}&episode=${e}`,
     },
@@ -219,6 +235,26 @@ export const STREAM_SOURCES = {
       name: 'Server 15 (Peachify)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://peachify.top/embed/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 16 (VidSrc.icu - Hindi & Dual Audio)',
+      url: (tmdbId: number, s: number, e: number) =>
+        `https://vidsrc.icu/embed/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 17 (MovieAPI - Hindi Audio)',
+      url: (tmdbId: number, s: number, e: number) =>
+        `https://movieapi.club/tv/${tmdbId}-${s}-${e}`,
+    },
+    {
+      name: 'Server 18 (VidSrc.cc - Dual Audio)',
+      url: (tmdbId: number, s: number, e: number) =>
+        `https://vidsrc.cc/v2/embed/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 19 (2Embed - Dual Audio)',
+      url: (tmdbId: number, s: number, e: number) =>
+        `https://www.2embed.cc/embedtv/${tmdbId}&s=${s}&e=${e}`,
     },
   ],
 } as const;

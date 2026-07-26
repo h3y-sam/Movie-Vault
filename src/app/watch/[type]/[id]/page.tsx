@@ -207,7 +207,7 @@ export default function WatchPage({ params }: WatchPageProps) {
   useEffect(() => {
     setIframeLoading(true);
     setClickShieldActive(true);
-  }, [activeSource, season, episode]);
+  }, [activeSource, season, episode, selectedDub]);
 
   useEffect(() => {
     if (isPlaying) setClickShieldActive(true);
@@ -412,9 +412,26 @@ export default function WatchPage({ params }: WatchPageProps) {
   };
 
   const currentSource = sources[activeSource] || sources[0];
-  const embedUrl = type === 'movie'
+  let rawEmbedUrl = type === 'movie'
     ? (currentSource as any).url(numericId)
     : (currentSource as any).url(numericId, season, episode);
+
+  const langCodeMap: Record<string, string> = {
+    Hindi: 'hi',
+    English: 'en',
+    Tamil: 'ta',
+    Telugu: 'te',
+    Spanish: 'es',
+    French: 'fr',
+  };
+
+  if (selectedDub && langCodeMap[selectedDub]) {
+    const langCode = langCodeMap[selectedDub];
+    const sep = rawEmbedUrl.includes('?') ? '&' : '?';
+    rawEmbedUrl = `${rawEmbedUrl}${sep}ds_lang=${langCode}&lang=${langCode}&audio=${langCode}&caption=${selectedDub.toLowerCase()}&multiLang=true`;
+  }
+
+  const embedUrl = rawEmbedUrl;
 
   const filteredEpisodes = episodesList
     .filter((ep) =>
@@ -717,28 +734,29 @@ export default function WatchPage({ params }: WatchPageProps) {
                 </div>
               </div>
 
-              {activeSource === 0 && (
-                <div className="flex flex-col gap-2">
-                  <span className="text-[10px] text-[var(--sv-red)] font-black uppercase tracking-widest">DUB Audio Language</span>
-                  <div className="flex flex-wrap gap-2">
-                    {['Hindi', 'English', 'Tamil', 'Telugu', 'Spanish', 'French'].map((dub) => (
-                      <Button
-                        key={dub}
-                        onPress={() => setSelectedDub(dub)}
-                        size="sm"
-                        variant={selectedDub === dub ? 'primary' : 'ghost'}
-                        className={`rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                          selectedDub === dub
-                            ? 'bg-[var(--sv-red)] text-white'
-                            : 'bg-[var(--sv-border)] text-[var(--sv-text-secondary)]'
-                        }`}
-                      >
-                        {dub}
-                      </Button>
-                    ))}
-                  </div>
+              <div className="flex flex-col gap-2">
+                <span className="text-[10px] text-[var(--sv-red)] font-black uppercase tracking-widest">DUB Audio Language</span>
+                <div className="flex flex-wrap gap-2">
+                  {['Hindi', 'English', 'Tamil', 'Telugu', 'Spanish', 'French'].map((dub) => (
+                    <Button
+                      key={dub}
+                      onPress={() => {
+                        setSelectedDub(dub);
+                        toast.success(`Audio language set to ${dub}`);
+                      }}
+                      size="sm"
+                      variant={selectedDub === dub ? 'primary' : 'ghost'}
+                      className={`rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                        selectedDub === dub
+                          ? 'bg-[var(--sv-red)] text-white'
+                          : 'bg-[var(--sv-border)] text-[var(--sv-text-secondary)]'
+                      }`}
+                    >
+                      {dub}
+                    </Button>
+                  ))}
                 </div>
-              )}
+              </div>
             </Card>
           )}
 
