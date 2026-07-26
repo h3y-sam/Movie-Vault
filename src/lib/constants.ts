@@ -183,6 +183,10 @@ export const STREAM_SOURCES = {
       name: 'Server 25 (HydraHD)',
       url: (tmdbId: number) => `https://hydrahd.com/embed/${tmdbId}`,
     },
+    {
+      name: 'Server 26 (Peachify)',
+      url: (tmdbId: number) => `https://peachify.top/embed/movie/${tmdbId}`,
+    },
   ],
   tv: [
     {
@@ -309,6 +313,11 @@ export const STREAM_SOURCES = {
       name: 'Server 25 (HydraHD)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://hydrahd.com/embed/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 26 (Peachify)',
+      url: (tmdbId: number, s: number, e: number) =>
+        `https://peachify.top/embed/tv/${tmdbId}/${s}/${e}`,
     },
   ],
 } as const;
