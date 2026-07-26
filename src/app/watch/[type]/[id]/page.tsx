@@ -1133,19 +1133,8 @@ export default function WatchPage({ params }: WatchPageProps) {
 }
 
 function getServerLabel(name: string): string {
-  if (name === 'Server 1') return 'Server 1 ⭐ (Recommended - Primary)';
-  if (name === 'Server 2') return 'Server 2 (Mirror 2)';
-  if (name === 'Server 3') return 'Server 3 ⭐ (High Quality)';
-  if (name === 'Server 4') return 'Server 4 (Mirror 4)';
-  if (name === 'Server 5') return 'Server 5 (Mirror 5)';
-  if (name === 'Server 6') return 'Server 6 (Mirror 6)';
-  if (name === 'Server 7') return 'Server 7 (Mirror 7)';
-  if (name === 'Server 8') return 'Server 8 (Mirror 8)';
-  if (name === 'Server 9') return 'Server 9 ⭐ (Fast & Reliable)';
-  if (name === 'Server 10') return 'Server 10 (Mirror 10)';
-  if (name === 'Server 11') return 'Server 11 (Mirror 11)';
-  if (name === 'Server 12') return 'Server 12 (Mirror 12)';
-  if (name === 'Server 13') return 'Server 13 (Mirror 13)';
-  if (name === 'Server 14') return 'Server 14 (Mirror 14)';
+  if (name.startsWith('Server 1 ')) return `${name} ⭐ (Recommended)`;
+  if (name.startsWith('Server 3 ')) return `${name} ⭐ (High Quality)`;
+  if (name.startsWith('Server 9 ')) return `${name} ⭐ (Fast & Reliable)`;
   return name;
 }
