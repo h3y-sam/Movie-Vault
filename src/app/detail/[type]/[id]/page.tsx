@@ -124,7 +124,7 @@ export default function DetailPage({ params }: DetailPageProps) {
             </Card.Description>
           </Card.Header>
           <Card.Footer className="justify-center mt-4">
-            <Button render={(props) => <Link href="/" {...props} />} size="sm" className="bg-[var(--sv-red)] text-white font-bold uppercase">
+            <Button render={(props) => <Link href="/" {...(props as any)} />} size="sm" className="bg-[var(--sv-red)] text-white font-bold uppercase">
               Go Home
             </Button>
           </Card.Footer>

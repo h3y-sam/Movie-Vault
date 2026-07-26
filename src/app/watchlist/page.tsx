@@ -73,14 +73,14 @@ export default function WatchlistPage() {
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
               <Button
-                render={(props) => <Link href="/movies" {...props} />}
+                render={(props) => <Link href="/movies" {...(props as any)} />}
                 size="md"
                 className="bg-[var(--sv-red)] text-white font-bold uppercase text-xs"
               >
                 Browse Movies
               </Button>
               <Button
-                render={(props) => <Link href="/series" {...props} />}
+                render={(props) => <Link href="/series" {...(props as any)} />}
                 variant="outline"
                 size="md"
                 className="border-white/20 text-white font-bold uppercase text-xs"
