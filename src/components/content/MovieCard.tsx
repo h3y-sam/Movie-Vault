@@ -17,7 +17,7 @@ interface MovieCardProps {
 let cachedHistory: any[] | null = null;
 let lastHistoryRead = 0;
 
-function getWatchHistory() {
+function getWatchHistory(): any[] {
   const now = Date.now();
   if (cachedHistory && now - lastHistoryRead < 2000) {
     return cachedHistory;
@@ -26,7 +26,7 @@ function getWatchHistory() {
     const raw = typeof window !== 'undefined' ? localStorage.getItem('streamvault-watch-history') : null;
     cachedHistory = raw ? JSON.parse(raw) : [];
     lastHistoryRead = now;
-    return cachedHistory;
+    return cachedHistory || [];
   } catch {
     return [];
   }
@@ -47,7 +47,7 @@ export default function MovieCard({ item, index = 0 }: MovieCardProps) {
 
   useEffect(() => {
     const history = getWatchHistory();
-    const found = history.find((h: any) => h.id === item.id && h.type === mediaType);
+    const found = history?.find((h: any) => h.id === item.id && h.type === mediaType);
     if (found?.progress?.percent) {
       setProgressPercent(found.progress.percent);
     }
