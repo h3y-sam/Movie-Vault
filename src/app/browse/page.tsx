@@ -5,6 +5,9 @@ import ContinueWatchingRow from '@/components/home/ContinueWatchingRow';
 import MoodPicker from '@/components/home/MoodPicker';
 import { tmdb } from '@/lib/tmdb';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export default async function BrowsePage() {
   // Safe helper to prevent any single TMDB failure from crashing the entire page
   const safeFetch = async <T,>(fetchPromise: Promise<T>, fallback: T): Promise<T> => {
@@ -25,6 +28,12 @@ export default async function BrowsePage() {
     topRatedRes,
     bollywoodRes,
     animeRes,
+    sciFiRes,
+    horrorRes,
+    comedyRes,
+    romanceRes,
+    kDramaRes,
+    familyRes,
   ] = await Promise.all([
     safeFetch(tmdb.getTrending(), emptyFallback),
     safeFetch(tmdb.getMovies(), emptyFallback),
@@ -32,6 +41,12 @@ export default async function BrowsePage() {
     safeFetch(tmdb.getTopRated(), emptyFallback),
     safeFetch(tmdb.getBollywood(), emptyFallback),
     safeFetch(tmdb.getAnime(), emptyFallback),
+    safeFetch(tmdb.discover('movie', { with_genres: '878', sort_by: 'popularity.desc' }), emptyFallback),
+    safeFetch(tmdb.discover('movie', { with_genres: '27,53', sort_by: 'popularity.desc' }), emptyFallback),
+    safeFetch(tmdb.discover('movie', { with_genres: '35', sort_by: 'popularity.desc' }), emptyFallback),
+    safeFetch(tmdb.discover('movie', { with_genres: '10749', sort_by: 'popularity.desc' }), emptyFallback),
+    safeFetch(tmdb.discover('tv', { with_original_language: 'ko', sort_by: 'popularity.desc' }), emptyFallback),
+    safeFetch(tmdb.discover('movie', { with_genres: '16,10751', sort_by: 'popularity.desc' }), emptyFallback),
   ]);
 
   const trending = trendingRes?.results || [];
@@ -40,6 +55,13 @@ export default async function BrowsePage() {
   const topRated = topRatedRes?.results || [];
   const bollywood = bollywoodRes?.results || [];
   const anime = animeRes?.results || [];
+  const sciFi = sciFiRes?.results || [];
+  const horror = horrorRes?.results || [];
+  const comedy = comedyRes?.results || [];
+  const romance = romanceRes?.results || [];
+  const kDrama = kDramaRes?.results || [];
+  const family = familyRes?.results || [];
+
   // Select the highest-profile blockbuster titles for the hero banner (dynamic like Netflix/Hotstar)
   const allHeroCandidates = [...trending, ...movies, ...tvShows];
   const uniqueCandidates = Array.from(
@@ -80,12 +102,30 @@ export default async function BrowsePage() {
           accent="gold"
         />
 
+        {sciFi.length > 0 && (
+          <ContentRow
+            title="🚀 Sci-Fi & Superhero Blockbusters"
+            items={sciFi}
+            seeAllHref="/movies"
+            accent="red"
+          />
+        )}
+
         <ContentRow
           title="Popular TV Series"
           items={tvShows}
           seeAllHref="/series"
           accent="purple"
         />
+
+        {horror.length > 0 && (
+          <ContentRow
+            title="🎃 Horror & Thriller Night"
+            items={horror}
+            seeAllHref="/movies"
+            accent="red"
+          />
+        )}
 
         <ContentRow
           title="Top Rated of All Time"
@@ -94,12 +134,48 @@ export default async function BrowsePage() {
           accent="gold"
         />
 
+        {kDrama.length > 0 && (
+          <ContentRow
+            title="⛩️ K-Drama & Asian Hits"
+            items={kDrama}
+            seeAllHref="/series"
+            accent="purple"
+          />
+        )}
+
+        {comedy.length > 0 && (
+          <ContentRow
+            title="😂 Laugh Out Loud Comedies"
+            items={comedy}
+            seeAllHref="/movies"
+            accent="red"
+          />
+        )}
+
         <ContentRow
           title="🎌 Anime"
           items={anime}
           seeAllHref="/anime"
           accent="purple"
         />
+
+        {romance.length > 0 && (
+          <ContentRow
+            title="❤️ Romantic Favorites"
+            items={romance}
+            seeAllHref="/movies"
+            accent="red"
+          />
+        )}
+
+        {family.length > 0 && (
+          <ContentRow
+            title="🍿 Family & Animation Magic"
+            items={family}
+            seeAllHref="/movies"
+            accent="gold"
+          />
+        )}
 
         <ContentRow
           title="New Arrivals"

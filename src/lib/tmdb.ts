@@ -1,6 +1,7 @@
-// TMDB API Client — uses real API if env token exists, otherwise mock data
+// TMDB API Client — fetches dynamically from TMDB API with server token
 
 import { TMDBMovie, TMDBTVShow, PaginatedResponse } from '@/types/tmdb.types';
+import { getQueryCandidates, rankSearchResults } from '@/lib/searchEngine';
 
 if (typeof window === 'undefined') {
   try {
@@ -14,17 +15,37 @@ if (typeof window === 'undefined') {
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const TMDB_IMAGE = 'https://image.tmdb.org/t/p';
 
-const ACCESS_TOKEN = process.env.TMDB_ACCESS_TOKEN;
-const USE_MOCK = !ACCESS_TOKEN;
-
-if (typeof window === 'undefined' && !ACCESS_TOKEN && process.env.NODE_ENV !== 'test') {
-  console.warn(
-    '[tmdb] TMDB_ACCESS_TOKEN is not set. Falling back to mock data.\n' +
-    'Add TMDB_ACCESS_TOKEN to your .env.local file (no NEXT_PUBLIC_ prefix).'
+function getAccessToken(): string {
+  return (
+    process.env.TMDB_ACCESS_TOKEN ||
+    process.env.NEXT_PUBLIC_TMDB_ACCESS_TOKEN ||
+    ''
   );
 }
 
-// Lazy-loaded mock data to prevent bundling it when USE_MOCK is false
+function getApiKey(): string {
+  const token = getAccessToken();
+  if (token) {
+    try {
+      const parts = token.split('.');
+      if (parts.length === 3) {
+        const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf8'));
+        if (payload.aud) return payload.aud;
+      }
+    } catch {}
+  }
+  return (
+    process.env.TMDB_API_KEY ||
+    process.env.NEXT_PUBLIC_TMDB_API_KEY ||
+    '1a0702c7144ead37ffebf356c21fa17b'
+  );
+}
+
+function shouldEnableMock(): boolean {
+  return !getAccessToken() && !process.env.TMDB_API_KEY;
+}
+
+// Lazy-loaded mock data if env credentials are missing
 let cachedMock: any = null;
 async function getMock() {
   if (!cachedMock) {
@@ -35,16 +56,28 @@ async function getMock() {
 
 export function getImageUrl(path: string | null, size: string = 'w342'): string {
   if (!path) return '/no-image.svg';
-  return `${TMDB_IMAGE}/${size}${path}`;
+  if (path.startsWith('http')) return path;
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  return `${TMDB_IMAGE}/${size}${cleanPath}`;
 }
 
 export function getBackdropUrl(path: string | null, size: string = 'w780'): string {
   if (!path) return '/no-backdrop.svg';
-  return `${TMDB_IMAGE}/${size}${path}`;
+  if (path.startsWith('http')) return path;
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  return `${TMDB_IMAGE}/${size}${cleanPath}`;
 }
 
 async function tmdbFetch<T>(endpoint: string, params?: Record<string, string>): Promise<T> {
+  const token = getAccessToken();
+  const apiKey = getApiKey();
+
   const url = new URL(`${TMDB_BASE}${endpoint}`);
+
+  if (apiKey) {
+    url.searchParams.set('api_key', apiKey);
+  }
+
   if (params) {
     Object.entries(params).forEach(([k, v]) => {
       if (v !== undefined && v !== null && v !== '') {
@@ -53,15 +86,19 @@ async function tmdbFetch<T>(endpoint: string, params?: Record<string, string>): 
     });
   }
 
-  let lastError: any = null;
+  const headers: Record<string, string> = {
+    accept: 'application/json',
+    'Content-Type': 'application/json',
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const res = await fetch(url.toString(), {
-        headers: {
-          accept: 'application/json',
-          Authorization: `Bearer ${ACCESS_TOKEN}`,
-          'Content-Type': 'application/json',
-        },
+        headers,
         cache: 'no-store',
       });
 
@@ -69,21 +106,9 @@ async function tmdbFetch<T>(endpoint: string, params?: Record<string, string>): 
         return await res.json();
       }
     } catch (err: any) {
-      lastError = err;
       await new Promise((resolve) => setTimeout(resolve, 80));
     }
   }
-
-  // Graceful fallback to mock dataset on network drops so UI is never empty
-  try {
-    const mock = await getMock();
-    if (endpoint.includes('/movie') || endpoint.includes('/discover/movie')) {
-      return mockPaginated(mock.MOCK_TRENDING_MOVIES) as unknown as T;
-    }
-    if (endpoint.includes('/tv') || endpoint.includes('/discover/tv')) {
-      return mockPaginated(mock.MOCK_TV_SHOWS) as unknown as T;
-    }
-  } catch {}
 
   return { page: 1, results: [], total_pages: 1, total_results: 0 } as unknown as T;
 }
@@ -103,18 +128,16 @@ function mockPaginated<T>(items: T[]): PaginatedResponse<T> {
 const serverTmdb = {
   // Trending
   async getTrending(type: string = 'all', period: string = 'week'): Promise<PaginatedResponse<TMDBMovie | TMDBTVShow>> {
-    if (USE_MOCK) {
+    if (shouldEnableMock()) {
       const mock = await getMock();
       return mockPaginated([...mock.MOCK_TRENDING_MOVIES, ...mock.MOCK_TV_SHOWS.slice(0, 4)]);
     }
-    return tmdbFetch<PaginatedResponse<TMDBMovie | TMDBTVShow>>(
-      `/trending/${type}/${period}`
-    );
+    return tmdbFetch<PaginatedResponse<TMDBMovie | TMDBTVShow>>(`/trending/${type}/${period}`);
   },
 
   // Movies
   async getMovies(category: string = 'popular', page: number = 1): Promise<PaginatedResponse<TMDBMovie>> {
-    if (USE_MOCK) {
+    if (shouldEnableMock()) {
       const mock = await getMock();
       return mockPaginated(mock.MOCK_TRENDING_MOVIES);
     }
@@ -125,7 +148,7 @@ const serverTmdb = {
 
   // Movie Detail
   async getMovieDetail(id: number) {
-    if (USE_MOCK) {
+    if (shouldEnableMock()) {
       const mock = await getMock();
       const movie = [...mock.MOCK_TRENDING_MOVIES, ...mock.MOCK_TOP_RATED_MOVIES, ...mock.MOCK_BOLLYWOOD_MOVIES].find(
         (m: any) => m.id === id
@@ -165,7 +188,7 @@ const serverTmdb = {
 
   // TV Shows
   async getTVShows(category: string = 'popular', page: number = 1): Promise<PaginatedResponse<TMDBTVShow>> {
-    if (USE_MOCK) {
+    if (shouldEnableMock()) {
       const mock = await getMock();
       return mockPaginated(mock.MOCK_TV_SHOWS);
     }
@@ -176,7 +199,7 @@ const serverTmdb = {
 
   // TV Detail
   async getTVDetail(id: number) {
-    if (USE_MOCK) {
+    if (shouldEnableMock()) {
       const mock = await getMock();
       const show = [...mock.MOCK_TV_SHOWS, ...mock.MOCK_ANIME].find((s: any) => s.id === id);
       if (show) {
@@ -225,7 +248,7 @@ const serverTmdb = {
 
   // TV Season Detail
   async getTVSeason(tvId: number, seasonNumber: number) {
-    if (USE_MOCK) {
+    if (shouldEnableMock()) {
       const episodes = Array.from({ length: 10 }, (_, i) => ({
         id: i + 1,
         name: `Episode ${i + 1}`,
@@ -241,7 +264,7 @@ const serverTmdb = {
 
   // Discover
   async discover(type: 'movie' | 'tv', filters: Record<string, string>): Promise<PaginatedResponse<TMDBMovie | TMDBTVShow>> {
-    if (USE_MOCK) {
+    if (shouldEnableMock()) {
       const mock = await getMock();
       if (type === 'movie') {
         const lang = filters.with_original_language;
@@ -252,20 +275,17 @@ const serverTmdb = {
       if (lang === 'ja') return mockPaginated(mock.MOCK_ANIME);
       return mockPaginated(mock.MOCK_TV_SHOWS);
     }
-    return tmdbFetch<PaginatedResponse<TMDBMovie | TMDBTVShow>>(
-      `/discover/${type}`,
-      filters
-    );
+    return tmdbFetch<PaginatedResponse<TMDBMovie | TMDBTVShow>>(`/discover/${type}`, filters);
   },
 
-  // Direct API Search
+  // Direct API Search with ML Fuzzy Typo Tolerance
   async search(query: string, page: number = 1): Promise<PaginatedResponse<TMDBMovie | TMDBTVShow>> {
     const q = query.trim();
     if (!q) {
       return { page: 1, results: [], total_pages: 1, total_results: 0 };
     }
 
-    if (USE_MOCK) {
+    if (shouldEnableMock()) {
       const mock = await getMock();
       const allItems = [
         ...mock.MOCK_TRENDING_MOVIES.map((m: any) => ({ ...m, media_type: 'movie' as const })),
@@ -273,52 +293,74 @@ const serverTmdb = {
         ...mock.MOCK_BOLLYWOOD_MOVIES.map((m: any) => ({ ...m, media_type: 'movie' as const })),
         ...mock.MOCK_ANIME.map((s: any) => ({ ...s, media_type: 'tv' as const })),
       ];
-      const lowerQ = q.toLowerCase();
-      const filtered = allItems.filter(
-        (item) =>
-          ('title' in item && item.title && item.title.toLowerCase().includes(lowerQ)) ||
-          ('name' in item && item.name && item.name.toLowerCase().includes(lowerQ))
-      );
-      return mockPaginated(filtered);
+      const { rankedResults } = rankSearchResults(allItems, q);
+      return mockPaginated(rankedResults);
     }
 
-    // Direct Fetch: Step 1 - Query TMDB /search/multi with include_adult=true
-    const data = await tmdbFetch<PaginatedResponse<any>>('/search/multi', {
-      query: q,
-      page: page.toString(),
-      include_adult: 'true',
-    });
+    const { candidates } = getQueryCandidates(q);
 
-    let normalizedResults = (data.results || [])
-      .map((item: any) => {
-        const type = item.media_type || (item.title ? 'movie' : item.name ? 'tv' : null);
-        return type ? { ...item, media_type: type } : null;
-      })
-      .filter((item: any) => item && (item.media_type === 'movie' || item.media_type === 'tv'));
-
-    // Direct Fetch: Step 2 - Fallback query /search/movie directly if /search/multi returns 0 items
-    if (normalizedResults.length === 0) {
-      const movieData = await tmdbFetch<PaginatedResponse<any>>('/search/movie', {
-        query: q,
+    // Multi-stage Parallel Search across query candidate variations (typo expansion)
+    const searchPromises = candidates.map((cand) =>
+      tmdbFetch<PaginatedResponse<any>>('/search/multi', {
+        query: cand,
         page: page.toString(),
         include_adult: 'true',
-      });
-      if (movieData.results && movieData.results.length > 0) {
-        normalizedResults = movieData.results.map((m: any) => ({ ...m, media_type: 'movie' as const }));
+      }).catch(() => ({ results: [] }))
+    );
+
+    const responses = await Promise.all(searchPromises);
+    const poolMap = new Map<number, any>();
+
+    for (const data of responses) {
+      if (data && data.results) {
+        for (const item of data.results) {
+          const type = item.media_type || (item.title ? 'movie' : item.name ? 'tv' : null);
+          if (type && (type === 'movie' || type === 'tv') && !poolMap.has(item.id)) {
+            poolMap.set(item.id, { ...item, media_type: type });
+          }
+        }
       }
     }
 
+    let allItems = Array.from(poolMap.values());
+
+    // Fallback: If multi-search is empty, query /search/movie directly across candidates
+    if (allItems.length === 0) {
+      const fallbackPromises = candidates.map((cand) =>
+        tmdbFetch<PaginatedResponse<any>>('/search/movie', {
+          query: cand,
+          page: page.toString(),
+          include_adult: 'true',
+        }).catch(() => ({ results: [] }))
+      );
+      const fallbackResponses = await Promise.all(fallbackPromises);
+      for (const data of fallbackResponses) {
+        if (data && data.results) {
+          for (const item of data.results) {
+            if (!poolMap.has(item.id)) {
+              poolMap.set(item.id, { ...item, media_type: 'movie' });
+            }
+          }
+        }
+      }
+      allItems = Array.from(poolMap.values());
+    }
+
+    // Rank candidate items using Fuzzy ML Relevance Scoring
+    const { rankedResults, suggestedQuery } = rankSearchResults(allItems, q);
+
     return {
-      page: data.page || page,
-      results: normalizedResults,
-      total_pages: data.total_pages || 1,
-      total_results: normalizedResults.length,
-    };
+      page: page,
+      results: rankedResults,
+      total_pages: 1,
+      total_results: rankedResults.length,
+      ...(suggestedQuery ? { suggestedQuery } : {}),
+    } as any;
   },
 
   // Bollywood
   async getBollywood(page: number = 1): Promise<PaginatedResponse<TMDBMovie>> {
-    if (USE_MOCK) {
+    if (shouldEnableMock()) {
       const mock = await getMock();
       return mockPaginated(mock.MOCK_BOLLYWOOD_MOVIES);
     }
@@ -331,7 +373,7 @@ const serverTmdb = {
 
   // Anime
   async getAnime(page: number = 1, kidsMode: boolean = false): Promise<PaginatedResponse<TMDBTVShow>> {
-    if (USE_MOCK) {
+    if (shouldEnableMock()) {
       const mock = await getMock();
       return mockPaginated(mock.MOCK_ANIME);
     }
@@ -352,7 +394,7 @@ const serverTmdb = {
 
   // Top Rated
   async getTopRated(type: 'movie' | 'tv' = 'movie', page: number = 1): Promise<PaginatedResponse<TMDBMovie | TMDBTVShow>> {
-    if (USE_MOCK) {
+    if (shouldEnableMock()) {
       const mock = await getMock();
       return type === 'movie'
         ? mockPaginated(mock.MOCK_TOP_RATED_MOVIES)
@@ -366,7 +408,7 @@ const serverTmdb = {
 
   // Similar titles
   async getSimilar(type: 'movie' | 'tv', id: number): Promise<PaginatedResponse<TMDBMovie | TMDBTVShow>> {
-    if (USE_MOCK) {
+    if (shouldEnableMock()) {
       const mock = await getMock();
       const items = type === 'movie' ? mock.MOCK_TRENDING_MOVIES : mock.MOCK_TV_SHOWS;
       return mockPaginated(items.filter((i: any) => i.id !== id).slice(0, 18));
@@ -376,7 +418,7 @@ const serverTmdb = {
 };
 
 const clientCache = new Map<string, { data: any; timestamp: number }>();
-const CLIENT_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+const CLIENT_CACHE_TTL = 0; // 0ms = Always fetch fresh dynamic data on website load
 
 export const tmdb = new Proxy(serverTmdb, {
   get(target, prop: string) {
@@ -397,10 +439,6 @@ export const tmdb = new Proxy(serverTmdb, {
 
           if (!res.ok) {
             console.warn(`TMDB client action ${prop} returned ${res.status}`);
-            const mock = await getMock();
-            if (prop === 'discover' || prop === 'getTrending' || prop === 'getMovies') {
-              return mockPaginated(mock.MOCK_TRENDING_MOVIES);
-            }
             return { page: 1, results: [], total_pages: 1, total_results: 0 };
           }
 
@@ -409,20 +447,18 @@ export const tmdb = new Proxy(serverTmdb, {
           return data;
         } catch (err) {
           console.warn(`TMDB client call error on ${prop}:`, err);
-          const mock = await getMock();
-          if (prop === 'discover' || prop === 'getTrending' || prop === 'getMovies') {
-            return mockPaginated(mock.MOCK_TRENDING_MOVIES);
-          }
           return { page: 1, results: [], total_pages: 1, total_results: 0 };
         }
       };
     }
     return Reflect.get(target, prop);
-  }
+  },
 }) as typeof serverTmdb;
 
 // Genre label helper
 import { GENRE_MAP, TV_GENRE_MAP } from './constants';
+import page from '@/app/page';
+import { q } from 'framer-motion/client';
 
 function getGenreLabel(id: number): string {
   return GENRE_MAP[id] || TV_GENRE_MAP[id] || 'Unknown';

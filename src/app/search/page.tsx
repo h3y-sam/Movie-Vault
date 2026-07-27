@@ -16,6 +16,7 @@ function SearchContent() {
   const [activeTab, setActiveTab] = useState<'all' | 'movies' | 'tv' | 'anime'>('all');
   const [sortBy, setSortBy] = useState<'relevance' | 'rating' | 'year'>('relevance');
   const [results, setResults] = useState<MediaItem[]>([]);
+  const [suggestedQuery, setSuggestedQuery] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [page, setPage] = useState(1);
@@ -24,12 +25,14 @@ function SearchContent() {
   // Reset page when search query changes
   useEffect(() => {
     setPage(1);
+    setSuggestedQuery(null);
   }, [query]);
 
   useEffect(() => {
     async function loadData() {
       if (!query.trim()) {
         setResults([]);
+        setSuggestedQuery(null);
         return;
       }
       try {
@@ -39,6 +42,11 @@ function SearchContent() {
           setLoadingMore(true);
         }
         const res = await tmdb.search(query, page);
+        if ((res as any).suggestedQuery) {
+          setSuggestedQuery((res as any).suggestedQuery);
+        } else {
+          setSuggestedQuery(null);
+        }
         const rawResults = (res.results || []) as any[];
 
         const filtered = rawResults
@@ -116,7 +124,15 @@ function SearchContent() {
       </div>
 
       <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-10 lg:px-16 mb-8">
-        <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight mb-6">Search</h1>
+        <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight mb-2">
+          Search: <span className="text-[var(--sv-red)]">"{query}"</span>
+        </h1>
+        {suggestedQuery && (
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-xs font-bold mb-5 shadow-lg shadow-indigo-950/40 animate-fade-in">
+            <Sparkles className="w-4 h-4 text-indigo-400" />
+            <span>Smart Match: Displaying typo-tolerant results for "{suggestedQuery}"</span>
+          </div>
+        )}
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.05] pb-3">
           {/* Tabs */}

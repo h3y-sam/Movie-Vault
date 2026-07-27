@@ -7,7 +7,7 @@ import { TMDBMovie, TMDBTVShow, MediaItem } from '@/types/tmdb.types';
 import { getImageUrl } from '@/lib/tmdb';
 import { getYear } from '@/lib/mockData';
 import { useWatchlistStore } from '@/store/watchlistStore';
-import { Button, Card, Chip, toast } from '@heroui/react';
+import { Button, Card, Chip, Tooltip, toast } from '@heroui/react';
 
 interface MovieCardProps {
   item: MediaItem;
@@ -121,21 +121,24 @@ export default function MovieCard({ item, index = 0 }: MovieCardProps) {
             )}
           </div>
 
-          {/* ── Watchlist Button (HeroUI) ── */}
-          <Button
-            onPress={toggleWatchlist}
-            isIconOnly
-            size="sm"
-            variant={inList ? 'primary' : 'ghost'}
-            className={`absolute top-2 right-2 z-40 w-7 h-7 min-w-0 rounded-full backdrop-blur-md transition-all duration-250 ${
-              inList
-                ? 'bg-[var(--sv-violet)] text-white shadow-[0_0_12px_rgba(139,92,246,0.5)] opacity-100'
-                : 'bg-black/40 text-white border border-white/10 opacity-0 group-hover:opacity-100 hover:bg-white hover:text-black hover:border-white'
-            }`}
-            aria-label={inList ? 'Remove from watchlist' : 'Add to watchlist'}
-          >
-            {inList ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-          </Button>
+          {/* ── Watchlist / Watch Later Button (HeroUI) ── */}
+          <Tooltip>
+            <Button
+              onPress={toggleWatchlist}
+              isIconOnly
+              size="sm"
+              variant={inList ? 'primary' : 'ghost'}
+              className={`absolute top-2 right-2 z-40 w-7 h-7 min-w-0 rounded-full backdrop-blur-md transition-all duration-250 ${
+                inList
+                  ? 'bg-[var(--sv-violet)] text-white shadow-[0_0_12px_rgba(139,92,246,0.5)] opacity-100'
+                  : 'bg-black/50 text-white border border-white/20 opacity-0 group-hover:opacity-100 hover:bg-[var(--sv-red)] hover:text-white hover:border-[var(--sv-red)]'
+              }`}
+              aria-label={inList ? 'Remove from Watch Later' : 'Add to Watch Later'}
+            >
+              {inList ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+            </Button>
+            <Tooltip.Content>{inList ? 'Remove from My List' : 'Watch Later'}</Tooltip.Content>
+          </Tooltip>
 
           {/* ── Hover Play Overlay ── */}
           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20 flex items-center justify-center">

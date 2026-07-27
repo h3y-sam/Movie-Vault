@@ -8,6 +8,7 @@ import { MOVIES_TAXONOMY, SMART_TAGS } from '@/lib/taxonomy';
 import { MediaItem } from '@/types/tmdb.types';
 import { tmdb } from '@/lib/tmdb';
 import { useSettingsStore } from '@/store/settingsStore';
+import { filterMediaForMode } from '@/lib/ageRating';
 import { Button, Chip, Card, Skeleton, Input } from '@heroui/react';
 
 export default function MoviesPage() {
@@ -139,7 +140,7 @@ function MoviesContent() {
     return false;
   });
 
-  const filteredMovies = moviesList.filter((movie) => {
+  const rawFilteredMovies = moviesList.filter((movie) => {
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       const title = ('title' in movie ? movie.title : movie.name).toLowerCase();
@@ -171,6 +172,8 @@ function MoviesContent() {
     
     return true;
   });
+
+  const filteredMovies = filterMediaForMode(rawFilteredMovies, kidsMode);
 
   return (
     <div className="min-h-screen bg-[var(--sv-bg-primary)] pb-24 relative overflow-hidden" style={{ paddingTop: '100px' }}>

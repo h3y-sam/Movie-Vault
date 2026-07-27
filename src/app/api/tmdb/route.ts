@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
 
     const result = await tmdbFunc(...args);
     const response = NextResponse.json(result);
-    response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     return response;
   } catch (err: any) {
     console.warn('TMDB Proxy Route Notice (Network/API Fallback):', err?.message || err);

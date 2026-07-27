@@ -84,112 +84,112 @@ export const LANGUAGE_FILTERS: Record<string, { code: string; label: string }> =
 export const STREAM_SOURCES = {
   movie: [
     {
-      name: 'Server 1',
+      name: 'Server 1 (Peachify)',
       url: (tmdbId: number) => `https://peachify.top/embed/movie/${tmdbId}?accent=e50914&dub=Hindi&quality=1080`,
     },
     {
-      name: 'Server 2',
+      name: 'Server 2 (StreamIMDB)',
       url: (tmdbId: number) => `https://streamimdb.ru/embed/movie/${tmdbId}`,
     },
     {
-      name: 'Server 3',
+      name: 'Server 3 (VSEmbed)',
       url: (tmdbId: number) => `https://vsembed.su/embed/movie/${tmdbId}`,
     },
     {
-      name: 'Server 4',
+      name: 'Server 4 (VidLink)',
       url: (tmdbId: number) => `https://vidlink.pro/movie/${tmdbId}?primaryColor=e50914&nextbutton=true&autoplay=true`,
     },
     {
-      name: 'Server 5',
+      name: 'Server 5 (VidKing)',
       url: (tmdbId: number) => `https://www.vidking.net/embed/movie/${tmdbId}?color=e50914&autoPlay=true`,
     },
     {
-      name: 'Server 6',
+      name: 'Server 6 (VidRock)',
       url: (tmdbId: number) => `https://vidrock.ru/movie/${tmdbId}`,
     },
     {
-      name: 'Server 7',
+      name: 'Server 7 (Videasy)',
       url: (tmdbId: number) => `https://player.videasy.net/movie/${tmdbId}?color=e50914&overlay=true`,
     },
     {
-      name: 'Server 8',
+      name: 'Server 8 (2Embed)',
       url: (tmdbId: number) => `https://www.2embed.cc/embed/${tmdbId}`,
     },
     {
-      name: 'Server 9',
+      name: 'Server 9 (VidSrc)',
       url: (tmdbId: number) => `https://vidsrc.to/embed/movie/${tmdbId}`,
     },
     {
-      name: 'Server 10',
+      name: 'Server 10 (111Movies)',
       url: (tmdbId: number) => `https://111movies.net/movie/${tmdbId}`,
     },
     {
-      name: 'Server 11',
+      name: 'Server 11 (VidNest)',
       url: (tmdbId: number) => `https://vidnest.fun/movie/${tmdbId}`,
     },
     {
-      name: 'Server 12',
+      name: 'Server 12 (EmbedMaster)',
       url: (tmdbId: number) => `https://embedmaster.link/movie/${tmdbId}`,
     },
   ],
   tv: [
     {
-      name: 'Server 1',
+      name: 'Server 1 (Peachify)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://peachify.top/embed/tv/${tmdbId}/${s}/${e}?accent=e50914&dub=Hindi&quality=1080&autoNext=true&showNextBtn=true`,
     },
     {
-      name: 'Server 2',
+      name: 'Server 2 (StreamIMDB)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://streamimdb.ru/embed/tv/${tmdbId}/${s}/${e}`,
     },
     {
-      name: 'Server 3',
+      name: 'Server 3 (VSEmbed)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://vsembed.su/embed/tv/${tmdbId}/${s}/${e}`,
     },
     {
-      name: 'Server 4',
+      name: 'Server 4 (VidLink)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://vidlink.pro/tv/${tmdbId}/${s}/${e}?primaryColor=e50914&nextbutton=true&autoplay=true`,
     },
     {
-      name: 'Server 5',
+      name: 'Server 5 (VidKing)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://www.vidking.net/embed/tv/${tmdbId}/${s}/${e}?color=e50914&autoPlay=true&nextEpisode=true&episodeSelector=true`,
     },
     {
-      name: 'Server 6',
+      name: 'Server 6 (VidRock)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://vidrock.ru/tv/${tmdbId}/${s}/${e}`,
     },
     {
-      name: 'Server 7',
+      name: 'Server 7 (Videasy)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://player.videasy.net/tv/${tmdbId}/${s}/${e}?color=e50914&nextEpisode=true&autoplayNextEpisode=true&episodeSelector=true&overlay=true`,
     },
     {
-      name: 'Server 8',
+      name: 'Server 8 (2Embed)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://www.2embed.cc/embedtv/${tmdbId}&s=${s}&e=${e}`,
     },
     {
-      name: 'Server 9',
+      name: 'Server 9 (VidSrc)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://vidsrc.to/embed/tv/${tmdbId}/${s}/${e}`,
     },
     {
-      name: 'Server 10',
+      name: 'Server 10 (111Movies)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://111movies.net/tv/${tmdbId}/${s}/${e}`,
     },
     {
-      name: 'Server 11',
+      name: 'Server 11 (VidNest)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://vidnest.fun/tv/${tmdbId}/${s}/${e}`,
     },
     {
-      name: 'Server 12',
+      name: 'Server 12 (EmbedMaster)',
       url: (tmdbId: number, s: number, e: number) =>
         `https://embedmaster.link/tv/${tmdbId}/${s}/${e}`,
     },

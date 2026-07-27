@@ -4,9 +4,10 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { MediaItem } from '@/types/tmdb.types';
-import MovieCard from '@/components/content/MovieCard';
-import { useSettingsStore } from '@/store/settingsStore';
+import { filterMediaForMode } from '@/lib/ageRating';
 import { Button } from '@heroui/react';
+import { useSettingsStore } from '@/store/settingsStore';
+import MovieCard from '../content/MovieCard';
 
 interface ContentRowProps {
   title: string;
@@ -27,9 +28,7 @@ export default function ContentRow({ title, items, seeAllHref, accent = 'purple'
   const [showRightArrow, setShowRightArrow] = useState(true);
   const { kidsMode } = useSettingsStore();
 
-  const familySafeItems = kidsMode
-    ? items.filter((item) => item.genre_ids?.some((id) => id === 16 || id === 10751 || id === 10762))
-    : items;
+  const familySafeItems = filterMediaForMode(items, kidsMode);
 
   const scroll = (direction: 'left' | 'right') => {
     if (!scrollRef.current) return;
