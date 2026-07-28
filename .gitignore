@@ -50,7 +50,7 @@ scratch/
 .idea/
 *.swp
 *.swo
-.agents/
+.agent/
 .gemini/
 .cursor/
 AGENTS.md
