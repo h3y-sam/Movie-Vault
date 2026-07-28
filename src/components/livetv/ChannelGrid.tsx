@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { LiveChannel, ChannelCategory } from '@/types/livetv';
+import { Radio, Search, SearchX, X } from 'lucide-react';
 import ChannelCard from './ChannelCard';
 import CategoryTabs from './CategoryTabs';
 
@@ -108,7 +109,7 @@ export default function ChannelGrid() {
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center py-24 gap-4">
-        <div className="text-5xl">📡</div>
+        <Radio className="w-12 h-12 text-sv-red" />
         <p className="text-sv-text font-semibold">{error}</p>
         <button
           onClick={() => window.location.reload()}
@@ -131,15 +132,13 @@ export default function ChannelGrid() {
           onChange={e => setSearch(e.target.value)}
           className="w-full bg-[#111115] border border-sv-border text-sv-text placeholder-sv-text-muted rounded-xl px-4 py-3 pl-11 focus:outline-none focus:border-sv-red transition-colors"
         />
-        <svg className="absolute left-3.5 top-3.5 w-5 h-5 text-sv-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
+        <Search className="absolute left-3.5 top-3.5 w-5 h-5 text-sv-text-muted" />
         {search && (
           <button
             onClick={() => setSearch('')}
             className="absolute right-3 top-3 w-6 h-6 flex items-center justify-center text-sv-text-muted hover:text-sv-text rounded-full bg-sv-elevated transition-colors animate-fade-in"
           >
-            ✕
+            <X className="w-3.5 h-3.5" />
           </button>
         )}
       </div>
@@ -222,7 +221,7 @@ export default function ChannelGrid() {
       {/* Channel grid */}
       {filtered.length === 0 ? (
         <div className="text-center py-16 text-sv-text-muted bg-sv-card rounded-xl border border-sv-border">
-          <div className="text-4xl mb-3">🔍</div>
+          <SearchX className="w-10 h-10 text-sv-text-muted mb-3 mx-auto" />
           <p>No channels found</p>
           {search && (
             <button

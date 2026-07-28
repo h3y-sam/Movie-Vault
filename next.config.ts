@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 
+// Trigger Next.js Turbopack Cache Clear
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
@@ -72,8 +73,20 @@ const nextConfig: NextConfig = {
         source: '/:path*',
         headers: [
           {
+            key: 'Strict-Transport-Security',
+            value: 'max-age=31536000; includeSubDomains; preload',
+          },
+          {
+            key: 'X-Frame-Options',
+            value: 'SAMEORIGIN',
+          },
+          {
             key: 'X-Content-Type-Options',
             value: 'nosniff',
+          },
+          {
+            key: 'X-XSS-Protection',
+            value: '1; mode=block',
           },
           {
             key: 'Referrer-Policy',
@@ -83,9 +96,12 @@ const nextConfig: NextConfig = {
             key: 'Permissions-Policy',
             value: [
               'geolocation=()',
-              'camera=()',
-              'microphone=()',
+              'camera=(self)',
+              'microphone=(self)',
               'payment=()',
+              'usb=()',
+              'bluetooth=()',
+              'magnetometer=()',
             ].join(', '),
           },
         ],

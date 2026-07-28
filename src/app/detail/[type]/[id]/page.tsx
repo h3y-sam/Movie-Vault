@@ -6,6 +6,8 @@ import { Play, Plus, Check, Star, Clock, Calendar, Globe, ArrowLeft, Share2, Dow
 import { getImageUrl, getBackdropUrl } from '@/lib/tmdb';
 import { getYear } from '@/lib/mockData';
 import ContentRow from '@/components/home/ContentRow';
+import WhereToWatch from '@/components/content/WhereToWatch';
+import GoogleMeetModal from '@/components/content/GoogleMeetModal';
 import { useWatchlistStore } from '@/store/watchlistStore';
 import { MediaItem } from '@/types/tmdb.types';
 import { Button, Chip, Card, Skeleton, Avatar, toast } from '@heroui/react';
@@ -268,7 +270,7 @@ export default function DetailPage({ params }: DetailPageProps) {
 
               {/* Year */}
               {releaseDate && (
-                <Chip size="sm" variant="secondary" className="font-semibold text-[var(--sv-text-secondary)] bg-white/[0.05]">
+                <Chip size="sm" variant="soft" color="default" className="font-semibold text-[var(--sv-text-secondary)] bg-white/[0.05]">
                   <Calendar className="w-3.5 h-3.5 inline-block mr-1" />
                   {getYear(releaseDate)}
                 </Chip>
@@ -276,13 +278,13 @@ export default function DetailPage({ params }: DetailPageProps) {
 
               {/* Runtime / Seasons */}
               {type === 'movie' && item.runtime > 0 && (
-                <Chip size="sm" variant="secondary" className="font-semibold text-[var(--sv-text-secondary)] bg-white/[0.05]">
+                <Chip size="sm" variant="soft" color="default" className="font-semibold text-[var(--sv-text-secondary)] bg-white/[0.05]">
                   <Clock className="w-3.5 h-3.5 inline-block mr-1" />
                   {Math.floor(item.runtime / 60)}h {item.runtime % 60}m
                 </Chip>
               )}
               {type === 'tv' && item.number_of_seasons && (
-                <Chip size="sm" variant="secondary" className="font-semibold text-[var(--sv-text-secondary)] bg-white/[0.05]">
+                <Chip size="sm" variant="soft" color="default" className="font-semibold text-[var(--sv-text-secondary)] bg-white/[0.05]">
                   <Globe className="w-3.5 h-3.5 inline-block mr-1" />
                   {item.number_of_seasons} Season{item.number_of_seasons > 1 ? 's' : ''}
                 </Chip>
@@ -290,7 +292,7 @@ export default function DetailPage({ params }: DetailPageProps) {
 
               {/* Language */}
               {item.original_language && (
-                <Chip size="sm" variant="secondary" className="font-bold uppercase text-[10px] bg-white/[0.03]">
+                <Chip size="sm" variant="soft" color="default" className="font-bold uppercase text-[10px] bg-white/[0.03]">
                   {item.original_language}
                 </Chip>
               )}
@@ -341,6 +343,8 @@ export default function DetailPage({ params }: DetailPageProps) {
                 </Link>
               </Button>
               
+              <GoogleMeetModal title={title} mediaType={type as 'movie' | 'tv'} />
+
               <Button
                 variant="outline"
                 size="lg"
@@ -372,7 +376,7 @@ export default function DetailPage({ params }: DetailPageProps) {
 
               <Button
                 onPress={toggleWatchlist}
-                variant={inList ? 'primary' : 'ghost'}
+                variant={inList ? 'flat' : 'ghost'}
                 size="lg"
                 id="detail-action-watchlist"
                 className={`font-bold transition-all duration-200 ${
@@ -391,6 +395,11 @@ export default function DetailPage({ params }: DetailPageProps) {
                   </>
                 )}
               </Button>
+            </div>
+
+            {/* ── Where to Watch (Watchmode API Integration) ── */}
+            <div className="mb-8 border-t border-white/[0.05] pt-6">
+              <WhereToWatch tmdbId={item.id} type={mediaType} title={title} />
             </div>
 
             {/* ── Overview ── */}

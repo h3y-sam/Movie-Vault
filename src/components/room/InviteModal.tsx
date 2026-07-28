@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Copy, Check, Link2, Users, ExternalLink } from 'lucide-react';
+import { X, Copy, Check, Link2, Users, ExternalLink, PartyPopper, ClipboardList } from 'lucide-react';
 import { Button, Card, Modal } from '@heroui/react';
 
 interface InviteModalProps {
@@ -49,7 +49,7 @@ export default function InviteModal({ roomCode, movieTitle, memberCount, onClose
             <div className="flex items-start justify-between mb-6">
               <div>
                 <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                  <span>🎉</span> Party Created!
+                  <PartyPopper className="w-5 h-5 text-amber-400" /> Party Created!
                 </h2>
                 <p className="text-sm text-gray-400 mt-1">Share the link to invite friends</p>
               </div>
@@ -98,8 +98,9 @@ export default function InviteModal({ roomCode, movieTitle, memberCount, onClose
 
             {/* Instructions */}
             <Card variant="transparent" className="rounded-xl p-4 mb-5 bg-[var(--sv-red)]/10 border border-[var(--sv-red)]/20">
-              <p className="text-sm text-gray-300 leading-relaxed">
-                📋 Send this link to your friends. When they open it, they&apos;ll pick a name and join your party instantly — no account needed.
+              <p className="text-sm text-gray-300 leading-relaxed flex items-start gap-2.5">
+                <ClipboardList className="w-5 h-5 text-[var(--sv-red)] shrink-0 mt-0.5" />
+                <span>Send this link to your friends. When they open it, they&apos;ll pick a name and join your party instantly — no account needed.</span>
               </p>
             </Card>
 

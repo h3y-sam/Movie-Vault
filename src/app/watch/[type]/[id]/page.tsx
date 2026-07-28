@@ -1,14 +1,16 @@
 'use client';
+// StreamVault Watch Player Component - Clean Google Meet Watch Together Integration
 
 import { use, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, AlertCircle, ExternalLink, Play, Plus, Check, Loader2, Film, Tv, Search, ArrowUpDown, Volume2, VolumeX, ArrowRight, ChevronDown, Download, Users, Maximize, X } from 'lucide-react';
-import { STREAM_SOURCES } from '@/lib/constants';
+import { ArrowLeft, AlertCircle, ExternalLink, Play, Plus, Check, Loader2, Film, Tv, Search, ArrowUpDown, Volume2, VolumeX, ArrowRight, ChevronDown, Download, Users, Maximize, X, Star, ShieldAlert, Lightbulb, Sparkles, Flame, Zap, Radio } from 'lucide-react';
+import { STREAM_SOURCES, StreamSource } from '@/lib/constants';
 import { useWatchlistStore } from '@/store/watchlistStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { checkIsAdultContent } from '@/lib/ageRating';
-import JoinRoomModal from '@/components/room/JoinRoomModal';
+import WhereToWatch from '@/components/content/WhereToWatch';
+import GoogleMeetModal from '@/components/content/GoogleMeetModal';
 import { Button, Chip, Card, Input, Tooltip, toast } from '@heroui/react';
 import { getImageUrl, tmdb } from '@/lib/tmdb';
 
@@ -20,6 +22,7 @@ export default function WatchPage({ params }: WatchPageProps) {
   const resolvedParams = use(params);
   const { type, id } = resolvedParams;
   const numericId = parseInt(id);
+
   const sources = type === 'movie' ? STREAM_SOURCES.movie : STREAM_SOURCES.tv;
 
   const [mounted, setMounted] = useState(false);
@@ -52,11 +55,6 @@ export default function WatchPage({ params }: WatchPageProps) {
     directMirrors: any[];
   } | null>(null);
   const [fetchingDownloads, setFetchingDownloads] = useState(false);
-
-  // Watch Together integration
-  const [creatingRoom, setCreatingRoom] = useState(false);
-  const [showJoinModal, setShowJoinModal] = useState(false);
-  const [createdRoomCode, setCreatedRoomCode] = useState<string | null>(null);
 
   // Search & Sort episodes states
   const [episodeSearch, setEpisodeSearch] = useState('');
@@ -93,9 +91,15 @@ export default function WatchPage({ params }: WatchPageProps) {
       nav.addEventListener('navigate', navHandler);
     }
 
-    // 2. Kill window.open – embeds call this for popup ads
+    // 2. Intercept window.open popup ads while allowing Google Meet & trusted links
     const _origOpen = window.open;
-    (window as any).open = () => null;
+    (window as any).open = (url?: string | URL, target?: string, features?: string) => {
+      const strUrl = String(url || '');
+      if (strUrl.includes('meet.google.com') || strUrl.includes('google.com') || strUrl.startsWith(window.location.origin)) {
+        return _origOpen.call(window, url, target, features);
+      }
+      return null;
+    };
 
     // 3. Guard history.pushState / replaceState so the embed cannot hijack the URL bar
     const _origPush = history.pushState.bind(history);
@@ -184,6 +188,10 @@ export default function WatchPage({ params }: WatchPageProps) {
       try {
         const playerContainer = playerContainerRef.current;
         if (!playerContainer) return;
+
+        const parentNode = playerContainer.parentNode;
+        const nextSibling = playerContainer.nextSibling;
+
         const pipWindow = await pip.requestWindow({ width: 800, height: 450 });
         document.querySelectorAll('style, link[rel="stylesheet"]').forEach((styleNode) => {
           pipWindow.document.head.appendChild(styleNode.cloneNode(true));
@@ -201,6 +209,14 @@ export default function WatchPage({ params }: WatchPageProps) {
           playerContainer.style.minHeight = '400px';
           playerContainer.style.borderRadius = '';
           playerContainer.style.border = '';
+
+          if (parentNode) {
+            if (nextSibling && parentNode.contains(nextSibling)) {
+              parentNode.insertBefore(playerContainer, nextSibling);
+            } else {
+              parentNode.appendChild(playerContainer);
+            }
+          }
         });
       } catch (err) {
         console.error('Error enabling Document Picture-in-Picture:', err);
@@ -243,52 +259,6 @@ export default function WatchPage({ params }: WatchPageProps) {
 
   const router = useRouter();
 
-  const handleStartWatchTogether = () => {
-    setShowJoinModal(true);
-  };
-
-  const handleCreateRoom = async (name: string, avatar: string, color: string) => {
-    try {
-      setCreatingRoom(true);
-      const hostId = Math.random().toString(36).slice(2, 10);
-
-      localStorage.setItem('streamvault-host-identity', JSON.stringify({
-        id: hostId,
-        name,
-        avatar,
-        color,
-      }));
-
-      const res = await fetch('/api/room/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          movieId: numericId,
-          mediaType: type,
-          season,
-          episode,
-          title,
-          poster: mediaDetail?.backdrop_path || '',
-          hostId,
-          hostName: name,
-          hostAvatar: avatar,
-          hostColor: color,
-        }),
-      });
-
-      if (!res.ok) throw new Error('Failed to create room');
-      const data = await res.json();
-      setCreatedRoomCode(data.code);
-      setShowJoinModal(false);
-      router.push(`/room/${data.code}`);
-    } catch (err) {
-      console.error('Error starting watch together:', err);
-      toast.danger('Could not start watch party. Please try again.');
-    } finally {
-      setCreatingRoom(false);
-    }
-  };
-
   useEffect(() => {
     if (type === 'tv' && typeof window !== 'undefined') {
       const url = new URL(window.location.href);
@@ -312,12 +282,20 @@ export default function WatchPage({ params }: WatchPageProps) {
           const res = await tmdb.getMovieDetail(numericId);
           if (!res) { setHasError(true); return; }
           setMediaDetail(res);
-          setTitle(res?.title || 'Unknown Movie');
+          const itemTitle = res?.title || res?.original_title || res?.name || 'Movie';
+          setTitle(itemTitle);
+          if (typeof document !== 'undefined' && itemTitle) {
+            document.title = `Watch ${itemTitle} Online - StreamVault`;
+          }
         } else {
           const res = await tmdb.getTVDetail(numericId);
           if (!res) { setHasError(true); return; }
           setMediaDetail(res);
-          setTitle(res?.name || 'Unknown Show');
+          const itemTitle = res?.name || res?.original_name || res?.title || 'Show';
+          setTitle(itemTitle);
+          if (typeof document !== 'undefined' && itemTitle) {
+            document.title = `Watch ${itemTitle} Online - StreamVault`;
+          }
           if (res?.seasons) {
             const validSeasons = res.seasons.filter((s: any) => s.season_number > 0);
             setSeasonsData(validSeasons);
@@ -428,9 +406,10 @@ export default function WatchPage({ params }: WatchPageProps) {
   };
 
   const currentSource = sources[activeSource] || sources[0];
+
   let rawEmbedUrl = type === 'movie'
-    ? (currentSource as any).url(numericId)
-    : (currentSource as any).url(numericId, season, episode);
+    ? currentSource.url(numericId)
+    : currentSource.url(numericId, season, episode);
 
   const langCodeMap: Record<string, string> = {
     Hindi: 'hi',
@@ -494,7 +473,10 @@ export default function WatchPage({ params }: WatchPageProps) {
             <div className="flex items-center gap-3 flex-wrap">
               {mediaDetail?.vote_average && (
                 <Chip size="sm" variant="soft" color="warning" className="font-bold">
-                  ⭐ {mediaDetail.vote_average.toFixed(1)} / 10
+                  <span className="inline-flex items-center gap-1">
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                    {mediaDetail.vote_average.toFixed(1)} / 10
+                  </span>
                 </Chip>
               )}
               {type === 'movie' ? (
@@ -519,7 +501,7 @@ export default function WatchPage({ params }: WatchPageProps) {
                 onPress={toggleWatchlist}
                 isIconOnly
                 size="lg"
-                variant={inList ? 'primary' : 'ghost'}
+                variant={inList ? 'secondary' : 'ghost'}
                 className={`rounded-xl border ${inList ? 'bg-[var(--sv-violet)] text-white' : 'border-white/20 bg-white/5 text-white'}`}
                 aria-label="Add to watchlist"
               >
@@ -555,14 +537,7 @@ export default function WatchPage({ params }: WatchPageProps) {
                 <Film className="w-4 h-4" /> Similars
               </Button>
 
-              <Button
-                onPress={handleStartWatchTogether}
-                variant="ghost"
-                size="lg"
-                className="text-[var(--sv-red)] hover:bg-[var(--sv-red)]/15 font-bold"
-              >
-                <Users className="w-4 h-4" /> Watch Together
-              </Button>
+              <GoogleMeetModal title={title} mediaType={type as 'movie' | 'tv'} />
             </div>
           </div>
         </div>
@@ -610,13 +585,7 @@ export default function WatchPage({ params }: WatchPageProps) {
                 <Download className="w-4 h-4" /> Download
               </a>
 
-              <Button
-                onPress={handleStartWatchTogether}
-                size="sm"
-                className="bg-sv-red/10 border border-sv-red/20 text-sv-red hover:bg-sv-red hover:text-white font-bold"
-              >
-                <Users className="w-4 h-4" /> Watch Together
-              </Button>
+              <GoogleMeetModal title={title} mediaType={type as 'movie' | 'tv'} />
 
               <Tooltip>
                 <Button
@@ -666,7 +635,7 @@ export default function WatchPage({ params }: WatchPageProps) {
             {isRestrictedInKids ? (
               <div className="absolute inset-0 z-50 bg-[#07080d] flex flex-col items-center justify-center p-6 text-center animate-fade-in">
                 <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center mb-4 text-3xl shadow-lg shadow-red-950/50">
-                  🔞
+                  <ShieldAlert className="w-8 h-8 text-red-500" />
                 </div>
                 <h3 className="text-xl md:text-2xl font-black text-white tracking-tight mb-2">
                   Restricted Content in Kids Mode
@@ -754,13 +723,18 @@ export default function WatchPage({ params }: WatchPageProps) {
       {/* Source Selector & Controls */}
       <div className="max-w-[1440px] mx-auto px-6 md:px-10 lg:px-16 mb-24" style={{ marginTop: '1.5rem', paddingTop: '1rem' }}>
         <div className="max-w-4xl mx-auto space-y-8">
+          <WhereToWatch tmdbId={numericId} type={type as 'movie' | 'tv'} title={title} />
+
           {isPlaying && (
             <Card variant="transparent" className="glass-card flex flex-col gap-6 p-6 border border-amber-500/20 bg-gradient-to-b from-amber-500/[0.04] via-transparent to-transparent">
               {/* Highlighted Server Advisory Banner */}
               <div className="flex items-center gap-3 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 shadow-md">
                 <AlertCircle className="w-5 h-5 text-amber-400 shrink-0" />
                 <div className="text-xs leading-relaxed font-medium">
-                  <strong className="font-black text-amber-400 uppercase tracking-wide">💡 Video Not Playing or Movie Not Found?</strong>
+                  <div className="flex items-center gap-1.5 font-black text-amber-400 uppercase tracking-wide">
+                    <Lightbulb className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span>Video Not Playing or Movie Not Found?</span>
+                  </div>
                   <p className="text-white/80 text-[11px] mt-0.5">
                     If your current server shows an error, fails to play, or buffers, simply <strong className="text-amber-300 font-bold underline decoration-amber-400">switch to another server below</strong> (e.g., <strong>Server 1 Peachify</strong>, <strong>Server 2 StreamIMDB</strong>, or <strong>Server 7 Videasy</strong>).
                   </p>
@@ -775,13 +749,24 @@ export default function WatchPage({ params }: WatchPageProps) {
                       key={source.name}
                       onPress={() => setActiveSource(index)}
                       size="sm"
-                      variant={activeSource === index ? 'primary' : 'ghost'}
-                      className={`rounded-full text-xs font-bold ${activeSource === index
+                      variant={activeSource === index ? 'secondary' : 'ghost'}
+                      className={`rounded-full text-xs font-bold flex items-center gap-1.5 ${activeSource === index
                           ? 'bg-[var(--sv-red)] text-white shadow-lg shadow-red-900/30'
                           : 'bg-[var(--sv-border)] text-[var(--sv-text-secondary)] hover:text-white'
                         }`}
                     >
-                      {getServerLabel(source.name)}
+                      {source.name.includes('Peachify') ? (
+                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                      ) : source.name.includes('StreamIMDB') ? (
+                        <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                      ) : source.name.includes('VSEmbed') ? (
+                        <Flame className="w-3.5 h-3.5 text-orange-400" />
+                      ) : source.name.includes('VidLink') || source.name.includes('VidSrc') ? (
+                        <Zap className="w-3.5 h-3.5 text-yellow-400" />
+                      ) : (
+                        <Radio className="w-3.5 h-3.5 text-red-400" />
+                      )}
+                      <span>{getServerLabel(source.name)}</span>
                     </Button>
                   ))}
                 </div>
@@ -798,7 +783,7 @@ export default function WatchPage({ params }: WatchPageProps) {
                         toast.success(`Audio language set to ${dub}`);
                       }}
                       size="sm"
-                      variant={selectedDub === dub ? 'primary' : 'ghost'}
+                      variant={selectedDub === dub ? 'secondary' : 'ghost'}
                       className={`rounded-full text-[10px] font-bold uppercase tracking-wider ${selectedDub === dub
                           ? 'bg-[var(--sv-red)] text-white'
                           : 'bg-[var(--sv-border)] text-[var(--sv-text-secondary)]'
@@ -914,7 +899,9 @@ export default function WatchPage({ params }: WatchPageProps) {
                         <div>
                           <div className="flex items-center gap-1.5">
                             <p className="text-xs font-bold text-blue-400 group-hover:text-white transition-colors">HDHub4u Official</p>
-                            <span className="text-[9px] bg-blue-500/20 text-blue-300 px-1.5 py-0.5 rounded font-black">HDHub4u.cl ⭐</span>
+                            <span className="inline-flex items-center gap-1 text-[9px] bg-blue-500/20 text-blue-300 px-1.5 py-0.5 rounded font-black">
+                              HDHub4u.cl <Star className="w-2.5 h-2.5 fill-blue-300 text-blue-300" />
+                            </span>
                           </div>
                           <p className="text-[10px] text-[var(--sv-text-muted)] mt-0.5">480p · 720p · 1080p · 4K Direct</p>
                         </div>
@@ -1173,8 +1160,9 @@ export default function WatchPage({ params }: WatchPageProps) {
 
                     {/* Rating badge */}
                     {item.vote_average > 0 && (
-                      <div className="absolute top-1.5 left-1.5 bg-black/70 backdrop-blur-sm px-1.5 py-0.5 rounded text-[9px] font-black text-yellow-400 border border-white/10">
-                        ⭐ {item.vote_average.toFixed(1)}
+                      <div className="absolute top-1.5 left-1.5 bg-black/70 backdrop-blur-sm px-1.5 py-0.5 rounded text-[9px] font-black text-yellow-400 border border-white/10 flex items-center gap-1">
+                        <Star className="w-2.5 h-2.5 fill-yellow-400 text-yellow-400" />
+                        <span>{item.vote_average.toFixed(1)}</span>
                       </div>
                     )}
                   </div>
@@ -1190,25 +1178,18 @@ export default function WatchPage({ params }: WatchPageProps) {
         </div>
       )}
 
-      {showJoinModal && (
-        <JoinRoomModal
-          movieTitle={title}
-          onJoin={handleCreateRoom}
-          onClose={() => setShowJoinModal(false)}
-        />
-      )}
     </div>
   );
 }
 
 function getServerLabel(name: string): string {
-  if (name.includes('Peachify')) return `${name} ⭐ (Recommended • Hindi Dub)`;
-  if (name.includes('StreamIMDB')) return `${name} 💎 (Ultra Smooth & Clean)`;
-  if (name.includes('VSEmbed')) return `${name} 🌟 (High Quality)`;
-  if (name.includes('VidLink')) return `${name} ⚡ (Fast & Auto-Play)`;
-  if (name.includes('Videasy')) return `${name} 🇮🇳 (Hindi Audio Available)`;
-  if (name.includes('VidNest')) return `${name} 🇮🇳 (Hindi Audio Available)`;
-  if (name.includes('VidSrc')) return `${name} ⚡ (Fast & Reliable)`;
-  if (name.includes('EmbedMaster')) return `${name} 🍿 (Multi-Server Hub • 4K & 1080p)`;
+  if (name.includes('Peachify')) return `${name} (Recommended • Hindi Dub)`;
+  if (name.includes('StreamIMDB')) return `${name} (Ultra Smooth & Clean)`;
+  if (name.includes('VSEmbed')) return `${name} (High Quality)`;
+  if (name.includes('VidLink')) return `${name} (Fast & Auto-Play)`;
+  if (name.includes('Videasy')) return `${name} (Hindi Audio Available)`;
+  if (name.includes('VidNest')) return `${name} (Hindi Audio Available)`;
+  if (name.includes('VidSrc')) return `${name} (Fast & Reliable)`;
+  if (name.includes('EmbedMaster')) return `${name} (Multi-Server Hub • 4K & 1080p)`;
   return name;
 }

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import { LiveChannel } from '@/types/livetv';
+import { Radio, RotateCcw, PictureInPicture2 } from 'lucide-react';
 
 interface HLSPlayerProps {
   channel: LiveChannel;
@@ -199,16 +200,16 @@ export default function HLSPlayer({ channel, onError }: HLSPlayerProps) {
       {/* Error overlay */}
       {error && !isLoading && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/90 gap-4 z-10 p-6">
-          <div className="text-5xl">📡</div>
+          <Radio className="w-12 h-12 text-sv-red animate-pulse" />
           <p className="text-white font-semibold text-lg text-center">{channel.name}</p>
           <p className="text-gray-400 text-sm text-center">
             This stream is currently unavailable or geo-blocked.
           </p>
           <button
             onClick={handleRetry}
-            className="px-6 py-2.5 bg-sv-red hover:bg-sv-red-hover text-white rounded-lg font-medium transition-colors text-sm"
+            className="flex items-center gap-2 px-6 py-2.5 bg-sv-red hover:bg-sv-red-hover text-white rounded-lg font-medium transition-colors text-sm"
           >
-            🔄 Retry Stream
+            <RotateCcw className="w-4 h-4" /> Retry Stream
           </button>
         </div>
       )}
@@ -228,10 +229,7 @@ export default function HLSPlayer({ channel, onError }: HLSPlayerProps) {
           title={isPip ? "Exit Picture-in-Picture" : "Picture-in-Picture"}
           className="absolute top-3 right-3 z-10 flex items-center justify-center p-2 bg-black/60 hover:bg-sv-red text-white rounded-lg shadow-lg hover:scale-105 transition-all duration-200 border border-white/10 md:opacity-0 md:group-hover/player:opacity-100"
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a2 2 0 01-2 2H3a2 2 0 01-2-2V5a2 2 0 012-2h14a2 2 0 012 2v6z" />
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 19a2 2 0 01-2 2h-6a2 2 0 01-2-2v-4a2 2 0 012-2h6a2 2 0 012 2v4z" />
-          </svg>
+          <PictureInPicture2 className="w-4 h-4" />
         </button>
       )}
     </div>

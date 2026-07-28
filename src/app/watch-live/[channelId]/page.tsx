@@ -6,6 +6,7 @@ import { LiveChannel } from '@/types/livetv';
 import HLSPlayer from '@/components/livetv/HLSPlayer';
 import ChannelCard from '@/components/livetv/ChannelCard';
 import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 
 export default function WatchLivePage() {
   const { channelId } = useParams<{ channelId: string }>();
@@ -56,14 +57,7 @@ export default function WatchLivePage() {
           href="/livetv"
           className="inline-flex items-center gap-2 text-sv-text-secondary hover:text-sv-text mb-4 md:mb-6 text-sm transition-colors group"
         >
-          <svg
-            className="w-4 h-4 transition-transform group-hover:-translate-x-0.5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
+          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
           Back to Live TV
         </Link>
 

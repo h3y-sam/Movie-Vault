@@ -10,6 +10,13 @@ interface RoomStore {
   myColor: string;
   isHost: boolean;
 
+  // Media (Face Cam & Voice & Screen Share)
+  isCameraOn: boolean;
+  isMicOn: boolean;
+  isScreenSharing: boolean;
+  screenShareMemberId: string | null;
+  videoOverlayMode: 'floating' | 'sidebar' | 'hidden';
+
   // Room data
   roomState: RoomState | null;
   members: RoomMember[];
@@ -19,7 +26,7 @@ interface RoomStore {
 
   // UI state
   isPanelOpen: boolean;
-  activeTab: 'chat' | 'members';
+  activeTab: 'chat' | 'members' | 'media';
 
   // Sync overlay
   syncOverlay: { visible: boolean; message: string; targetTime: number } | null;
@@ -30,12 +37,17 @@ interface RoomStore {
   setRoomState: (state: RoomState) => void;
   addMember: (member: RoomMember) => void;
   removeMember: (memberId: string) => void;
+  updateMemberMediaState: (memberId: string, mediaState: { hasVideo?: boolean; hasAudio?: boolean; isMuted?: boolean; isSpeaking?: boolean }) => void;
+  setCameraOn: (isOn: boolean) => void;
+  setMicOn: (isOn: boolean) => void;
+  setScreenSharing: (isSharing: boolean, memberId?: string | null) => void;
+  setVideoOverlayMode: (mode: 'floating' | 'sidebar' | 'hidden') => void;
   addMessage: (message: ChatMessage) => void;
   addReaction: (reaction: EmojiReaction) => void;
   removeReaction: (id: string) => void;
   setPlayerState: (state: Partial<PlayerState>) => void;
   setPanelOpen: (open: boolean) => void;
-  setActiveTab: (tab: 'chat' | 'members') => void;
+  setActiveTab: (tab: 'chat' | 'members' | 'media') => void;
   setSyncOverlay: (overlay: { visible: boolean; message: string; targetTime: number } | null) => void;
   reset: () => void;
 }
@@ -49,6 +61,12 @@ export const useRoomStore = create<RoomStore>((set) => ({
   myAvatar: '🎬',
   myColor: '#e11d48',
   isHost: false,
+
+  isCameraOn: false,
+  isMicOn: false,
+  isScreenSharing: false,
+  screenShareMemberId: null,
+  videoOverlayMode: 'floating',
 
   roomState: null,
   members: [],
@@ -68,7 +86,20 @@ export const useRoomStore = create<RoomStore>((set) => ({
   addMember: (member) =>
     set((s) => ({ members: [...s.members.filter((m) => m.id !== member.id), member] })),
   removeMember: (memberId) =>
-    set((s) => ({ members: s.members.filter((m) => m.id !== memberId) })),
+    set((s) => ({
+      members: s.members.filter((m) => m.id !== memberId),
+      screenShareMemberId: s.screenShareMemberId === memberId ? null : s.screenShareMemberId,
+      isScreenSharing: s.screenShareMemberId === memberId ? false : s.isScreenSharing,
+    })),
+  updateMemberMediaState: (memberId, mediaState) =>
+    set((s) => ({
+      members: s.members.map((m) => (m.id === memberId ? { ...m, ...mediaState } : m)),
+    })),
+  setCameraOn: (isOn) => set({ isCameraOn: isOn }),
+  setMicOn: (isOn) => set({ isMicOn: isOn }),
+  setScreenSharing: (isSharing, memberId = null) =>
+    set({ isScreenSharing: isSharing, screenShareMemberId: isSharing ? memberId : null }),
+  setVideoOverlayMode: (mode) => set({ videoOverlayMode: mode }),
   addMessage: (message) =>
     set((s) => ({ messages: [...s.messages.slice(-200), message] })),
   addReaction: (reaction) =>
@@ -85,6 +116,11 @@ export const useRoomStore = create<RoomStore>((set) => ({
       roomCode: null,
       myName: '',
       isHost: false,
+      isCameraOn: false,
+      isMicOn: false,
+      isScreenSharing: false,
+      screenShareMemberId: null,
+      videoOverlayMode: 'floating',
       roomState: null,
       members: [],
       messages: [],

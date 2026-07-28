@@ -2,25 +2,45 @@ import { NextRequest, NextResponse } from 'next/server';
 import { rateLimit } from '@/lib/rate-limiter';
 
 function isAllowed(url: string): boolean {
-  if (!url.startsWith('http')) return false;
-
   try {
     const parsed = new URL(url);
-    const hostname = parsed.hostname.toLowerCase();
-
-    // 1. SSRF Mitigation: Block loopback and local hosts
-    if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]') {
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
       return false;
     }
 
-    // 2. SSRF Mitigation: Block private IPv4 space and link-local address mapping (AWS metadata/etc.)
-    const ipv4Pattern = /^(?:10\.|127\.|172\.(?:1[6-9]|2[0-9]|3[01])\.|192\.168\.|169\.254\.)/;
+    const hostname = parsed.hostname.toLowerCase().trim();
+
+    // 1. SSRF Mitigation: Block loopback, broadcast, and metadata hostnames
+    if (
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname === '0.0.0.0' ||
+      hostname === '0' ||
+      hostname === '[::1]' ||
+      hostname === '[::]' ||
+      hostname.includes('metadata.google.internal')
+    ) {
+      return false;
+    }
+
+    // 2. SSRF Mitigation: Block private IPv4 space, octal/hex/decimal representations, and link-local (169.254.x.x)
+    const ipv4Pattern = /^(?:10\.|127\.|172\.(?:1[6-9]|2[0-9]|3[01])\.|192\.168\.|169\.254\.|0\.)/;
     if (ipv4Pattern.test(hostname)) {
       return false;
     }
 
-    // 3. SSRF Mitigation: Block local domain prefixes
-    if (hostname.endsWith('.local') || hostname.endsWith('.internal')) {
+    // Block integer IP / hex / octal notation (e.g. 2130706433, 0x7f000001, 0177.0.0.1)
+    if (/^(?:0[0-7]+|0x[0-9a-f]+|\d+)$/i.test(hostname)) {
+      return false;
+    }
+
+    // 3. SSRF Mitigation: Block local & internal domain suffixes & IPv6 link-local/unique-local
+    if (
+      hostname.endsWith('.local') ||
+      hostname.endsWith('.internal') ||
+      hostname.startsWith('[fe80:') ||
+      hostname.startsWith('[fd00:')
+    ) {
       return false;
     }
 

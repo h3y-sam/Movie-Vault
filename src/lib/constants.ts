@@ -81,7 +81,12 @@ export const LANGUAGE_FILTERS: Record<string, { code: string; label: string }> =
   french: { code: 'fr', label: 'French' },
 };
 
-export const STREAM_SOURCES = {
+export interface StreamSource {
+  name: string;
+  url: (tmdbId: number, s?: number, e?: number) => string;
+}
+
+export const STREAM_SOURCES: { movie: StreamSource[]; tv: StreamSource[] } = {
   movie: [
     {
       name: 'Server 1 (Peachify)',
@@ -135,66 +140,66 @@ export const STREAM_SOURCES = {
   tv: [
     {
       name: 'Server 1 (Peachify)',
-      url: (tmdbId: number, s: number, e: number) =>
+      url: (tmdbId: number, s?: number, e?: number) =>
         `https://peachify.top/embed/tv/${tmdbId}/${s}/${e}?accent=e50914&dub=Hindi&quality=1080&autoNext=true&showNextBtn=true`,
     },
     {
       name: 'Server 2 (StreamIMDB)',
-      url: (tmdbId: number, s: number, e: number) =>
+      url: (tmdbId: number, s?: number, e?: number) =>
         `https://streamimdb.ru/embed/tv/${tmdbId}/${s}/${e}`,
     },
     {
       name: 'Server 3 (VSEmbed)',
-      url: (tmdbId: number, s: number, e: number) =>
+      url: (tmdbId: number, s?: number, e?: number) =>
         `https://vsembed.su/embed/tv/${tmdbId}/${s}/${e}`,
     },
     {
       name: 'Server 4 (VidLink)',
-      url: (tmdbId: number, s: number, e: number) =>
+      url: (tmdbId: number, s?: number, e?: number) =>
         `https://vidlink.pro/tv/${tmdbId}/${s}/${e}?primaryColor=e50914&nextbutton=true&autoplay=true`,
     },
     {
       name: 'Server 5 (VidKing)',
-      url: (tmdbId: number, s: number, e: number) =>
+      url: (tmdbId: number, s?: number, e?: number) =>
         `https://www.vidking.net/embed/tv/${tmdbId}/${s}/${e}?color=e50914&autoPlay=true&nextEpisode=true&episodeSelector=true`,
     },
     {
       name: 'Server 6 (VidRock)',
-      url: (tmdbId: number, s: number, e: number) =>
+      url: (tmdbId: number, s?: number, e?: number) =>
         `https://vidrock.ru/tv/${tmdbId}/${s}/${e}`,
     },
     {
       name: 'Server 7 (Videasy)',
-      url: (tmdbId: number, s: number, e: number) =>
+      url: (tmdbId: number, s?: number, e?: number) =>
         `https://player.videasy.net/tv/${tmdbId}/${s}/${e}?color=e50914&nextEpisode=true&autoplayNextEpisode=true&episodeSelector=true&overlay=true`,
     },
     {
       name: 'Server 8 (2Embed)',
-      url: (tmdbId: number, s: number, e: number) =>
+      url: (tmdbId: number, s?: number, e?: number) =>
         `https://www.2embed.cc/embedtv/${tmdbId}&s=${s}&e=${e}`,
     },
     {
       name: 'Server 9 (VidSrc)',
-      url: (tmdbId: number, s: number, e: number) =>
+      url: (tmdbId: number, s?: number, e?: number) =>
         `https://vidsrc.to/embed/tv/${tmdbId}/${s}/${e}`,
     },
     {
       name: 'Server 10 (111Movies)',
-      url: (tmdbId: number, s: number, e: number) =>
+      url: (tmdbId: number, s?: number, e?: number) =>
         `https://111movies.net/tv/${tmdbId}/${s}/${e}`,
     },
     {
       name: 'Server 11 (VidNest)',
-      url: (tmdbId: number, s: number, e: number) =>
+      url: (tmdbId: number, s?: number, e?: number) =>
         `https://vidnest.fun/tv/${tmdbId}/${s}/${e}`,
     },
     {
       name: 'Server 12 (EmbedMaster)',
-      url: (tmdbId: number, s: number, e: number) =>
+      url: (tmdbId: number, s?: number, e?: number) =>
         `https://embedmaster.link/tv/${tmdbId}/${s}/${e}`,
     },
   ],
-} as const;
+};
 
 export const NAV_LINKS = [
   { label: 'Home', href: '/browse' },

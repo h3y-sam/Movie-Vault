@@ -17,7 +17,10 @@ export async function generateMetadata({ params }: { params: Promise<{ type: str
       : await tmdb.getTVDetail(numericId);
 
     if (detail) {
-      const title = type === 'movie' ? (detail as any).title : (detail as any).name;
+      const rawTitle = type === 'movie'
+        ? ((detail as any).title || (detail as any).original_title || (detail as any).name)
+        : ((detail as any).name || (detail as any).original_name || (detail as any).title);
+      const title = rawTitle && String(rawTitle) !== 'undefined' ? rawTitle : (type === 'movie' ? 'Movie' : 'Show');
       const overview = detail.overview || 'Stream movies, TV shows, and anime online on StreamVault.';
       const backdrop = detail.backdrop_path ? getBackdropUrl(detail.backdrop_path, 'w780') : undefined;
 

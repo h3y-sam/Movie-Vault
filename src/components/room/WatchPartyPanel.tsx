@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRoomStore } from '@/store/roomStore';
-import { Send, Users, MessageSquare, ChevronLeft, ChevronRight, Crown, UserX, LogOut } from 'lucide-react';
+import { Send, Users, MessageSquare, ChevronLeft, ChevronRight, Crown, UserX, LogOut, Camera, CameraOff, Mic, MicOff, Monitor, MonitorOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button, Input, Chip, Card, Avatar } from '@heroui/react';
 
@@ -13,9 +13,12 @@ interface WatchPartyPanelProps {
   onSendReaction: (emoji: string) => void;
   onKickMember?: (memberId: string) => void;
   onLeaveRoom?: () => void;
+  onToggleCamera?: () => void;
+  onToggleMic?: () => void;
+  onToggleScreenShare?: () => void;
 }
 
-export default function WatchPartyPanel({ onSendMessage, onSendReaction, onKickMember, onLeaveRoom }: WatchPartyPanelProps) {
+export default function WatchPartyPanel({ onSendMessage, onSendReaction, onKickMember, onLeaveRoom, onToggleCamera, onToggleMic, onToggleScreenShare }: WatchPartyPanelProps) {
   const {
     members,
     messages,
@@ -26,7 +29,13 @@ export default function WatchPartyPanel({ onSendMessage, onSendReaction, onKickM
     activeTab,
     setActiveTab,
     roomCode,
+    isCameraOn,
+    isMicOn,
+    isScreenSharing,
+    screenShareMemberId,
   } = useRoomStore();
+
+  const isLocalSharing = isScreenSharing && screenShareMemberId === myId;
 
   const [copied, setCopied] = useState(false);
   const handleCopyLink = async () => {
@@ -40,11 +49,14 @@ export default function WatchPartyPanel({ onSendMessage, onSendReaction, onKickM
   };
 
   const [inputText, setInputText] = useState('');
-  const chatEndRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (activeTab === 'chat' && isPanelOpen) {
-      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (activeTab === 'chat' && isPanelOpen && chatContainerRef.current) {
+      chatContainerRef.current.scrollTo({
+        top: chatContainerRef.current.scrollHeight,
+        behavior: 'smooth',
+      });
     }
   }, [messages, activeTab, isPanelOpen]);
 
@@ -124,7 +136,7 @@ export default function WatchPartyPanel({ onSendMessage, onSendReaction, onKickM
             <div className="flex-1 overflow-y-auto p-4 min-h-0">
               {activeTab === 'chat' ? (
                 <div className="flex flex-col gap-3 h-full justify-end">
-                  <div className="flex-1 overflow-y-auto space-y-4 pr-1 min-h-0">
+                  <div ref={chatContainerRef} className="flex-1 overflow-y-auto space-y-4 pr-1 min-h-0">
                     {messages.length === 0 ? (
                       <div className="h-full flex flex-col items-center justify-center text-center text-gray-500 p-4">
                         <MessageSquare className="w-8 h-8 mb-2 opacity-55 text-[var(--sv-red)]" />
@@ -168,14 +180,57 @@ export default function WatchPartyPanel({ onSendMessage, onSendReaction, onKickM
                         );
                       })
                     )}
-                    <div ref={chatEndRef} />
                   </div>
                 </div>
               ) : (
-                /* Member List View */
+                /* Member List & Media Controls View */
                 <div className="flex flex-col h-full justify-between gap-4">
                   <div className="space-y-3 flex-1 overflow-y-auto pr-1">
-                    <div className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+                    {/* Media Controls Quick Card */}
+                    <div className="p-3 rounded-xl bg-gradient-to-r from-red-950/40 via-neutral-900 to-neutral-950 border border-white/10 space-y-2">
+                      <div className="text-xs font-bold text-gray-300 flex items-center justify-between">
+                        <span>Face Cam, Voice & Screen Share</span>
+                        <span className="text-[10px] text-emerald-400 font-mono">WebRTC Active</span>
+                      </div>
+                      {onToggleScreenShare && (
+                        <Button
+                          size="sm"
+                          variant={isLocalSharing ? 'danger' : 'ghost'}
+                          onPress={onToggleScreenShare}
+                          className={`w-full text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 py-1.5 transition-all ${
+                            isLocalSharing
+                              ? 'bg-rose-600 text-white shadow-lg border border-rose-500'
+                              : 'bg-white/10 text-white hover:bg-rose-500/20 hover:text-rose-300 border border-white/10'
+                          }`}
+                        >
+                          {isLocalSharing ? <MonitorOff className="w-3.5 h-3.5" /> : <Monitor className="w-3.5 h-3.5 text-rose-400" />}
+                          <span>{isLocalSharing ? 'Stop Screen Sharing' : 'Share Screen & Movie Audio'}</span>
+                        </Button>
+                      )}
+                      <div className="flex items-center gap-2 pt-0.5">
+                        <Button
+                          size="sm"
+                          variant={isCameraOn ? 'danger' : 'ghost'}
+                          onPress={onToggleCamera}
+                          className="flex-1 text-xs font-semibold rounded-lg flex items-center gap-1.5"
+                        >
+                          {isCameraOn ? <Camera className="w-3.5 h-3.5" /> : <CameraOff className="w-3.5 h-3.5" />}
+                          {isCameraOn ? 'Camera On' : 'Turn On Cam'}
+                        </Button>
+
+                        <Button
+                          size="sm"
+                          variant={isMicOn ? 'danger' : 'ghost'}
+                          onPress={onToggleMic}
+                          className="flex-1 text-xs font-semibold rounded-lg flex items-center gap-1.5"
+                        >
+                          {isMicOn ? <Mic className="w-3.5 h-3.5" /> : <MicOff className="w-3.5 h-3.5" />}
+                          {isMicOn ? 'Mic On' : 'Unmute Mic'}
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 pt-1">
                       Active Members ({members.length})
                     </div>
                     {members.map((member) => (
@@ -197,12 +252,12 @@ export default function WatchPartyPanel({ onSendMessage, onSendReaction, onKickM
                               {member.name}
                               {member.isHost && <Crown className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />}
                             </div>
-                            <div className="text-[10px] text-gray-400 flex items-center gap-1">
+                            <div className="text-[10px] text-gray-400 flex items-center gap-1.5">
                               <span>{member.id === myId ? 'You' : 'In Room'}</span>
                               {member.isHost && (
                                 <>
                                   <span className="text-gray-600">•</span>
-                                  <span className="text-[9px] font-bold text-yellow-500/80 uppercase tracking-wider">Host/Admin</span>
+                                  <span className="text-[9px] font-bold text-yellow-500/80 uppercase tracking-wider">Host</span>
                                 </>
                               )}
                             </div>
@@ -210,7 +265,15 @@ export default function WatchPartyPanel({ onSendMessage, onSendReaction, onKickM
                         </div>
 
                         <div className="flex items-center gap-2">
+                          {/* Video/Audio Status Badges */}
+                          {member.hasVideo && <Camera className="w-3.5 h-3.5 text-emerald-400" />}
+                          {member.hasAudio && !member.isMuted ? (
+                            <Mic className={`w-3.5 h-3.5 ${member.isSpeaking ? 'text-green-400 animate-pulse' : 'text-gray-300'}`} />
+                          ) : (
+                            <MicOff className="w-3.5 h-3.5 text-gray-500" />
+                          )}
                           <span className="w-2 h-2 rounded-full bg-green-500" />
+
                           {/* Kick button */}
                           {isHost && member.id !== myId && !member.isHost && onKickMember && (
                             <Button
@@ -313,24 +376,6 @@ export default function WatchPartyPanel({ onSendMessage, onSendReaction, onKickM
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Floating Emoji bar */}
-      {!isPanelOpen && (
-        <div className="absolute right-4 bottom-24 flex flex-col gap-2 bg-black/85 backdrop-blur-md p-2 rounded-full border border-white/10 shadow-2xl z-55">
-          {REACTION_EMOJIS.slice(0, 4).map((emoji) => (
-            <Button
-              key={emoji}
-              isIconOnly
-              size="sm"
-              variant="ghost"
-              onPress={() => onSendReaction(emoji)}
-              className="w-10 h-10 min-w-0 text-xl rounded-full hover:bg-white/10 hover:scale-110"
-            >
-              {emoji}
-            </Button>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

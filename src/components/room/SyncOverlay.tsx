@@ -36,7 +36,7 @@ export default function SyncOverlay({ message, targetTime, onSync, onDismiss }: 
           <Play className="w-6 h-6 fill-sv-red" />
         </div>
 
-        <h3 className="text-white font-bold text-base mb-1">Out of Sync</h3>
+        <h3 className="text-white font-bold text-base mb-1">Player Sync</h3>
         <p className="text-gray-400 text-xs mb-4 leading-relaxed">
           {message} ({formatTime(targetTime)})
         </p>
