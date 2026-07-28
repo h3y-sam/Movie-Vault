@@ -41,45 +41,41 @@ export default function GenreCloudBanner() {
   const getHighlightClass = (type?: string) => {
     switch (type) {
       case 'green':
-        return 'dark:text-emerald-400 text-emerald-600 font-black dark:drop-shadow-[0_0_14px_rgba(52,211,153,0.8)] drop-shadow-[0_2px_6px_rgba(16,185,129,0.3)] scale-105';
+        return 'text-emerald-400 font-black drop-shadow-[0_0_14px_rgba(52,211,153,0.8)] scale-105';
       case 'gold':
-        return 'dark:text-amber-400 text-amber-600 font-black dark:drop-shadow-[0_0_14px_rgba(251,191,36,0.8)] drop-shadow-[0_2px_6px_rgba(217,119,6,0.3)] scale-105';
+        return 'text-amber-400 font-black drop-shadow-[0_0_14px_rgba(251,191,36,0.8)] scale-105';
       case 'rose':
-        return 'dark:text-rose-400 text-rose-600 font-black dark:drop-shadow-[0_0_14px_rgba(244,63,94,0.8)] drop-shadow-[0_2px_6px_rgba(225,29,72,0.3)] scale-105';
+        return 'text-rose-400 font-black drop-shadow-[0_0_14px_rgba(244,63,94,0.8)] scale-105';
       case 'cyan':
-        return 'dark:text-cyan-400 text-cyan-700 font-black dark:drop-shadow-[0_0_14px_rgba(34,211,238,0.8)] drop-shadow-[0_2px_6px_rgba(14,165,233,0.3)] scale-105';
+        return 'text-cyan-400 font-black drop-shadow-[0_0_14px_rgba(34,211,238,0.8)] scale-105';
       case 'purple':
-        return 'dark:text-violet-400 text-violet-700 font-black dark:drop-shadow-[0_0_14px_rgba(167,139,250,0.8)] drop-shadow-[0_2px_6px_rgba(124,58,237,0.3)] scale-105';
+        return 'text-violet-400 font-black drop-shadow-[0_0_14px_rgba(167,139,250,0.8)] scale-105';
       default:
-        return 'dark:text-white/35 text-emerald-950/40 dark:hover:text-white hover:text-emerald-900 font-bold transition-colors';
+        return 'text-white/30 hover:text-white font-bold transition-colors';
     }
   };
 
   return (
     <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 my-16">
-      <div className="relative rounded-3xl border dark:border-emerald-500/25 border-emerald-500/30 dark:bg-[#080c14]/95 bg-gradient-to-br from-emerald-50/95 via-white to-teal-50/95 backdrop-blur-2xl p-6 sm:p-10 overflow-hidden shadow-2xl dark:shadow-[0_0_50px_rgba(4,7,10,0.9)] group">
-        {/* Subtle Ambient Radial Glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 dark:bg-emerald-500/10 bg-emerald-400/20 blur-[100px] pointer-events-none rounded-full" />
+      <div className="relative rounded-3xl border border-emerald-500/25 bg-[#06090e]/95 backdrop-blur-2xl p-6 sm:p-10 overflow-hidden shadow-2xl shadow-black/90 group">
+        {/* Ambient Radial Glow */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-emerald-500/10 blur-[100px] pointer-events-none rounded-full" />
 
-        {/* Top Badge */}
+        {/* Top Badges */}
         <div className="flex items-center justify-between mb-8 relative z-10">
-          <div className="flex items-center gap-2 text-xs font-black dark:text-rose-400 text-rose-600 uppercase tracking-widest">
+          <div className="flex items-center gap-2 text-xs font-black text-rose-400 uppercase tracking-widest">
             <Heart className="w-3.5 h-3.5 fill-rose-500 text-rose-500 animate-pulse" />
             <span>WE LOVE THIS</span>
           </div>
 
-          <span className="text-[11px] font-bold dark:text-emerald-400 text-emerald-700 dark:bg-emerald-500/10 bg-emerald-100/90 px-3 py-1 rounded-full border dark:border-emerald-500/20 border-emerald-500/30 flex items-center gap-1.5 shadow-sm">
-            <Sparkles className="w-3 h-3 dark:text-emerald-400 text-emerald-600" />
+          <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 flex items-center gap-1.5 shadow-sm">
+            <Sparkles className="w-3 h-3 text-emerald-400" />
             <span>Explore 50+ Genres</span>
           </span>
         </div>
 
-        {/* Infinite Scrolling Genre Cloud Matrix */}
-        <div className="space-y-6 relative z-10 overflow-hidden py-2">
-          {/* Edge Blur Vignettes matching card background */}
-          <div className="absolute top-0 bottom-0 left-0 w-16 sm:w-28 bg-gradient-to-r dark:from-[#080c14] from-[#f4fbf7] via-[#f4fbf7]/80 dark:via-[#080c14]/80 to-transparent z-20 pointer-events-none" />
-          <div className="absolute top-0 bottom-0 right-0 w-16 sm:w-28 bg-gradient-to-l dark:from-[#080c14] from-[#f4fbf7] via-[#f4fbf7]/80 dark:via-[#080c14]/80 to-transparent z-20 pointer-events-none" />
-
+        {/* Infinite Scrolling Genre Cloud Matrix with Alpha Mask */}
+        <div className="space-y-6 relative z-10 overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent_0%,black_12%,black_88%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_right,transparent_0%,black_12%,black_88%,transparent_100%)]">
           {GENRE_ROWS.map((row, rowIndex) => (
             <motion.div
               key={rowIndex}
@@ -102,7 +98,7 @@ export default function GenreCloudBanner() {
                   )}`}
                 >
                   <span>{genre.name}</span>
-                  <span className="dark:text-emerald-900/40 text-emerald-400/60 text-sm select-none">•</span>
+                  <span className="text-emerald-900/40 text-sm select-none">•</span>
                 </Link>
               ))}
             </motion.div>
