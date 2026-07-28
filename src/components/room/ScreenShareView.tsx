@@ -99,7 +99,7 @@ export default function ScreenShareView({
             variant="ghost"
             onPress={toggleAudio}
             className="p-1.5 min-w-0 w-8 h-8 text-white hover:bg-white/10 rounded-xl"
-            title={isMuted ? 'Unmute Stream Audio' : 'Mute Stream Audio'}
+            aria-label={isMuted ? 'Unmute Stream Audio' : 'Mute Stream Audio'}
           >
             {isMuted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
           </Button>
@@ -111,7 +111,7 @@ export default function ScreenShareView({
           variant="ghost"
           onPress={toggleFullscreen}
           className="p-1.5 min-w-0 w-8 h-8 text-white hover:bg-white/10 rounded-xl"
-          title="Toggle Fullscreen"
+          aria-label="Toggle Fullscreen"
         >
           <Maximize2 className="w-4 h-4" />
         </Button>

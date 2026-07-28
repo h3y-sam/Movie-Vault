@@ -11,6 +11,11 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { checkIsAdultContent } from '@/lib/ageRating';
 import WhereToWatch from '@/components/content/WhereToWatch';
 import GoogleMeetModal from '@/components/content/GoogleMeetModal';
+import DownloadModal from '@/components/content/DownloadModal';
+import AmbientGlow from '@/components/player/AmbientGlow';
+import QuickEpisodeBar from '@/components/player/QuickEpisodeBar';
+import { preconnectStreamDomains, getServerSpeedBadge } from '@/lib/serverPredictor';
+import { useUserStatsStore } from '@/store/userStatsStore';
 import { Button, Chip, Card, Input, Tooltip, toast } from '@heroui/react';
 import { getImageUrl, tmdb } from '@/lib/tmdb';
 
@@ -28,6 +33,7 @@ export default function WatchPage({ params }: WatchPageProps) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
+    preconnectStreamDomains();
   }, []);
 
   const [isPlaying, setIsPlaying] = useState(false);
@@ -287,15 +293,17 @@ export default function WatchPage({ params }: WatchPageProps) {
           if (typeof document !== 'undefined' && itemTitle) {
             document.title = `Watch ${itemTitle} Online - StreamVault`;
           }
+          useUserStatsStore.getState().recordWatch({ id: numericId, title: itemTitle, mediaType: 'movie' });
         } else {
           const res = await tmdb.getTVDetail(numericId);
           if (!res) { setHasError(true); return; }
           setMediaDetail(res);
-          const itemTitle = res?.name || res?.original_name || res?.title || 'Show';
+          const itemTitle = res?.name || res?.original_name || res?.title || res?.original_title || 'TV Show';
           setTitle(itemTitle);
           if (typeof document !== 'undefined' && itemTitle) {
             document.title = `Watch ${itemTitle} Online - StreamVault`;
           }
+          useUserStatsStore.getState().recordWatch({ id: numericId, title: itemTitle, mediaType: 'tv' });
           if (res?.seasons) {
             const validSeasons = res.seasons.filter((s: any) => s.season_number > 0);
             setSeasonsData(validSeasons);
@@ -451,7 +459,19 @@ export default function WatchPage({ params }: WatchPageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--sv-bg-primary)] text-white relative">
+    <div className="min-h-screen bg-[var(--sv-bg-primary)] text-white relative overflow-hidden">
+      {/* Full Top Backdrop Banner */}
+      {mediaDetail?.backdrop_path && (
+        <div className="absolute top-0 left-0 right-0 h-[500px] pointer-events-none overflow-hidden z-0 opacity-40">
+          <img
+            src={getImageUrl(mediaDetail.backdrop_path, 'original')}
+            alt=""
+            className="w-full h-full object-cover blur-[2px] scale-105"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#040508]/30 via-[#040508]/70 to-[var(--sv-bg-primary)]" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[var(--sv-bg-primary)] via-transparent to-[var(--sv-bg-primary)]" />
+        </div>
+      )}
       {!isPlaying ? (
         <div className="max-w-[1440px] mx-auto px-6 md:px-10 lg:px-16 space-y-8" style={{ paddingTop: '100px', paddingBottom: '2rem' }}>
           <div className="glass-card p-6 md:p-8 rounded-3xl space-y-6">
@@ -508,14 +528,13 @@ export default function WatchPage({ params }: WatchPageProps) {
                 {inList ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
               </Button>
 
-              <Button
-                onPress={() => scrollToSection('download-section')}
-                variant="outline"
-                size="lg"
-                className="border-white/20 text-white hover:bg-white/10"
-              >
-                <Download className="w-4 h-4" /> Download
-              </Button>
+              <DownloadModal
+                title={title}
+                mediaType={type as 'movie' | 'tv'}
+                tmdbId={numericId}
+                season={season}
+                episode={episode}
+              />
 
               {type === 'tv' && (
                 <Button
@@ -626,97 +645,114 @@ export default function WatchPage({ params }: WatchPageProps) {
             </div>
           </div>
 
-          <Card
-            ref={playerContainerRef}
-            variant="transparent"
-            className="p-0 relative w-full aspect-video bg-[#0a0a0c] border border-white/5 rounded-2xl overflow-hidden shadow-2xl shadow-black/80"
-            style={{ height: '60vh', minHeight: '400px' }}
-          >
-            {isRestrictedInKids ? (
-              <div className="absolute inset-0 z-50 bg-[#07080d] flex flex-col items-center justify-center p-6 text-center animate-fade-in">
-                <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center mb-4 text-3xl shadow-lg shadow-red-950/50">
-                  <ShieldAlert className="w-8 h-8 text-red-500" />
-                </div>
-                <h3 className="text-xl md:text-2xl font-black text-white tracking-tight mb-2">
-                  Restricted Content in Kids Mode
-                </h3>
-                <p className="text-gray-400 text-xs md:text-sm max-w-md mb-6 leading-relaxed">
-                  "{title}" is rated 18+ / Adult ({ratingCheck.ratingLabel || 'Restricted'}) and cannot be played in Kids Mode. Switch to Adult Mode to unlock.
-                </p>
-                <div className="flex items-center gap-3 flex-wrap justify-center">
-                  <Button
-                    onPress={() => setActiveProfile('Adult')}
-                    className="font-bold px-6 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 shadow-lg shadow-red-900/40 text-white hover:scale-105 transition-all"
-                  >
-                    Unlock & Switch to Adult Mode
-                  </Button>
-                  <Button
-                    onPress={() => setIsPlaying(false)}
-                    variant="ghost"
-                    className="px-5 py-2.5 rounded-xl bg-white/10 text-gray-300 font-bold hover:bg-white/15 text-xs"
-                  >
-                    Back to Details
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className="relative h-full w-full bg-black flex flex-col">
-                {iframeLoading && (
-                  <div className="absolute inset-0 bg-[#0b0b0f] flex flex-col items-center justify-center z-10 p-4 text-center">
-                    <Loader2 className="w-10 h-10 text-[var(--sv-red)] animate-spin mb-3" />
-                    <p className="text-sm text-white font-semibold">Resolving stream link...</p>
-                    <p className="text-xs text-[#9ca3af] mt-1 font-medium">Source: {currentSource.name}</p>
-                    <div className="mt-4 px-4 py-2 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center gap-2 text-xs font-bold text-amber-300 shadow-lg max-w-sm">
-                      <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
-                      <span>If video fails or buffers, please switch to another server below!</span>
-                    </div>
+          <div className="relative w-full">
+            <AmbientGlow backdropPath={mediaDetail?.backdrop_path} posterPath={mediaDetail?.poster_path} />
+            <Card
+              ref={playerContainerRef}
+              variant="transparent"
+              className="p-0 relative z-10 w-full aspect-video bg-black border border-white/10 rounded-2xl overflow-hidden shadow-2xl shadow-black/90 box-border"
+            >
+              {isRestrictedInKids ? (
+                <div className="absolute inset-0 z-50 bg-[#07080d] flex flex-col items-center justify-center p-6 text-center animate-fade-in">
+                  <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center mb-4 text-3xl shadow-lg shadow-red-950/50">
+                    <ShieldAlert className="w-8 h-8 text-red-500" />
                   </div>
-                )}
+                  <h3 className="text-xl md:text-2xl font-black text-white tracking-tight mb-2">
+                    Restricted Content in Kids Mode
+                  </h3>
+                  <p className="text-gray-400 text-xs md:text-sm max-w-md mb-6 leading-relaxed">
+                    "{title}" is rated 18+ / Adult ({ratingCheck.ratingLabel || 'Restricted'}) and cannot be played in Kids Mode. Switch to Adult Mode to unlock.
+                  </p>
+                  <div className="flex items-center gap-3 flex-wrap justify-center">
+                    <Button
+                      onPress={() => setActiveProfile('Adult')}
+                      className="font-bold px-6 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 shadow-lg shadow-red-900/40 text-white hover:scale-105 transition-all"
+                    >
+                      Unlock & Switch to Adult Mode
+                    </Button>
+                    <Button
+                      onPress={() => setIsPlaying(false)}
+                      variant="ghost"
+                      className="px-5 py-2.5 rounded-xl bg-white/10 text-gray-300 font-bold hover:bg-white/15 text-xs"
+                    >
+                      Back to Details
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="relative h-full w-full bg-black flex flex-col">
+                  {iframeLoading && (
+                    <div className="absolute inset-0 bg-[#0b0b0f] flex flex-col items-center justify-center z-10 p-4 text-center">
+                      <Loader2 className="w-10 h-10 text-[var(--sv-red)] animate-spin mb-3" />
+                      <p className="text-sm text-white font-semibold">Resolving stream link...</p>
+                      <p className="text-xs text-[#9ca3af] mt-1 font-medium">Source: {currentSource.name}</p>
+                      <div className="mt-4 px-4 py-2 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center gap-2 text-xs font-bold text-amber-300 shadow-lg max-w-sm">
+                        <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                        <span>If video fails or buffers, please switch to another server below!</span>
+                      </div>
+                    </div>
+                  )}
 
-                {clickShieldActive && !iframeLoading && (
-                  <div
-                    ref={clickShieldRef}
-                    className="absolute inset-0 z-20 cursor-pointer"
-                    style={{ background: 'transparent' }}
-                    title="Click to start player"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setClickShieldActive(false);
+                  {clickShieldActive && !iframeLoading && (
+                    <div
+                      ref={clickShieldRef}
+                      className="absolute inset-0 z-20 cursor-pointer"
+                      style={{ background: 'transparent' }}
+                      title="Click to start player"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setClickShieldActive(false);
+                      }}
+                    />
+                  )}
+
+                  <iframe
+                    src={embedUrl}
+                    className="w-full h-full border-none flex-1"
+                    allowFullScreen
+                    referrerPolicy="no-referrer"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                    onLoad={() => {
+                      setIframeLoading(false);
+                      if (failoverTimerRef.current) {
+                        clearTimeout(failoverTimerRef.current);
+                        failoverTimerRef.current = null;
+                      }
                     }}
                   />
-                )}
 
-                <iframe
-                  src={embedUrl}
-                  className="w-full h-full border-none flex-1"
-                  allowFullScreen
-                  referrerPolicy="no-referrer"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                  onLoad={() => {
-                    setIframeLoading(false);
-                    if (failoverTimerRef.current) {
-                      clearTimeout(failoverTimerRef.current);
-                      failoverTimerRef.current = null;
-                    }
-                  }}
-                />
+                  {/* Ad-zone ghost shield */}
+                  {!iframeLoading && (
+                    <>
+                      <div className="absolute top-0 left-0 right-0 h-10 z-30" style={{ pointerEvents: 'all' }}
+                        onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} />
+                      <div className="absolute bottom-0 left-0 right-0 h-10 z-30" style={{ pointerEvents: 'all' }}
+                        onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} />
+                      <div className="absolute top-10 bottom-10 left-0 w-8 z-30" style={{ pointerEvents: 'all' }}
+                        onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} />
+                      <div className="absolute top-10 bottom-10 right-0 w-8 z-30" style={{ pointerEvents: 'all' }}
+                        onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} />
+                    </>
+                  )}
+                </div>
+              )}
+            </Card>
+          </div>
 
-                {/* Ad-zone ghost shield */}
-                {!iframeLoading && (
-                  <>
-                    <div className="absolute top-0 left-0 right-0 h-10 z-30" style={{ pointerEvents: 'all' }}
-                      onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} />
-                    <div className="absolute bottom-0 left-0 right-0 h-10 z-30" style={{ pointerEvents: 'all' }}
-                      onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} />
-                    <div className="absolute top-10 bottom-10 left-0 w-8 z-30" style={{ pointerEvents: 'all' }}
-                      onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} />
-                    <div className="absolute top-10 bottom-10 right-0 w-8 z-30" style={{ pointerEvents: 'all' }}
-                      onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} />
-                  </>
-                )}
-              </div>
-            )}
-          </Card>
+          {type === 'tv' && (
+            <div className="mt-4">
+              <QuickEpisodeBar
+                currentSeason={season}
+                currentEpisode={episode}
+                seasonsData={seasonsData}
+                episodesList={episodesList}
+                onSelectEpisode={(s, e) => {
+                  setSeason(s);
+                  setEpisode(e);
+                }}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -812,16 +848,15 @@ export default function WatchPage({ params }: WatchPageProps) {
                 </p>
               </div>
             </div>
-            <a
-              href={`https://videodownloader.site/?utm_source=MB_Official_Website&q=${encodeURIComponent(
-                title.replace(/\[.*?\]|\(.*?\)/g, '').trim() || title
-              )}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs uppercase tracking-wider px-6 py-2.5 rounded-xl shadow-lg shadow-emerald-900/40 shrink-0 flex items-center justify-center gap-2 transition-all"
-            >
-              <Download className="w-4 h-4" /> Download Video Now
-            </a>
+            <DownloadModal
+              title={title}
+              mediaType={type as 'movie' | 'tv'}
+              tmdbId={numericId}
+              season={season}
+              episode={episode}
+              triggerText="Download Video Now"
+              triggerClassName="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs uppercase tracking-wider px-6 py-2.5 rounded-xl shadow-lg shadow-emerald-900/40 shrink-0 flex items-center justify-center gap-2 transition-all cursor-pointer"
+            />
           </Card>
 
           {/* AdBlocker warning */}
@@ -1183,13 +1218,16 @@ export default function WatchPage({ params }: WatchPageProps) {
 }
 
 function getServerLabel(name: string): string {
-  if (name.includes('Peachify')) return `${name} (Recommended • Hindi Dub)`;
-  if (name.includes('StreamIMDB')) return `${name} (Ultra Smooth & Clean)`;
-  if (name.includes('VSEmbed')) return `${name} (High Quality)`;
-  if (name.includes('VidLink')) return `${name} (Fast & Auto-Play)`;
-  if (name.includes('Videasy')) return `${name} (Hindi Audio Available)`;
-  if (name.includes('VidNest')) return `${name} (Hindi Audio Available)`;
-  if (name.includes('VidSrc')) return `${name} (Fast & Reliable)`;
-  if (name.includes('EmbedMaster')) return `${name} (Multi-Server Hub • 4K & 1080p)`;
-  return name;
+  const speed = getServerSpeedBadge(name);
+  const speedPrefix = speed.badge ? `[${speed.badge}] ` : '';
+
+  if (name.includes('Peachify')) return `${speedPrefix}${name} (Recommended • Hindi Dub)`;
+  if (name.includes('StreamIMDB')) return `${speedPrefix}${name} (Ultra Smooth & Clean)`;
+  if (name.includes('VSEmbed')) return `${speedPrefix}${name} (High Quality)`;
+  if (name.includes('VidLink')) return `${speedPrefix}${name} (Fast & Auto-Play)`;
+  if (name.includes('Videasy')) return `${speedPrefix}${name} (Hindi Audio Available)`;
+  if (name.includes('VidNest')) return `${speedPrefix}${name} (Hindi Audio Available)`;
+  if (name.includes('VidSrc')) return `${speedPrefix}${name} (Fast & Reliable)`;
+  if (name.includes('EmbedMaster')) return `${speedPrefix}${name} (Multi-Server Hub • 4K & 1080p)`;
+  return `${speedPrefix}${name}`;
 }

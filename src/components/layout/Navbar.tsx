@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { NAV_LINKS } from '@/lib/constants';
 import { useSettingsStore } from '@/store/settingsStore';
+import UserStatsModal from '@/components/profile/UserStatsModal';
 import { Button, Dropdown, Header, Label, Separator } from '@heroui/react';
 
 const NAV_ICONS: Record<string, any> = {
@@ -246,6 +247,9 @@ export default function Navbar() {
                 </Button>
               )}
             </div>
+
+            {/* Movie Buff Stats & Badges Trigger */}
+            <UserStatsModal />
 
             {/* Adult / Kids Mode Quick Switcher Button */}
             <button

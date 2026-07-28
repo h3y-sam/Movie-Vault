@@ -376,7 +376,7 @@ export default function DetailPage({ params }: DetailPageProps) {
 
               <Button
                 onPress={toggleWatchlist}
-                variant={inList ? 'flat' : 'ghost'}
+                variant={inList ? 'secondary' : 'ghost'}
                 size="lg"
                 id="detail-action-watchlist"
                 className={`font-bold transition-all duration-200 ${
