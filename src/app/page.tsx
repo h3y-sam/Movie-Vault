@@ -20,6 +20,9 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import StremioLogo from '@/components/common/StremioLogo';
+import LogoRevealSplash from '@/components/common/LogoRevealSplash';
+import GenreCloudBanner from '@/components/content/GenreCloudBanner';
 
 /* ─── Stats data ─── */
 const STATS = [
@@ -134,22 +137,11 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[var(--sv-bg-primary)] text-[var(--sv-text-primary)] overflow-hidden select-none">
+      <LogoRevealSplash />
 
       {/* ── Premium Top Header ── */}
       <header className="relative z-20 w-full max-w-7xl mx-auto px-6 md:px-10 lg:px-16 h-20 flex items-center justify-between pointer-events-auto">
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <img
-            src="/logo/stremiotv logo .png"
-            alt="StremioTV Logo"
-            className="w-8 h-8 object-contain transition-transform duration-300 group-hover:scale-110"
-          />
-          <span className="font-black text-lg tracking-tight text-[var(--sv-text-primary)] font-display">
-            Stremio
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e11d48] to-[#f43f5e]">
-              TV
-            </span>
-          </span>
-        </Link>
+        <StremioLogo size="md" />
 
         <Link
           href="/browse"
@@ -249,69 +241,30 @@ export default function LandingPage() {
               <a
                 href="/stremio-tv.apk"
                 download
-                id="cta-get-apk"
+                id="cta-download-apk"
                 className="btn-secondary w-full sm:w-auto"
               >
-                <Download className="w-4 h-4 text-[var(--sv-red)]" />
-                Get Android APK
+                <Download className="w-4 h-4" />
+                Download Android APK
               </a>
             </>
           )}
         </div>
 
-        {/* ── App Preview Mockup ── */}
-        <div
-          className="relative w-full max-w-5xl animate-fade-in-up stagger-4"
-          id="hero-mockup"
+        {/* Replay 1080p Logo Intro Link */}
+        <button
+          onClick={() => {
+            sessionStorage.removeItem('hasSeenLogoReveal_v2');
+            window.location.reload();
+          }}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-gray-300 hover:text-white transition-all cursor-pointer shadow-md mb-12"
         >
-          {/* Glow halo */}
-          <div className="absolute -inset-4 rounded-3xl bg-gradient-to-r from-[var(--sv-red)]/10 via-[var(--sv-violet)]/8 to-transparent blur-2xl pointer-events-none" />
-
-          {/* Frame */}
-          <div className="relative rounded-2xl border border-white/[0.07] bg-[var(--sv-bg-card)]/80 p-2 shadow-2xl backdrop-blur-sm">
-            {/* Titlebar dots */}
-            <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-white/[0.05]">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f57]" />
-              <span className="w-2.5 h-2.5 rounded-full bg-[#febc2e]" />
-              <span className="w-2.5 h-2.5 rounded-full bg-[#28c840]" />
-              <span className="ml-auto text-[10px] text-[var(--sv-text-muted)] font-mono">stremiostv.com/browse</span>
-            </div>
-
-            {/* Preview image */}
-            <div className="relative aspect-[16/9] w-full rounded-xl overflow-hidden bg-black">
-              <img
-                src="/mockup-backdrop.png"
-                alt="StremioTV browse interface preview"
-                className="absolute inset-0 w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
-              <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-transparent to-transparent" />
-
-              {/* Content overlay */}
-              <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-8 text-left max-w-lg">
-                <span className="text-[9px] bg-[var(--sv-red)] text-white font-black px-2 py-0.5 rounded w-fit mb-2 tracking-widest">
-                  LIVE PREVIEW
-                </span>
-                <h3 className="text-lg md:text-2xl font-black text-white mb-1.5 text-shadow-sm">
-                  Watch Hindi Dubbed Content Seamlessly
-                </h3>
-                <p className="text-[11px] text-gray-400 leading-relaxed">
-                  StremioTV auto-injects secure overlays to suppress player popups, loading high-quality audio dubs in full definition instantly.
-                </p>
-              </div>
-
-              {/* Play button overlay */}
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-14 h-14 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center animate-pulse-glow hover:scale-110 transition-transform duration-300 cursor-pointer">
-                  <Play className="w-6 h-6 text-white fill-white ml-0.5" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+          <Sparkles className="w-3.5 h-3.5 text-rose-400" />
+          <span>Replay 1080p Logo Intro</span>
+        </button>
 
         {/* ── Trusted Providers micro-text ── */}
-        <p className="mt-8 text-[11px] text-[var(--sv-text-muted)] uppercase tracking-widest animate-fade-in stagger-5">
+        <p className="mt-4 text-[11px] text-[var(--sv-text-muted)] uppercase tracking-widest animate-fade-in stagger-5">
           Powered by 12+ stream providers · Powered by TMDB
         </p>
       </section>
@@ -379,6 +332,9 @@ export default function LandingPage() {
 
       {/* ══════════════ DIVIDER ══════════════ */}
       <div className="section-divider mx-auto max-w-7xl px-6 md:px-10 lg:px-16" />
+
+      {/* ══════════════ WE LOVE THIS - GENRE CLOUD MARQUEE ══════════════ */}
+      <GenreCloudBanner />
 
       {/* ══════════════ FAQ ══════════════ */}
       <section

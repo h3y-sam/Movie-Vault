@@ -41,7 +41,13 @@ export default function MovieCard({ item, index = 0 }: MovieCardProps) {
     : (item as TMDBTVShow).first_air_date;
 
   const { addItem, removeItem, isInWatchlist } = useWatchlistStore();
-  const inList = isInWatchlist(item.id, mediaType);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const inList = mounted ? isInWatchlist(item.id, mediaType) : false;
 
   const [progressPercent, setProgressPercent] = useState<number>(0);
 

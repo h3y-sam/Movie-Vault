@@ -54,3 +54,12 @@ export function getServerSpeedBadge(serverName: string): { badge: string; color:
   if (serverName.includes('VidSrc')) return { badge: '🟢 Reliable • 50ms', color: 'emerald' };
   return { badge: '🟢 Operational', color: 'slate' };
 }
+
+/**
+ * Formats a server label with name and speed badge indicator
+ */
+export function getServerLabel(serverName: string): string {
+  const { badge } = getServerSpeedBadge(serverName);
+  return badge ? `${serverName} • ${badge}` : serverName;
+}
+

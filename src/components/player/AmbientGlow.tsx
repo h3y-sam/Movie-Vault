@@ -18,7 +18,7 @@ export default function AmbientGlow({ backdropPath, posterPath, className }: Amb
   if (!imageUrl) return null;
 
   return (
-    <div className={`absolute -inset-4 sm:-inset-8 pointer-events-none rounded-3xl z-0 transition-all duration-1000 ${className || ''}`}>
+    <div className={`absolute -inset-4 sm:-inset-8 pointer-events-none rounded-3xl md:rounded-[36px] z-0 transition-all duration-1000 ${className || ''}`}>
       {/* Blurred Backdrop Aura Layer 1 */}
       <div
         className="absolute inset-0 bg-cover bg-center blur-2xl opacity-80 scale-110 animate-pulse"

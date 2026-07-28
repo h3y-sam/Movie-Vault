@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import StremioLogo from '@/components/common/StremioLogo';
 import { useSettingsStore } from '@/store/settingsStore';
 import { Film, Sun, Moon } from 'lucide-react';
 import { Button } from '@heroui/react';
@@ -64,16 +65,7 @@ export default function Footer() {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-10 mb-12">
           {/* Brand block */}
           <div className="col-span-2 md:col-span-3 lg:col-span-1">
-            <Link href="/" className="flex items-center gap-3 mb-4 group">
-              <img
-                src="/logo/stremiotv logo .png"
-                alt="StremioTV Logo"
-                className="w-10 h-10 object-contain transition-transform duration-300 group-hover:scale-105 drop-shadow-[0_0_12px_rgba(225,29,72,0.4)]"
-              />
-              <span className="font-black text-xl tracking-tight text-white font-display">
-                Stremio<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e11d48] to-[#f43f5e]">TV</span>
-              </span>
-            </Link>
+            <StremioLogo size="lg" className="mb-4" />
             <p className="text-[var(--sv-text-muted)] text-xs leading-relaxed max-w-xs font-medium">
               Your personal streaming universe. All movies, all series, all in one beautiful place.
             </p>

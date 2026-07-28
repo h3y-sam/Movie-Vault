@@ -5,12 +5,13 @@ import Link from 'next/link';
 import { Play, Plus, Check, Star, Clock, Calendar, Globe, ArrowLeft, Share2, Download, Volume2, VolumeX, Sparkles } from 'lucide-react';
 import { getImageUrl, getBackdropUrl } from '@/lib/tmdb';
 import { getYear } from '@/lib/mockData';
-import ContentRow from '@/components/home/ContentRow';
 import WhereToWatch from '@/components/content/WhereToWatch';
 import GoogleMeetModal from '@/components/content/GoogleMeetModal';
+import DownloadModal from '@/components/content/DownloadModal';
 import { useWatchlistStore } from '@/store/watchlistStore';
 import { MediaItem } from '@/types/tmdb.types';
 import { Button, Chip, Card, Skeleton, Avatar, toast } from '@heroui/react';
+import ContentRow from '@/components/home/ContentRow';
 
 interface DetailPageProps {
   params: Promise<{ type: string; id: string }>;
@@ -345,34 +346,11 @@ export default function DetailPage({ params }: DetailPageProps) {
               
               <GoogleMeetModal title={title} mediaType={type as 'movie' | 'tv'} />
 
-              <Button
-                variant="outline"
-                size="lg"
-                className="border-white/20 text-white hover:bg-white/10 font-semibold backdrop-blur-sm"
-                id="detail-action-download"
-              >
-                <a
-                  href={type === 'movie' ? `https://dl.vidsrc.me/movie/${item.id}` : `https://dl.vidsrc.me/tv/${item.id}/1/1`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 w-full h-full"
-                >
-                  <Download className="w-4.5 h-4.5" />
-                  Download
-                </a>
-              </Button>
-
-              <Button
-                variant="ghost"
-                size="lg"
-                className="text-[var(--sv-red)] hover:bg-[var(--sv-red)]/10 font-bold"
-                id="detail-action-watch-together"
-              >
-                <Link href={`/watch/${mediaType}/${item.id}?play=true`} className="flex items-center gap-2 w-full h-full">
-                  <Share2 className="w-4.5 h-4.5" />
-                  Watch Together
-                </Link>
-              </Button>
+              <DownloadModal
+                title={title}
+                mediaType={type as 'movie' | 'tv'}
+                tmdbId={item.id}
+              />
 
               <Button
                 onPress={toggleWatchlist}

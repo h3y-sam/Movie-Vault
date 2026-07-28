@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { NAV_LINKS } from '@/lib/constants';
 import { useSettingsStore } from '@/store/settingsStore';
+import StremioLogo from '@/components/common/StremioLogo';
 import UserStatsModal from '@/components/profile/UserStatsModal';
 import { Button, Dropdown, Header, Label, Separator } from '@heroui/react';
 
@@ -142,28 +143,7 @@ export default function Navbar() {
       >
         <div className="flex items-center justify-between h-full px-4 sm:px-6 md:px-10 lg:px-16 max-w-[1536px] mx-auto">
           {/* ── Logo ── */}
-          <Link
-            href="/"
-            id="navbar-logo"
-            className="flex items-center gap-2.5 shrink-0 group"
-          >
-            <img
-              src="/logo/stremiotv logo .png"
-              alt="StremioTV Logo"
-              className="w-7 h-7 sm:w-8 sm:h-8 object-contain transition-transform duration-300 group-hover:scale-110"
-            />
-            <span className="font-black text-base sm:text-lg tracking-tight text-[var(--sv-text-primary)] font-display">
-              Stremio
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e11d48] to-[#f43f5e]">
-                TV
-              </span>
-            </span>
-            {kidsMode && (
-              <span className="bg-emerald-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded leading-none">
-                KIDS
-              </span>
-            )}
-          </Link>
+          <StremioLogo kidsMode={kidsMode} size="md" />
 
           {/* ── Desktop Nav Links ── */}
           <div className="hidden lg:flex items-center gap-7 ml-10">

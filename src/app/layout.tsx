@@ -7,6 +7,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import MobileNav from "@/components/layout/MobileNav";
 import SecurityProvider from "@/components/common/SecurityProvider";
+import LogoRevealSplash from "@/components/common/LogoRevealSplash";
 import { Toast } from "@heroui/react";
 
 const outfit = Outfit({
@@ -78,10 +79,10 @@ export const metadata: Metadata = {
   manifest: '/manifest.json',
   icons: {
     icon: [
-      { url: '/logo/stremiotv logo .png', sizes: '512x512', type: 'image/png' },
+      { url: '/logo/newlogo.png', sizes: '512x512', type: 'image/png' },
     ],
-    apple: '/logo/stremiotv logo .png',
-    shortcut: '/logo/stremiotv logo .png',
+    apple: '/logo/newlogo.png',
+    shortcut: '/logo/newlogo.png',
   },
   appleWebApp: {
     capable: true,
