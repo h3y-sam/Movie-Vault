@@ -115,7 +115,7 @@ function SearchContent() {
   const displayItems = getSortedItems(getFilteredItems());
 
   return (
-    <div className="min-h-screen bg-[var(--sv-bg-primary)] pb-24 relative overflow-hidden" style={{ paddingTop: '112px' }}>
+    <div className="min-h-screen bg-[var(--sv-bg-primary)] pb-24 relative overflow-x-hidden" style={{ paddingTop: '112px' }}>
       
       {/* Background orbs */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">

@@ -169,7 +169,7 @@ export default function DetailPage({ params }: DetailPageProps) {
   );
 
   return (
-    <div className="min-h-screen bg-[var(--sv-bg-primary)] pb-24 relative overflow-hidden">
+    <div className="min-h-screen bg-[var(--sv-bg-primary)] pb-24 relative overflow-x-hidden">
       
       {/* ── Background Orbs ── */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">

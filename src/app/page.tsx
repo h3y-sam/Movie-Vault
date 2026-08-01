@@ -136,7 +136,7 @@ export default function LandingPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-[var(--sv-bg-primary)] text-[var(--sv-text-primary)] overflow-hidden select-none">
+    <div className="min-h-screen bg-[var(--sv-bg-primary)] text-[var(--sv-text-primary)] overflow-x-hidden select-none">
       <LogoRevealSplash />
 
       {/* ── Premium Top Header ── */}

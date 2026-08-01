@@ -14,10 +14,22 @@ export default function LogoRevealSplash() {
     const urlParams = new URLSearchParams(window.location.search);
     const hasSeen = sessionStorage.getItem('hasSeenLandingIntro_v3');
 
+    let safetyTimer: NodeJS.Timeout;
+
     if (urlParams.get('intro') === 'true' || !hasSeen) {
       setIsVisible(true);
       document.body.style.overflow = 'hidden';
+
+      // Fallback safety timeout (3.5s) in case video autoplay is blocked on mobile
+      safetyTimer = setTimeout(() => {
+        handleFinish();
+      }, 3500);
     }
+
+    return () => {
+      document.body.style.overflow = '';
+      if (safetyTimer) clearTimeout(safetyTimer);
+    };
   }, []);
 
   const handleFinish = () => {
@@ -55,6 +67,7 @@ export default function LogoRevealSplash() {
               playsInline
               muted={isMuted}
               onEnded={handleFinish}
+              onError={handleFinish}
               className="w-full max-w-lg md:max-w-xl lg:max-w-2xl max-h-[40vh] md:max-h-[50vh] object-contain bg-black border-none outline-none shadow-none mx-auto"
               style={{
                 maskImage: 'radial-gradient(ellipse 85% 80% at center, black 65%, transparent 98%)',

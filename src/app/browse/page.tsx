@@ -76,10 +76,10 @@ export default async function BrowsePage() {
   const actionAdventure = trending.filter((item) => item.genre_ids?.includes(28) || item.genre_ids?.includes(12));
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-hidden">
       <HeroBanner items={heroItems} />
 
-      <div className="mt-6 relative z-10">
+      <div className="mt-6 relative z-10 pb-24 md:pb-12">
         <MoodPicker />
         <ContinueWatchingRow />
 

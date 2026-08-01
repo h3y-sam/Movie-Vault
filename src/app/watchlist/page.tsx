@@ -10,7 +10,7 @@ export default function WatchlistPage() {
   const { items } = useWatchlistStore();
 
   return (
-    <div className="min-h-screen bg-[var(--sv-bg-primary)] pb-24 relative overflow-hidden" style={{ paddingTop: '100px' }}>
+    <div className="min-h-screen bg-[var(--sv-bg-primary)] pb-24 relative overflow-x-hidden" style={{ paddingTop: '100px' }}>
       
       {/* Background orbs */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">

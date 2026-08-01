@@ -457,7 +457,7 @@ export default function WatchPage({ params }: WatchPageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--sv-bg-primary)] text-white relative overflow-hidden">
+    <div className="min-h-screen bg-[var(--sv-bg-primary)] text-white relative overflow-x-hidden pb-24">
       {/* Full Top Backdrop Banner */}
       {mediaDetail?.backdrop_path && (
         <div className="absolute top-0 left-0 right-0 h-[800px] pointer-events-none overflow-hidden z-0 opacity-55">

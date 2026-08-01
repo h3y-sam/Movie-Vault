@@ -409,6 +409,7 @@ export default function Navbar() {
                     key={link.href}
                     href={link.href}
                     id={`mobile-nav-${link.label.toLowerCase().replace(/\s+/g, '-')}`}
+                    onClick={() => setMobileMenuOpen(false)}
                     className={`flex items-center gap-3 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
                       isActive
                         ? 'text-white bg-gradient-to-r from-[var(--sv-red)]/20 to-transparent border border-[var(--sv-red)]/30 font-bold'
