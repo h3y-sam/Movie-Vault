@@ -13,8 +13,13 @@ import {
   Download,
   Check,
   Home,
+  Flame,
   Film,
   Tv,
+  Castle,
+  Tv2,
+  Trophy,
+  Gamepad2,
   Sparkles,
   Globe,
   Radio,
@@ -26,14 +31,15 @@ import StremioLogo from '@/components/common/StremioLogo';
 import UserStatsModal from '@/components/profile/UserStatsModal';
 import { Button, Dropdown, Header, Label, Separator } from '@heroui/react';
 
-const NAV_ICONS: Record<string, any> = {
-  '/browse': Home,
-  '/movies': Film,
-  '/series': Tv,
-  '/anime': Sparkles,
-  '/bollywood': Globe,
-  '/livetv': Radio,
-  '/watchlist': Bookmark,
+const NAV_ITEM_ICONS: Record<string, any> = {
+  'Home': Home,
+  'Trending': Flame,
+  'Movies': Film,
+  'TV Shows': Tv,
+  'Anime': Castle,
+  'Live TV': Tv2,
+  'Sports': Trophy,
+  'Games': Gamepad2,
 };
 
 export default function Navbar() {
@@ -145,21 +151,24 @@ export default function Navbar() {
           {/* ── Logo ── */}
           <StremioLogo kidsMode={kidsMode} size="md" />
 
-          {/* ── Desktop Nav Links ── */}
-          <div className="hidden lg:flex items-center gap-7 ml-10">
+          {/* ── Floating Translucent Pill Navigation Bar ── */}
+          <div className="hidden xl:flex items-center p-1 rounded-full bg-black/50 backdrop-blur-2xl border border-white/15 shadow-2xl gap-0.5 mx-2 shrink-0">
             {NAV_LINKS.map((link) => {
               const isActive = pathname === link.href;
+              const IconComp = NAV_ITEM_ICONS[link.label] || Home;
               return (
                 <Link
-                  key={link.href}
+                  key={link.label}
                   href={link.href}
                   id={`nav-link-${link.label.toLowerCase().replace(/\s+/g, '-')}`}
-                  className={`relative py-1 text-[13px] font-semibold tracking-wide transition-colors duration-200 hover:text-[var(--sv-text-primary)] flex flex-col items-center ${
-                    isActive ? 'text-[var(--sv-text-primary)] font-bold' : 'text-[var(--sv-text-secondary)]'
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] md:text-xs font-black whitespace-nowrap transition-all duration-200 ${
+                    isActive
+                      ? 'bg-white text-black shadow-lg shadow-white/10'
+                      : 'text-gray-300 hover:text-white hover:bg-white/10'
                   }`}
                 >
-                  <span>{link.label}</span>
-                  {isActive && <span className="nav-link-indicator" />}
+                  <IconComp className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-black' : 'text-gray-300'}`} />
+                  <span className={isActive ? 'text-black font-extrabold' : ''}>{link.label}</span>
                 </Link>
               );
             })}
@@ -402,7 +411,7 @@ export default function Navbar() {
 
               {/* Nav links with icons */}
               {NAV_LINKS.map((link) => {
-                const IconComponent = NAV_ICONS[link.href] || Home;
+                const IconComponent = NAV_ITEM_ICONS[link.label] || Home;
                 const isActive = pathname === link.href;
                 return (
                   <Link

@@ -25,18 +25,11 @@ export default function StremioLogo({
       id="navbar-logo"
       className={`inline-flex items-center gap-2 shrink-0 group transition-all cursor-pointer ${className}`}
     >
-      <div className="flex flex-col items-start justify-center">
-        {/* Dark mode logo asset */}
+      <div className="relative flex items-center justify-center overflow-hidden rounded-xl">
         <img
           src="/logo/newlogo.png"
           alt="StremioTV - Stream Beyond"
-          className={`${sizeClasses[size]} w-auto object-contain transition-transform duration-300 group-hover:scale-105 drop-shadow-[0_2px_14px_rgba(229,9,20,0.5)] hidden dark:block`}
-        />
-        {/* Light mode logo asset with minimal black drop shadow outline for crisp text contrast */}
-        <img
-          src="/logo/newlogo.png"
-          alt="StremioTV - Stream Beyond"
-          className={`${sizeClasses[size]} w-auto object-contain transition-transform duration-300 group-hover:scale-105 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] drop-shadow-[0_0_16px_rgba(0,0,0,0.75)] block dark:hidden`}
+          className={`${sizeClasses[size]} w-auto object-contain transition-all duration-300 group-hover:scale-105 drop-shadow-[0_2px_14px_rgba(229,9,20,0.5)]`}
         />
       </div>
 

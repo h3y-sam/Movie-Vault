@@ -136,6 +136,78 @@ export const STREAM_SOURCES: { movie: StreamSource[]; tv: StreamSource[] } = {
       name: 'Server 12 (EmbedMaster)',
       url: (tmdbId: number) => `https://embedmaster.link/movie/${tmdbId}`,
     },
+    {
+      name: 'Server 13 (VidFast 4k)',
+      url: (tmdbId: number) => `https://vidfast.pro/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 14 (NontonGo)',
+      url: (tmdbId: number) => `https://www.nontongo.win/embed/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 15 (Vidora)',
+      url: (tmdbId: number) => `https://vidora.stream/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 16 (AutoEmbed)',
+      url: (tmdbId: number) => `https://player.autoembed.cc/embed/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 17 (VidSrcSu)',
+      url: (tmdbId: number) => `https://vidsrc.su/embed/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 18 (123Embed)',
+      url: (tmdbId: number) => `https://play.123embed.net/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 19 (Flicky)',
+      url: (tmdbId: number) => `https://flicky.host/embed/movie/?id=${tmdbId}`,
+    },
+    {
+      name: 'Server 20 (EmbedSu)',
+      url: (tmdbId: number) => `https://embed.su/embed/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 21 (SuperEmbed)',
+      url: (tmdbId: number) => `https://multiembed.mov/directstream.php?video_id=${tmdbId}&tmdb=1`,
+    },
+    {
+      name: 'Server 22 (SmashyStream)',
+      url: (tmdbId: number) => `https://embed.smashystream.com/playere.php?tmdb=${tmdbId}`,
+    },
+    {
+      name: 'Server 23 (FilmU Embed)',
+      url: (tmdbId: number) => `https://embed.filmu.in/embed/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 24 (Vidcore)',
+      url: (tmdbId: number) => `https://vidcore.org/embed/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 25 (MoviesAPI)',
+      url: (tmdbId: number) => `https://moviesapi.club/tv/${tmdbId}`,
+    },
+    {
+      name: 'Server 26 (CineSrc)',
+      url: (tmdbId: number) => `https://cinesrc.st/embed/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 27 (Embed-API)',
+      url: (tmdbId: number) => `https://embed-api.stream/embed/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 28 (Vidapi)',
+      url: (tmdbId: number) => `https://vidapi.xyz/embed/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 29 (VidSrc Hair)',
+      url: (tmdbId: number) => `https://vidsrc.hair/embed/movie/${tmdbId}`,
+    },
+    {
+      name: 'Server 30 (AutoEmbed App)',
+      url: (tmdbId: number) => `https://player.autoembed.app/embed/movie/${tmdbId}`,
+    },
   ],
   tv: [
     {
@@ -198,17 +270,106 @@ export const STREAM_SOURCES: { movie: StreamSource[]; tv: StreamSource[] } = {
       url: (tmdbId: number, s?: number, e?: number) =>
         `https://embedmaster.link/tv/${tmdbId}/${s}/${e}`,
     },
+    {
+      name: 'Server 13 (VidFast 4k)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://vidfast.pro/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 14 (NontonGo)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://www.nontongo.win/embed/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 15 (Vidora)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://vidora.stream/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 16 (AutoEmbed)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://player.autoembed.cc/embed/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 17 (VidSrcSu)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://vidsrc.su/embed/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 18 (123Embed)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://play.123embed.net/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 19 (Flicky)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://flicky.host/embed/tv/?id=${tmdbId}&s=${s}&e=${e}`,
+    },
+    {
+      name: 'Server 20 (EmbedSu)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://embed.su/embed/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 21 (SuperEmbed)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://multiembed.mov/directstream.php?video_id=${tmdbId}&tmdb=1&s=${s}&e=${e}`,
+    },
+    {
+      name: 'Server 22 (SmashyStream)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://embed.smashystream.com/playere.php?tmdb=${tmdbId}&season=${s}&episode=${e}`,
+    },
+    {
+      name: 'Server 23 (FilmU Embed)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://embed.filmu.in/embed/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 24 (Vidcore)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://vidcore.org/embed/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 25 (MoviesAPI)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://moviesapi.club/tv/${tmdbId}-${s}-${e}`,
+    },
+    {
+      name: 'Server 26 (CineSrc)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://cinesrc.st/embed/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 27 (Embed-API)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://embed-api.stream/embed/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 28 (Vidapi)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://vidapi.xyz/embed/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 29 (VidSrc Hair)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://vidsrc.hair/embed/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
+      name: 'Server 30 (AutoEmbed App)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://player.autoembed.app/embed/tv/${tmdbId}/${s}/${e}`,
+    },
   ],
 };
 
 export const NAV_LINKS = [
   { label: 'Home', href: '/browse' },
+  { label: 'Trending', href: '/trending' },
   { label: 'Movies', href: '/movies' },
-  { label: 'Series', href: '/series' },
+  { label: 'TV Shows', href: '/series' },
   { label: 'Anime', href: '/anime' },
-  { label: 'Bollywood', href: '/bollywood' },
   { label: 'Live TV', href: '/livetv' },
-  { label: 'My List', href: '/watchlist' },
 ];
 
 export const SORT_OPTIONS = [

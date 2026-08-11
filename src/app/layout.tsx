@@ -97,12 +97,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${outfit.variable} ${plusJakarta.variable} dark`} data-scroll-behavior="smooth">
+    <html lang="en" className={`${outfit.variable} ${plusJakarta.variable} dark`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#e11d48" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
       </head>
-      <body className="bg-sv-bg text-sv-text min-h-dvh antialiased font-sans">
+      <body className="bg-sv-bg text-sv-text min-h-dvh antialiased font-sans" suppressHydrationWarning>
         <Toast.Provider placement="bottom end" />
         <SecurityProvider>
           <Navbar />

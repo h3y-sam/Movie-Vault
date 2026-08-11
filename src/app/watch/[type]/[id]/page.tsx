@@ -38,6 +38,8 @@ export default function WatchPage({ params }: WatchPageProps) {
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeSource, setActiveSource] = useState(0);
+  const [serverSearch, setServerSearch] = useState('');
+  const [serverCategory, setServerCategory] = useState<'all' | 'premium' | '4k' | 'hindi' | 'fast'>('all');
   const [season, setSeason] = useState(1);
   const [episode, setEpisode] = useState(1);
   const [selectedDub, setSelectedDub] = useState('Hindi');
@@ -605,16 +607,21 @@ export default function WatchPage({ params }: WatchPageProps) {
               <div className="relative">
                 <select
                   value={activeSource}
-                  onChange={(e) => setActiveSource(parseInt(e.target.value))}
-                  className="dark:bg-[#141727] dark:border-white/25 dark:text-white bg-white border border-gray-300 text-gray-900 rounded-xl px-4 py-2.5 text-xs font-black outline-none cursor-pointer hover:bg-gray-100 dark:hover:bg-[#1f233b] appearance-none pr-9 transition-all duration-300 shadow-md backdrop-blur-xl opacity-100"
+                  onChange={(e) => {
+                    const newIdx = parseInt(e.target.value);
+                    setActiveSource(newIdx);
+                    toast.success(`Switched to ${sources[newIdx]?.name}`);
+                  }}
+                  className="bg-[#141727] dark:bg-[#141727] border border-red-500/40 text-white rounded-xl pl-8 pr-9 py-2 text-xs font-bold outline-none cursor-pointer hover:bg-[#1a1e35] appearance-none transition-all duration-200 shadow-lg shadow-red-950/30"
                 >
                   {sources.map((s, idx) => (
-                    <option key={s.name} value={idx}>
-                      {getServerLabel(s.name)}
+                    <option key={s.name} value={idx} className="bg-[#0b0c15] text-white py-1">
+                      {s.name}
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="w-3.5 h-3.5 dark:text-white/70 text-gray-600 absolute right-3 top-3 pointer-events-none" />
+                <Radio className="w-3.5 h-3.5 text-red-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
 
               <DownloadModal
@@ -786,9 +793,9 @@ export default function WatchPage({ params }: WatchPageProps) {
           <WhereToWatch tmdbId={numericId} type={type as 'movie' | 'tv'} title={title} />
 
           {isPlaying && (
-            <Card variant="transparent" className="glass-card flex flex-col gap-6 p-6 border border-amber-500/20 bg-gradient-to-b from-amber-500/[0.04] via-transparent to-transparent">
+            <Card variant="transparent" className="glass-card flex flex-col gap-4 p-5 border border-amber-500/20 bg-gradient-to-b from-amber-500/[0.04] via-transparent to-transparent">
               {/* Highlighted Server Advisory Banner */}
-              <div className="flex items-center gap-3 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 shadow-md">
+              <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 shadow-md">
                 <AlertCircle className="w-5 h-5 text-amber-400 shrink-0" />
                 <div className="text-xs leading-relaxed font-medium">
                   <div className="flex items-center gap-1.5 font-black text-amber-400 uppercase tracking-wide">
@@ -796,57 +803,55 @@ export default function WatchPage({ params }: WatchPageProps) {
                     <span>Video Not Playing or Movie Not Found?</span>
                   </div>
                   <p className="text-white/80 text-[11px] mt-0.5">
-                    If your current server shows an error, fails to play, or buffers, simply <strong className="text-amber-300 font-bold underline decoration-amber-400">switch to another server below</strong> (e.g., <strong>Server 1 Peachify</strong>, <strong>Server 2 StreamIMDB</strong>, or <strong>Server 7 Videasy</strong>).
+                    If your current server buffers or fails to load, simply use the <strong className="text-amber-300 font-bold underline decoration-amber-400">Server Selector Dropdown at the top-right of the player</strong> to switch to another mirror instantly.
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2">
-                <span className="text-[10px] text-[var(--sv-red)] font-black uppercase tracking-widest">Streaming Servers</span>
-                <div className="flex flex-wrap gap-2.5">
-                  {sources.map((source, index) => {
-                    const { label, Icon, iconColor } = getServerInfo(source.name);
-                    return (
-                      <Button
-                        key={source.name}
-                        onPress={() => setActiveSource(index)}
-                        size="sm"
-                        variant={activeSource === index ? 'secondary' : 'ghost'}
-                        className={`rounded-full text-xs font-bold flex items-center gap-1.5 ${activeSource === index
-                          ? 'bg-[var(--sv-red)] text-white shadow-lg shadow-red-900/30'
-                          : 'bg-[var(--sv-border)] text-[var(--sv-text-secondary)] hover:text-white'
-                          }`}
-                      >
-                        <Icon className={`w-3.5 h-3.5 ${iconColor}`} />
-                        <span>{label}</span>
-                      </Button>
-                    );
-                  })}
-                </div>
-              </div>
+              {/* Conditional DUB Audio Language Controls */}
+              {(() => {
+                const currentNameLower = (currentSource?.name || '').toLowerCase();
+                const supportsDub =
+                  currentNameLower.includes('peachify') ||
+                  currentNameLower.includes('videasy') ||
+                  currentNameLower.includes('vidnest') ||
+                  currentNameLower.includes('peach') ||
+                  currentNameLower.includes('hair');
 
-              <div className="flex flex-col gap-2">
-                <span className="text-[10px] text-[var(--sv-red)] font-black uppercase tracking-widest">DUB Audio Language</span>
-                <div className="flex flex-wrap gap-2">
-                  {['Hindi', 'English', 'Tamil', 'Telugu', 'Spanish', 'French'].map((dub) => (
-                    <Button
-                      key={dub}
-                      onPress={() => {
-                        setSelectedDub(dub);
-                        toast.success(`Audio language set to ${dub}`);
-                      }}
-                      size="sm"
-                      variant={selectedDub === dub ? 'secondary' : 'ghost'}
-                      className={`rounded-full text-[10px] font-bold uppercase tracking-wider ${selectedDub === dub
-                        ? 'bg-[var(--sv-red)] text-white'
-                        : 'bg-[var(--sv-border)] text-[var(--sv-text-secondary)]'
-                        }`}
-                    >
-                      {dub}
-                    </Button>
-                  ))}
-                </div>
-              </div>
+                if (!supportsDub) return null;
+
+                return (
+                  <div className="flex flex-col gap-2 pt-2 border-t border-white/5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] text-[var(--sv-red)] font-black uppercase tracking-widest flex items-center gap-1.5">
+                        <span>DUB Audio Language</span>
+                        <span className="text-[9px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded border border-emerald-500/30 font-bold lowercase tracking-normal">
+                          {currentSource.name} supported
+                        </span>
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {['Hindi', 'English', 'Tamil', 'Telugu', 'Spanish', 'French'].map((dub) => (
+                        <Button
+                          key={dub}
+                          onPress={() => {
+                            setSelectedDub(dub);
+                            toast.success(`Audio set to ${dub} on ${currentSource.name}`);
+                          }}
+                          size="sm"
+                          variant={selectedDub === dub ? 'secondary' : 'ghost'}
+                          className={`rounded-full text-[10px] font-bold uppercase tracking-wider ${selectedDub === dub
+                            ? 'bg-[var(--sv-red)] text-white shadow-md'
+                            : 'bg-[var(--sv-border)] text-[var(--sv-text-secondary)] hover:text-white'
+                            }`}
+                        >
+                          {dub}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
             </Card>
           )}
 
@@ -1231,6 +1236,30 @@ export default function WatchPage({ params }: WatchPageProps) {
 
     </div>
   );
+}
+
+function getServerCategory(name: string): ('premium' | '4k' | 'hindi' | 'fast' | 'standard')[] {
+  const categories: ('premium' | '4k' | 'hindi' | 'fast' | 'standard')[] = [];
+  const lower = name.toLowerCase();
+
+  if (lower.includes('4k') || lower.includes('embedmaster') || lower.includes('frembed') || lower.includes('vidzee')) {
+    categories.push('4k');
+  }
+  if (lower.includes('peachify') || lower.includes('videasy') || lower.includes('vidnest') || lower.includes('peach') || lower.includes('hair')) {
+    categories.push('hindi');
+  }
+  if (lower.includes('peachify') || lower.includes('streamimdb') || lower.includes('vsembed') || lower.includes('vidlink') || lower.includes('vidsrc')) {
+    categories.push('premium');
+    categories.push('fast');
+  }
+  if (lower.includes('fast') || lower.includes('stream') || lower.includes('link')) {
+    categories.push('fast');
+  }
+  if (categories.length === 0) {
+    categories.push('standard');
+  }
+
+  return categories;
 }
 
 function getServerInfo(name: string) {
