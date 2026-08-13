@@ -14,6 +14,7 @@ export default function ChannelGrid() {
   const [search, setSearch] = useState('');
   const [channelStatuses, setChannelStatuses] = useState<Record<string, 'working' | 'broken' | 'untested'>>({});
   const [statusFilter, setStatusFilter] = useState<'all' | 'working' | 'untested' | 'broken'>('all');
+  const [providerFilter, setProviderFilter] = useState<'all' | 'direct' | 'iptv'>('all');
   const [countryFilter, setCountryFilter] = useState<string>('all');
   const [sortByStatus, setSortByStatus] = useState(true);
 
@@ -66,7 +67,12 @@ export default function ChannelGrid() {
         countryFilter === 'all' || 
         ch.country.toUpperCase() === countryFilter.toUpperCase();
 
-      return matchCategory && matchSearch && matchStatus && matchCountry;
+      const matchProvider = 
+        providerFilter === 'all' ||
+        (providerFilter === 'direct' && ch.sourceType === 'direct') ||
+        (providerFilter === 'iptv' && (ch.sourceType === 'iptv' || !ch.sourceType));
+
+      return matchCategory && matchSearch && matchStatus && matchCountry && matchProvider;
     });
 
     if (sortByStatus) {
@@ -81,7 +87,7 @@ export default function ChannelGrid() {
     }
 
     return result;
-  }, [channels, activeCategory, search, channelStatuses, statusFilter, countryFilter, sortByStatus]);
+  }, [channels, activeCategory, search, channelStatuses, statusFilter, countryFilter, providerFilter, sortByStatus]);
 
   // Count channels per category
   const counts = useMemo(() => {
@@ -127,7 +133,7 @@ export default function ChannelGrid() {
       <div className="relative">
         <input
           type="text"
-          placeholder="Search TV Channels... e.g. HBO, CNN, Star Plus, Sony, Zee, Star Sports..."
+          placeholder="Search TV Channels... e.g. Aaj Tak, ABP News, 9XM, HBO, CNN, Star Sports..."
           value={search}
           onChange={e => setSearch(e.target.value)}
           className="w-full bg-[#111115] border border-sv-border text-sv-text placeholder-sv-text-muted rounded-xl px-4 py-3 pl-11 focus:outline-none focus:border-sv-red transition-colors"
@@ -145,6 +151,30 @@ export default function ChannelGrid() {
 
       {/* Filter and Sort controls */}
       <div className="flex flex-col gap-3 p-3 md:p-4 bg-sv-card border border-sv-border rounded-xl shadow-sm">
+        {/* Stream Source Provider Selector */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 md:gap-3 text-xs md:text-sm text-sv-text-secondary pb-3 border-b border-sv-border/50">
+          <span className="font-bold text-white shrink-0">Stream Provider:</span>
+          <div className="flex bg-sv-bg p-1 rounded-lg border border-sv-border overflow-x-auto hide-scrollbar gap-1 max-w-full">
+            {[
+              { type: 'all', label: '📺 All Sources' },
+              { type: 'direct', label: '⚡ Direct HLS (Official High-Speed)' },
+              { type: 'iptv', label: '🌐 Community IPTV' },
+            ].map((p) => (
+              <button
+                key={p.type}
+                onClick={() => setProviderFilter(p.type as any)}
+                className={`px-3 py-1 rounded-md text-[11px] font-bold transition-all whitespace-nowrap ${
+                  providerFilter === p.type
+                    ? 'bg-amber-400 text-black shadow-md'
+                    : 'text-sv-text-muted hover:text-white'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 md:gap-3 text-xs md:text-sm text-sv-text-secondary">
             <span className="font-medium shrink-0">Filter Status:</span>

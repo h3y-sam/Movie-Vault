@@ -94,10 +94,15 @@ export async function GET(request: NextRequest) {
   }
 
   const { searchParams } = new URL(request.url);
-  const targetUrl = searchParams.get('url');
+  let targetUrl = searchParams.get('url');
 
   if (!targetUrl) {
     return NextResponse.json({ error: 'Missing url parameter' }, { status: 400 });
+  }
+
+  // Automatically fix DNS ENOTFOUND for obsolete amagi subdomain paths
+  if (targetUrl.includes('-ci2cs.amagi.tv')) {
+    targetUrl = targetUrl.replace('-ci2cs.amagi.tv', '.amagi.tv');
   }
 
   if (!isAllowed(targetUrl)) {
@@ -107,13 +112,16 @@ export async function GET(request: NextRequest) {
   try {
     const response = await fetch(targetUrl, {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; StremioTV/1.0)',
-        'Referer': '',
-        'Origin': '',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': '*/*',
       },
-      // 15 second timeout
-      signal: AbortSignal.timeout(15000),
+      // 4 second fast timeout to avoid blocking server on dead stream hosts
+      signal: AbortSignal.timeout(4000),
     });
+
+    if (!response.ok) {
+      return NextResponse.json({ error: `Upstream returned status ${response.status}` }, { status: 502 });
+    }
 
     const contentType = response.headers.get('content-type') || 'application/vnd.apple.mpegurl';
     const isM3u8 = targetUrl.toLowerCase().includes('.m3u8') ||

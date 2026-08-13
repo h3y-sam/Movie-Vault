@@ -6,12 +6,14 @@ interface StremioLogoProps {
   className?: string;
   size?: 'sm' | 'md' | 'lg';
   kidsMode?: boolean;
+  href?: string;
 }
 
 export default function StremioLogo({
   className = '',
   size = 'md',
   kidsMode = false,
+  href = '/browse',
 }: StremioLogoProps) {
   const sizeClasses = {
     sm: 'h-9 sm:h-10',
@@ -21,7 +23,7 @@ export default function StremioLogo({
 
   return (
     <Link
-      href="/"
+      href={href}
       id="navbar-logo"
       className={`inline-flex items-center gap-2 shrink-0 group transition-all cursor-pointer ${className}`}
     >

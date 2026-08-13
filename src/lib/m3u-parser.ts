@@ -59,7 +59,23 @@ export function parseM3U(raw: string, defaultCountry = 'IN'): LiveChannel[] {
     // Next line is the stream URL
     const streamUrl = lines[i + 1];
     if (!streamUrl || streamUrl.startsWith('#')) continue;
-    if (!streamUrl.startsWith('http')) continue;
+
+    // Filter out invalid/dead/unreliable stream URLs:
+    // 1. Must start with http or https
+    if (!streamUrl.startsWith('http://') && !streamUrl.startsWith('https://')) continue;
+
+    // 2. Filter out raw IP address streams (e.g. http://149.71.34.166:8000/...) as 99% are offline/dead
+    if (/^https?:\/\/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/i.test(streamUrl)) continue;
+
+    // 3. Filter out non-standard unencrypted HTTP custom ports (8000, 8001, 8080, 8088, 1935, 25461)
+    if (/^http:\/\/[^/]+:(?:8000|8001|8080|8088|8888|1935|25461|9000)/i.test(streamUrl)) continue;
+
+    // 4. Filter out RTMP/RTSP or direct MP4 static video files disguised as live streams
+    if (streamUrl.includes('.mp4') && !streamUrl.includes('.m3u8')) continue;
+
+    // 5. Filter out generic offline or test placeholder channel names
+    const lowerName = name.toLowerCase();
+    if (lowerName === 'unknown' || lowerName === 'test' || lowerName.includes('offline') || lowerName.includes('closed')) continue;
 
     channels.push({
       id: slugify(name),

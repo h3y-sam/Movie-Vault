@@ -18,9 +18,16 @@ export default function HLSPlayer({ channel, onError }: HLSPlayerProps) {
   const [urlIndex, setUrlIndex] = useState(0);
   const [pipSupported, setPipSupported] = useState(false);
   const [isPip, setIsPip] = useState(false);
+  const [useProxy, setUseProxy] = useState(false);
 
   const urls = [channel.streamUrl, ...(channel.alternativeUrls || [])];
   const currentStreamUrl = urls[urlIndex] || channel.streamUrl;
+
+  const getTargetUrl = (url: string, proxy: boolean) => {
+    if (!url) return '';
+    if (proxy) return `/api/cors-proxy?url=${encodeURIComponent(url)}`;
+    return url;
+  };
 
   useEffect(() => {
     const video = videoRef.current;
@@ -54,10 +61,7 @@ export default function HLSPlayer({ channel, onError }: HLSPlayerProps) {
     }
   };
 
-  const proxyUrl = (url: string) =>
-    `/api/cors-proxy?url=${encodeURIComponent(url)}`;
-
-  const initPlayer = (streamUrl: string) => {
+  const initPlayer = (streamUrl: string, proxyMode: boolean) => {
     const video = videoRef.current;
     if (!video) return;
 
@@ -70,7 +74,7 @@ export default function HLSPlayer({ channel, onError }: HLSPlayerProps) {
     setIsLoading(true);
     setError(null);
 
-    const proxiedUrl = proxyUrl(streamUrl);
+    const targetUrl = getTargetUrl(streamUrl, proxyMode);
 
     if (Hls.isSupported()) {
       const hls = new Hls({
@@ -82,7 +86,7 @@ export default function HLSPlayer({ channel, onError }: HLSPlayerProps) {
       });
 
       hlsRef.current = hls;
-      hls.loadSource(proxiedUrl);
+      hls.loadSource(targetUrl);
       hls.attachMedia(video);
 
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
@@ -93,13 +97,22 @@ export default function HLSPlayer({ channel, onError }: HLSPlayerProps) {
 
       hls.on(Hls.Events.ERROR, (_, data) => {
         if (data.fatal) {
-          // Try alternative URL if available
+          console.warn(`HLS stream error (proxy=${proxyMode}):`, data);
+          // 1. If we tried direct mode and it failed, try proxy mode for the same URL
+          if (!proxyMode) {
+            console.log('Flipping to CORS proxy mode...');
+            setUseProxy(true);
+            return;
+          }
+
+          // 2. If proxy mode failed too, try next alternative URL
           if (urlIndex < urls.length - 1) {
-            console.warn(`Stream failed to load, trying fallback URL ${urlIndex + 2}/${urls.length}: ${urls[urlIndex + 1]}`);
+            console.warn(`Stream failed, trying alternative URL ${urlIndex + 2}/${urls.length}`);
+            setUseProxy(false);
             setUrlIndex(prev => prev + 1);
           } else {
             setIsLoading(false);
-            setError('Stream failed to load');
+            setError('Stream unavailable or geo-restricted');
             setStatus('broken');
             onError?.();
           }
@@ -107,7 +120,7 @@ export default function HLSPlayer({ channel, onError }: HLSPlayerProps) {
       });
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
       // Safari native HLS
-      video.src = proxiedUrl;
+      video.src = targetUrl;
       
       const onLoadedMetadata = () => {
         setIsLoading(false);
@@ -116,8 +129,12 @@ export default function HLSPlayer({ channel, onError }: HLSPlayerProps) {
       };
       
       const onVideoError = () => {
+        if (!proxyMode) {
+          setUseProxy(true);
+          return;
+        }
         if (urlIndex < urls.length - 1) {
-          console.warn(`Stream failed to load, trying fallback URL ${urlIndex + 2}/${urls.length}: ${urls[urlIndex + 1]}`);
+          setUseProxy(false);
           setUrlIndex(prev => prev + 1);
         } else {
           setIsLoading(false);
@@ -135,29 +152,35 @@ export default function HLSPlayer({ channel, onError }: HLSPlayerProps) {
         video.removeEventListener('error', onVideoError);
       };
     } else {
-      setError('HLS not supported in this browser');
+      setError('HLS playback is not supported in this browser');
       setIsLoading(false);
     }
   };
 
-  // Reset URL index when channel changes
+  // Reset when channel changes
   useEffect(() => {
     setUrlIndex(0);
+    setUseProxy(false);
   }, [channel.streamUrl]);
 
-  // Load stream when current URL changes
+  // Re-init player when URL or Proxy mode changes
   useEffect(() => {
-    const cleanupSafari = initPlayer(currentStreamUrl);
+    const cleanupSafari = initPlayer(currentStreamUrl, useProxy);
     return () => {
       hlsRef.current?.destroy();
       if (typeof cleanupSafari === 'function') cleanupSafari();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentStreamUrl]);
+  }, [currentStreamUrl, useProxy]);
 
   const handleRetry = () => {
     setUrlIndex(0);
-    initPlayer(channel.streamUrl);
+    setUseProxy(false);
+    initPlayer(channel.streamUrl, false);
+  };
+
+  const toggleProxy = () => {
+    setUseProxy(!useProxy);
   };
 
   const togglePip = async () => {
@@ -189,28 +212,41 @@ export default function HLSPlayer({ channel, onError }: HLSPlayerProps) {
       {isLoading && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-10">
           <div className="relative mb-5">
-            <div className="w-14 h-14 border-[3px] border-sv-red/30 rounded-full" />
-            <div className="absolute inset-0 w-14 h-14 border-[3px] border-sv-red border-t-transparent rounded-full animate-spin" />
+            <div className="w-14 h-14 border-[3px] border-amber-400/30 rounded-full" />
+            <div className="absolute inset-0 w-14 h-14 border-[3px] border-amber-400 border-t-transparent rounded-full animate-spin" />
           </div>
-          <p className="text-white text-sm font-medium">Loading {channel.name}...</p>
-          <p className="text-gray-500 text-xs mt-1">Connecting to live stream</p>
+          <p className="text-white text-sm font-bold">Connecting to {channel.name}...</p>
+          <p className="text-gray-400 text-xs mt-1">
+            {useProxy ? 'Attempting via CORS Proxy Server...' : 'Attempting Direct HLS Connection...'}
+          </p>
         </div>
       )}
 
       {/* Error overlay */}
       {error && !isLoading && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/90 gap-4 z-10 p-6">
-          <Radio className="w-12 h-12 text-sv-red animate-pulse" />
-          <p className="text-white font-semibold text-lg text-center">{channel.name}</p>
-          <p className="text-gray-400 text-sm text-center">
-            This stream is currently unavailable or geo-blocked.
-          </p>
-          <button
-            onClick={handleRetry}
-            className="flex items-center gap-2 px-6 py-2.5 bg-sv-red hover:bg-sv-red-hover text-white rounded-lg font-medium transition-colors text-sm"
-          >
-            <RotateCcw className="w-4 h-4" /> Retry Stream
-          </button>
+          <Radio className="w-12 h-12 text-red-500 animate-pulse" />
+          <div className="text-center space-y-1">
+            <p className="text-white font-bold text-lg">{channel.name}</p>
+            <p className="text-gray-400 text-xs max-w-sm">
+              This channel stream is currently offline, expired, or geo-blocked by the broadcasting host.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-3 mt-2">
+            <button
+              onClick={handleRetry}
+              className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold transition-all text-xs shadow-lg"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Retry Direct Stream
+            </button>
+            <button
+              onClick={toggleProxy}
+              className="flex items-center gap-2 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-black rounded-lg font-bold transition-all text-xs shadow-lg"
+            >
+              {useProxy ? '⚡ Try Direct Feed' : '🌐 Try Proxy Bypass'}
+            </button>
+          </div>
         </div>
       )}
 

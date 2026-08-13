@@ -15,6 +15,8 @@ const ALLOWED_ACTIONS = new Set([
   'getAnime',
   'getTopRated',
   'getSimilar',
+  'getWatchProviders',
+  'discoverByProvider',
 ]);
 
 export async function POST(request: NextRequest) {

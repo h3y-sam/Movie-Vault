@@ -3,7 +3,7 @@
 import { use, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Play, Plus, Check, Star, Clock, Calendar, Globe, ArrowLeft, Share2, Download, Volume2, VolumeX, Sparkles } from 'lucide-react';
-import { getImageUrl, getBackdropUrl } from '@/lib/tmdb';
+import { tmdb, getImageUrl, getBackdropUrl } from '@/lib/tmdb';
 import { getYear } from '@/lib/mockData';
 import WhereToWatch from '@/components/content/WhereToWatch';
 import GoogleMeetModal from '@/components/content/GoogleMeetModal';
@@ -81,11 +81,22 @@ export default function DetailPage({ params }: DetailPageProps) {
       try {
         setLoading(true);
         const res = await fetch(`/api/detail/${type}/${id}`);
-        if (!res.ok) throw new Error('Failed to fetch detail');
-        const data = await res.json();
-        setItem(data);
+        if (res.ok) {
+          const data = await res.json();
+          setItem(data);
+          return;
+        }
+        
+        // Fallback to client-side TMDB API client
+        const numericId = parseInt(id);
+        const fallbackData = type === 'movie'
+          ? await tmdb.getMovieDetail(numericId)
+          : await tmdb.getTVDetail(numericId);
+        if (fallbackData) {
+          setItem(fallbackData);
+        }
       } catch (err) {
-        console.error('Failed to fetch detail:', err);
+        console.error('Notice loading detail:', err);
       } finally {
         setLoading(false);
       }
@@ -317,35 +328,28 @@ export default function DetailPage({ params }: DetailPageProps) {
               })()}
             </div>
 
-            {/* Genres Row */}
-            <div className="flex items-center gap-2 mb-6 flex-wrap">
-              {genres.map((g: string) => (
-                <Chip
-                  key={g}
-                  size="sm"
-                  variant="secondary"
-                  className="bg-white/[0.04] hover:bg-white/[0.07] text-xs text-[var(--sv-text-secondary)] hover:text-white font-semibold cursor-pointer"
-                >
-                  {g}
-                </Chip>
-              ))}
-            </div>
+            {/* Overview */}
+            {item.overview && (
+              <div className="mb-6">
+                <p className="text-[var(--sv-text-secondary)] leading-relaxed max-w-3xl text-sm font-medium">
+                  {item.overview}
+                </p>
+              </div>
+            )}
 
             {/* ── Actions Bar ── */}
-            <div className="flex items-center gap-3 mb-8 flex-wrap">
+            <div className="flex items-center gap-3 mb-6 flex-wrap">
               <Button
                 size="lg"
-                className="bg-[var(--sv-red)] hover:bg-[var(--sv-red-hover)] text-white font-bold shadow-lg shadow-red-900/30"
+                className="bg-amber-400 hover:bg-amber-500 text-black font-black text-sm px-7 py-3 rounded-full shadow-lg shadow-amber-500/20 flex items-center gap-2"
                 id="detail-action-play"
               >
                 <Link href={`/watch/${mediaType}/${item.id}?play=true`} className="flex items-center gap-2 w-full h-full">
-                  <Play className="w-4.5 h-4.5 fill-white" />
-                  Play Now
+                  <Play className="w-5 h-5 fill-black text-black" />
+                  Watch Now
                 </Link>
               </Button>
               
-              <GoogleMeetModal title={title} mediaType={type as 'movie' | 'tv'} />
-
               <DownloadModal
                 title={title}
                 mediaType={type as 'movie' | 'tv'}
@@ -357,76 +361,51 @@ export default function DetailPage({ params }: DetailPageProps) {
                 variant={inList ? 'secondary' : 'ghost'}
                 size="lg"
                 id="detail-action-watchlist"
-                className={`font-bold transition-all duration-200 ${
+                className={`font-bold rounded-full transition-all duration-200 ${
                   inList
                     ? 'bg-[var(--sv-violet)] text-white shadow-[0_0_12px_rgba(139,92,246,0.2)]'
-                    : 'bg-white/5 text-white border border-white/10 hover:bg-white/10'
+                    : 'bg-white/10 text-white border border-white/10 hover:bg-white/20'
                 }`}
               >
                 {inList ? (
                   <>
-                    <Check className="w-4.5 h-4.5" /> In My List
+                    <Check className="w-4.5 h-4.5" /> Saved
                   </>
                 ) : (
                   <>
-                    <Plus className="w-4.5 h-4.5" /> My List
+                    <Plus className="w-4.5 h-4.5" /> Save to Watchlist
                   </>
                 )}
               </Button>
+
+              <GoogleMeetModal title={title} mediaType={type as 'movie' | 'tv'} />
             </div>
 
-            {/* ── Where to Watch (Watchmode API Integration) ── */}
-            <div className="mb-8 border-t border-white/[0.05] pt-6">
+            {/* Genres Row */}
+            <div className="flex items-center gap-2 mb-10 flex-wrap">
+              {genres.map((g: string) => (
+                <Chip
+                  key={g}
+                  size="sm"
+                  variant="secondary"
+                  className="bg-white/10 hover:bg-white/20 text-xs text-gray-200 font-bold px-3 py-1 rounded-full cursor-pointer border border-white/10"
+                >
+                  {g}
+                </Chip>
+              ))}
+            </div>
+
+            {/* ── Where to Watch ── */}
+            <div className="mb-10 pt-4">
+              <h2 className="text-xl font-black mb-4 text-white">Where to watch</h2>
               <WhereToWatch tmdbId={item.id} type={mediaType} title={title} />
             </div>
 
-            {/* ── Overview ── */}
-            {item.overview && (
-              <div className="mb-8 border-t border-white/[0.05] pt-6">
-                <h3 className="text-base font-bold mb-2.5 text-white">Overview</h3>
-                <p className="text-[var(--sv-text-secondary)] leading-relaxed max-w-2xl text-sm font-medium">
-                  {item.overview}
-                </p>
-              </div>
-            )}
-
-            {/* ── Cast circular section ── */}
-            {cast.length > 0 && (
-              <div className="mb-8 border-t border-white/[0.05] pt-6">
-                <h3 className="text-base font-bold mb-4 text-white">Cast</h3>
-                <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-2">
-                  {cast.map((member: any) => (
-                    <div
-                      key={member.id}
-                      className="flex-shrink-0 w-20 text-center"
-                    >
-                      <Avatar
-                        aria-label={member.name}
-                        className="w-16 h-16 mx-auto mb-2 ring-1 ring-white/10 hover:ring-[var(--sv-red)]/40 transition-all duration-200 hover:scale-105"
-                      >
-                        <Avatar.Image
-                          src={getImageUrl(member.profile_path, 'w185')}
-                          alt={member.name}
-                        />
-                        <Avatar.Fallback>{member.name[0]}</Avatar.Fallback>
-                      </Avatar>
-                      <p className="text-[10px] font-bold text-white line-clamp-1">
-                        {member.name}
-                      </p>
-                      <p className="text-[9px] text-[var(--sv-text-muted)] line-clamp-1 mt-0.5">
-                        {member.character}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* ── Trailer Block ── */}
+            {/* ── Trailers & Videos ── */}
             {trailer && (
-              <div className="mb-8 border-t border-white/[0.05] pt-6">
-                <h3 className="text-base font-bold mb-4 text-white">Official Trailer</h3>
-                <Card variant="transparent" className="p-0 relative aspect-video max-w-2xl rounded-2xl overflow-hidden bg-black shadow-2xl border border-white/[0.06]">
+              <div className="mb-10 pt-2">
+                <h2 className="text-xl font-black mb-4 text-white">Trailers & Videos</h2>
+                <Card variant="transparent" className="p-0 relative aspect-video max-w-2xl rounded-2xl overflow-hidden bg-black shadow-2xl border border-white/10">
                   <iframe
                     src={`https://www.youtube.com/embed/${trailer.key}?modestbranding=1&rel=0`}
                     title={`${title} official trailer`}
@@ -437,13 +416,50 @@ export default function DetailPage({ params }: DetailPageProps) {
                 </Card>
               </div>
             )}
+
+            {/* ── Cast & Crew ── */}
+            {cast.length > 0 && (
+              <div className="mb-12 pt-4 border-t border-white/10">
+                <h2 className="text-xl md:text-2xl font-black mb-6 text-white tracking-tight">Cast & Crew</h2>
+                <div className="flex gap-6 overflow-x-auto hide-scrollbar pb-4 pt-1">
+                  {cast.map((member: any) => (
+                    <div
+                      key={member.id}
+                      className="flex-shrink-0 w-28 md:w-32 text-center group cursor-pointer"
+                    >
+                      <div className="w-24 h-24 md:w-28 md:h-28 mx-auto mb-3 rounded-full overflow-hidden border-2 border-white/10 group-hover:border-amber-400 group-hover:scale-105 transition-all duration-300 shadow-xl bg-slate-900 flex items-center justify-center">
+                        {member.profile_path ? (
+                          <img
+                            src={getImageUrl(member.profile_path, 'w185')}
+                            alt={member.name}
+                            className="w-full h-full object-cover"
+                            loading="lazy"
+                            onError={(e) => { e.currentTarget.src = '/no-image.svg'; }}
+                          />
+                        ) : (
+                          <span className="text-xl font-bold text-gray-400">{member.name[0]}</span>
+                        )}
+                      </div>
+                      <p className="text-xs md:text-sm font-bold text-white line-clamp-1 group-hover:text-amber-400 transition-colors">
+                        {member.name}
+                      </p>
+                      {member.character && (
+                        <p className="text-[11px] text-gray-400 line-clamp-1 mt-0.5 font-medium">
+                          {member.character}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* ── Similar rows ── */}
+      {/* ── More Like This ── */}
       {similar.length > 0 && (
-        <div className="mt-12 border-t border-white/[0.04]">
+        <div className="mt-12 border-t border-white/10 pt-8 max-w-7xl mx-auto px-6 md:px-10 lg:px-16">
           <ContentRow
             title="More Like This"
             items={similar}

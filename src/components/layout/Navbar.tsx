@@ -36,6 +36,7 @@ const NAV_ITEM_ICONS: Record<string, any> = {
   'Trending': Flame,
   'Movies': Film,
   'TV Shows': Tv,
+  'Networks': Globe,
   'Anime': Castle,
   'Live TV': Tv2,
   'Sports': Trophy,

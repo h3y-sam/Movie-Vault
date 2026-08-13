@@ -57,6 +57,19 @@ export default function ChannelCard({ channel, status }: ChannelCardProps) {
             )}
           </div>
 
+          {/* Stream Provider Type Badge */}
+          <div className="absolute top-2 right-2 z-10">
+            {channel.sourceType === 'direct' ? (
+              <span className="px-1.5 py-0.5 bg-amber-400 text-black text-[9px] font-black rounded shadow uppercase tracking-tight">
+                ⚡ DIRECT HD
+              </span>
+            ) : (
+              <span className="px-1.5 py-0.5 bg-white/10 backdrop-blur-md text-gray-300 text-[9px] font-bold rounded border border-white/10 uppercase tracking-tight">
+                🌐 IPTV
+              </span>
+            )}
+          </div>
+
           {/* Play overlay on hover */}
           <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
             <div className="w-12 h-12 rounded-full bg-[var(--sv-red)] flex items-center justify-center shadow-lg">

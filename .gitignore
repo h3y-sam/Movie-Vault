@@ -65,3 +65,10 @@ CLAUDE.md
 ehthumbs.db
 Thumbs.db
 *.pem
+
+# Local Scanner & Temporary Development Scripts
+scan-*.js
+scan-*.m3u*
+scripts/scan-*.js
+*.tmp
+*.bak

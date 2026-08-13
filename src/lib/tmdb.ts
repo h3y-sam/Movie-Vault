@@ -278,6 +278,35 @@ const serverTmdb = {
     return tmdbFetch<PaginatedResponse<TMDBMovie | TMDBTVShow>>(`/discover/${type}`, filters);
   },
 
+  // Get Official Watch Providers List from TMDB
+  async getWatchProviders(type: 'movie' | 'tv' = 'movie', region: string = 'US'): Promise<{ results: any[] }> {
+    if (shouldEnableMock()) {
+      return { results: FEATURED_PROVIDERS };
+    }
+    return tmdbFetch<{ results: any[] }>(`/watch/providers/${type}`, { watch_region: region });
+  },
+
+  // Discover Content By Watch Provider
+  async discoverByProvider(
+    type: 'movie' | 'tv',
+    providerId: number,
+    region: string = 'US',
+    page: number = 1,
+    filters?: Record<string, string>
+  ): Promise<PaginatedResponse<TMDBMovie | TMDBTVShow>> {
+    if (shouldEnableMock()) {
+      const mock = await getMock();
+      return type === 'movie' ? mockPaginated(mock.MOCK_TRENDING_MOVIES) : mockPaginated(mock.MOCK_TV_SHOWS);
+    }
+    return tmdbFetch<PaginatedResponse<TMDBMovie | TMDBTVShow>>(`/discover/${type}`, {
+      with_watch_providers: providerId.toString(),
+      watch_region: region,
+      page: page.toString(),
+      sort_by: 'popularity.desc',
+      ...filters,
+    });
+  },
+
   // Direct API Search with ML Fuzzy Typo Tolerance
   async search(query: string, page: number = 1): Promise<PaginatedResponse<TMDBMovie | TMDBTVShow>> {
     const q = query.trim();
@@ -463,3 +492,32 @@ import { q } from 'framer-motion/client';
 function getGenreLabel(id: number): string {
   return GENRE_MAP[id] || TV_GENRE_MAP[id] || 'Unknown';
 }
+
+export interface WatchProvider {
+  provider_id: number;
+  provider_name: string;
+  logo_path: string;
+  badge_color?: string;
+  bg_gradient?: string;
+}
+
+export const FEATURED_PROVIDERS: WatchProvider[] = [
+  { provider_id: 8, provider_name: 'Netflix', logo_path: '/pbpMk2vYvRziZWsVzrGIWkF209X.jpg', badge_color: '#E50914', bg_gradient: 'from-red-950/80 to-slate-900' },
+  { provider_id: 9, provider_name: 'Amazon Prime Video', logo_path: '/g22x99h14u7V5m6K7g71R2c3Jp8.jpg', badge_color: '#00A8E1', bg_gradient: 'from-sky-950/80 to-slate-900' },
+  { provider_id: 337, provider_name: 'Disney+', logo_path: '/97yvRBwAQ2z7uoN9vIKXtFxip2g.jpg', badge_color: '#113CCF', bg_gradient: 'from-blue-950/80 to-slate-900' },
+  { provider_id: 350, provider_name: 'Apple TV+', logo_path: '/2E0gLMgL2iNmZg2D54Jq9M8i3sA.jpg', badge_color: '#A2A2A2', bg_gradient: 'from-slate-800 to-slate-950' },
+  { provider_id: 15, provider_name: 'Hulu', logo_path: '/vDCo8XUaH0r1XvD8R1Yn6Y1Xj1n.jpg', badge_color: '#1CE783', bg_gradient: 'from-emerald-950/80 to-slate-900' },
+  { provider_id: 1968, provider_name: 'Crunchyroll', logo_path: '/mN484MvRzB0jL9QpT1pT2qV73Sg.jpg', badge_color: '#FF6400', bg_gradient: 'from-orange-950/80 to-slate-900' },
+  { provider_id: 386, provider_name: 'Peacock Premium', logo_path: '/8922xN2S4A1sH3wVb9kM2eR3P1A.jpg', badge_color: '#000000', bg_gradient: 'from-purple-950/80 to-slate-900' },
+  { provider_id: 1899, provider_name: 'Max (HBO)', logo_path: '/f10zF893v8v9q794g2M4kP3a.jpg', badge_color: '#002BE7', bg_gradient: 'from-indigo-950/80 to-slate-900' },
+  { provider_id: 531, provider_name: 'Paramount+', logo_path: '/1aE7K3vJ9w0X2yM9sK2N3P4a.jpg', badge_color: '#0064FF', bg_gradient: 'from-blue-950/80 to-slate-900' },
+  { provider_id: 283, provider_name: 'Crunchyroll Amazon Channel', logo_path: '/mN484MvRzB0jL9QpT1pT2qV73Sg.jpg', badge_color: '#FF6400', bg_gradient: 'from-amber-950/80 to-slate-900' },
+  { provider_id: 3, provider_name: 'Google Play Movies', logo_path: '/pTsyhV4L3eaByCG3Vf32voMwioE.jpg', badge_color: '#4285F4', bg_gradient: 'from-blue-900/80 to-slate-900' },
+  { provider_id: 192, provider_name: 'YouTube Premium', logo_path: '/vDCo8XUaH0r1XvD8R1Yn6Y1Xj1n.jpg', badge_color: '#FF0000', bg_gradient: 'from-rose-950/80 to-slate-900' },
+  { provider_id: 43, provider_name: 'Starz', logo_path: '/1X397h2R2k2X3yM9sK2N3P4a.jpg', badge_color: '#000000', bg_gradient: 'from-zinc-900 to-slate-950' },
+  { provider_id: 37, provider_name: 'SHOWTIME', logo_path: '/2E0gLMgL2iNmZg2D54Jq9M8i3sA.jpg', badge_color: '#FF0000', bg_gradient: 'from-red-950/80 to-slate-900' },
+  { provider_id: 257, provider_name: 'fuboTV', logo_path: '/f10zF893v8v9q794g2M4kP3a.jpg', badge_color: '#FF6000', bg_gradient: 'from-orange-950/80 to-slate-900' },
+  { provider_id: 268, provider_name: 'BritBox', logo_path: '/97yvRBwAQ2z7uoN9vIKXtFxip2g.jpg', badge_color: '#001A4C', bg_gradient: 'from-sky-950/80 to-slate-900' },
+  { provider_id: 387, provider_name: 'Peacock', logo_path: '/8922xN2S4A1sH3wVb9kM2eR3P1A.jpg', badge_color: '#000000', bg_gradient: 'from-purple-950/80 to-slate-900' },
+  { provider_id: 538, provider_name: 'Plex', logo_path: '/mN484MvRzB0jL9QpT1pT2qV73Sg.jpg', badge_color: '#E5A00D', bg_gradient: 'from-amber-950/80 to-slate-900' },
+];

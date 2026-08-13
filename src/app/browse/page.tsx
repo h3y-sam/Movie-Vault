@@ -2,7 +2,6 @@ import HeroBanner from '@/components/home/HeroBanner';
 import ContentRow from '@/components/home/ContentRow';
 import TopTenRow from '@/components/home/TopTenRow';
 import ContinueWatchingRow from '@/components/home/ContinueWatchingRow';
-import MoodPicker from '@/components/home/MoodPicker';
 import { tmdb } from '@/lib/tmdb';
 
 export const dynamic = 'force-dynamic';
@@ -80,7 +79,6 @@ export default async function BrowsePage() {
       <HeroBanner items={heroItems} />
 
       <div className="mt-6 relative z-10 pb-24 md:pb-12">
-        <MoodPicker />
         <ContinueWatchingRow />
 
         <ContentRow

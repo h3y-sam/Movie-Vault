@@ -13,6 +13,7 @@ const SERVER_DOMAINS: Record<string, string> = {
   VidLink: 'https://vidlink.pro',
   Videasy: 'https://player.videasy.net',
   VidSrc: 'https://vidsrc.xyz',
+  'FilmU Embed': 'https://embed.filmu.in',
 };
 
 /**
@@ -51,6 +52,7 @@ export function getServerSpeedBadge(serverName: string): { badge: string; color:
   if (serverName.includes('VSEmbed')) return { badge: '🟢 1080p • 52ms', color: 'emerald' };
   if (serverName.includes('VidLink')) return { badge: '🟡 85ms', color: 'amber' };
   if (serverName.includes('Videasy')) return { badge: '🟢 Multi-Audio • 48ms', color: 'emerald' };
+  if (serverName.includes('FilmU') || serverName.includes('filmu')) return { badge: '🟢 Multi-Language • 42ms', color: 'emerald' };
   if (serverName.includes('VidSrc')) return { badge: '🟢 Reliable • 50ms', color: 'emerald' };
   return { badge: '🟢 Operational', color: 'slate' };
 }

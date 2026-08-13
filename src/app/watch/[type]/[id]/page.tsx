@@ -9,7 +9,6 @@ import { STREAM_SOURCES, StreamSource } from '@/lib/constants';
 import { useWatchlistStore } from '@/store/watchlistStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { checkIsAdultContent } from '@/lib/ageRating';
-import WhereToWatch from '@/components/content/WhereToWatch';
 import GoogleMeetModal from '@/components/content/GoogleMeetModal';
 import DownloadModal from '@/components/content/DownloadModal';
 import AmbientGlow from '@/components/player/AmbientGlow';
@@ -39,7 +38,7 @@ export default function WatchPage({ params }: WatchPageProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeSource, setActiveSource] = useState(0);
   const [serverSearch, setServerSearch] = useState('');
-  const [serverCategory, setServerCategory] = useState<'all' | 'premium' | '4k' | 'hindi' | 'fast'>('all');
+  const [serverCategory, setServerCategory] = useState<'all' | 'best' | 'multilanguage' | 'premium' | '4k' | 'hindi' | 'fast'>('all');
   const [season, setSeason] = useState(1);
   const [episode, setEpisode] = useState(1);
   const [selectedDub, setSelectedDub] = useState('Hindi');
@@ -163,6 +162,32 @@ export default function WatchPage({ params }: WatchPageProps) {
     };
     window.addEventListener('message', handleYouTubeMessage);
     return () => window.removeEventListener('message', handleYouTubeMessage);
+  }, []);
+
+  // Sync watch progress from VidSrcSu (MEDIA_DATA postMessage)
+  useEffect(() => {
+    const handleVidsrcProgress = (event: MessageEvent) => {
+      try {
+        if (event.data?.type === 'MEDIA_DATA') {
+          const mediaData = event.data.data;
+          if (mediaData?.id && (mediaData.type === 'movie' || mediaData.type === 'tv')) {
+            const STORAGE_KEY = 'watch_progress';
+            const watchProgress = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+            watchProgress[mediaData.id] = {
+              ...watchProgress[mediaData.id],
+              ...mediaData,
+              last_updated: Date.now(),
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(watchProgress));
+          }
+        }
+      } catch {
+        // ignore
+      }
+    };
+
+    window.addEventListener('message', handleVidsrcProgress);
+    return () => window.removeEventListener('message', handleVidsrcProgress);
   }, []);
 
   // Prevent spacebar page scrolling (capture phase) when not typing in input fields
@@ -602,8 +627,35 @@ export default function WatchPage({ params }: WatchPageProps) {
               </div>
             </div>
 
-            {/* Server Selector & Action Buttons Bar */}
+            {/* Server Category Filters & Dropdown Bar */}
             <div className="flex items-center gap-2.5 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-wrap bg-[#101221] p-1 rounded-xl border border-white/10">
+                {(
+                  [
+                    { key: 'all', label: 'All' },
+                    { key: 'best', label: '⭐ Best' },
+                    { key: 'multilanguage', label: '🌐 Multi-Lang' },
+                    { key: 'hindi', label: '🇮🇳 Hindi' },
+                    { key: '4k', label: '⚡ 4K' },
+                    { key: 'premium', label: '💎 Premium' },
+                  ] as const
+                ).map((cat) => (
+                  <Button
+                    key={cat.key}
+                    size="sm"
+                    variant={serverCategory === cat.key ? 'secondary' : 'ghost'}
+                    onPress={() => setServerCategory(cat.key)}
+                    className={`px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all ${
+                      serverCategory === cat.key
+                        ? 'bg-red-600 text-white shadow-md'
+                        : 'text-gray-400 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    {cat.label}
+                  </Button>
+                ))}
+              </div>
+
               <div className="relative">
                 <select
                   value={activeSource}
@@ -614,23 +666,22 @@ export default function WatchPage({ params }: WatchPageProps) {
                   }}
                   className="bg-[#141727] dark:bg-[#141727] border border-red-500/40 text-white rounded-xl pl-8 pr-9 py-2 text-xs font-bold outline-none cursor-pointer hover:bg-[#1a1e35] appearance-none transition-all duration-200 shadow-lg shadow-red-950/30"
                 >
-                  {sources.map((s, idx) => (
-                    <option key={s.name} value={idx} className="bg-[#0b0c15] text-white py-1">
-                      {s.name}
-                    </option>
-                  ))}
+                  {sources
+                    .map((s, originalIndex) => ({ ...s, originalIndex }))
+                    .filter((s) => {
+                      if (serverCategory === 'all') return true;
+                      const cats = getServerCategory(s.name);
+                      return cats.includes(serverCategory as any);
+                    })
+                    .map((s) => (
+                      <option key={s.name} value={s.originalIndex} className="bg-[#0b0c15] text-white py-1">
+                        {s.name} {getServerCategory(s.name).includes('multilanguage') ? '• [Multi-Language]' : ''}
+                      </option>
+                    ))}
                 </select>
                 <Radio className="w-3.5 h-3.5 text-red-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
-
-              <DownloadModal
-                title={title}
-                mediaType={type as 'movie' | 'tv'}
-                tmdbId={numericId}
-                season={season}
-                episode={episode}
-              />
 
               <GoogleMeetModal title={title} mediaType={type as 'movie' | 'tv'} />
 
@@ -673,7 +724,7 @@ export default function WatchPage({ params }: WatchPageProps) {
             </div>
           </div>
 
-          <div className="relative w-full max-w-5xl mx-auto mt-12 md:mt-16 flex justify-center">
+          <div className="relative w-full max-w-5xl mx-auto mt-12 md:mt-16 flex flex-col items-center">
             <AmbientGlow backdropPath={mediaDetail?.backdrop_path} posterPath={mediaDetail?.poster_path} />
             <div
               ref={playerContainerRef}
@@ -765,8 +816,17 @@ export default function WatchPage({ params }: WatchPageProps) {
                         onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} />
                     </>
                   )}
+
                 </div>
               )}
+            </div>
+
+            {/* Ultra Small Minimal Server Tag OUTSIDE the player window (Bottom Right) */}
+            <div className="w-full flex justify-end mt-2 px-1">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/60 border border-white/15 text-[10px] font-bold text-emerald-400 tracking-tight shadow-md backdrop-blur-md">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span>{currentSource?.name || 'Server 1'}</span>
+              </span>
             </div>
           </div>
 
@@ -790,8 +850,6 @@ export default function WatchPage({ params }: WatchPageProps) {
       {/* Source Selector & Controls */}
       <div className="max-w-[1440px] mx-auto px-6 md:px-10 lg:px-16 mb-24" style={{ marginTop: '1.5rem', paddingTop: '1rem' }}>
         <div className="max-w-4xl mx-auto space-y-8">
-          <WhereToWatch tmdbId={numericId} type={type as 'movie' | 'tv'} title={title} />
-
           {isPlaying && (
             <Card variant="transparent" className="glass-card flex flex-col gap-4 p-5 border border-amber-500/20 bg-gradient-to-b from-amber-500/[0.04] via-transparent to-transparent">
               {/* Highlighted Server Advisory Banner */}
@@ -816,7 +874,9 @@ export default function WatchPage({ params }: WatchPageProps) {
                   currentNameLower.includes('videasy') ||
                   currentNameLower.includes('vidnest') ||
                   currentNameLower.includes('peach') ||
-                  currentNameLower.includes('hair');
+                  currentNameLower.includes('hair') ||
+                  currentNameLower.includes('filmu') ||
+                  currentNameLower.includes('film u');
 
                 if (!supportsDub) return null;
 
@@ -896,137 +956,6 @@ export default function WatchPage({ params }: WatchPageProps) {
               </div>
             </div>
           </Card>
-
-          {/* Direct Movie Download Section */}
-          <div id="download-section" className="space-y-6 pt-4">
-            <div className="flex items-center justify-between border-l-[3px] border-[var(--sv-red)] pl-3">
-              <div className="flex items-center gap-2">
-                <Download className="w-5 h-5 text-[var(--sv-red)]" />
-                <h2 className="text-lg md:text-xl font-bold dark:text-white text-gray-900 uppercase tracking-wider">
-                  Direct Movie Download & Qualities
-                </h2>
-              </div>
-              <Chip size="sm" variant="soft" color="danger" className="font-bold">
-                480p · 720p · 1080p · 4K
-              </Chip>
-            </div>
-
-            {/* Popular Direct Movie Download Sites */}
-            {(() => {
-              const cleanSearchQuery = (title && title !== 'Loading...' && title !== 'Unknown Title')
-                ? title.replace(/\[.*?\]|\(.*?\)/g, '').trim()
-                : (mediaDetail?.title || mediaDetail?.name || 'Movie');
-
-              return (
-                <Card variant="transparent" className="p-6 md:p-8 rounded-2xl border dark:border-white/10 border-gray-200 dark:bg-[#0b0e17]/95 bg-slate-900 text-white shadow-2xl">
-                  <div className="space-y-4">
-                    <div>
-                      <h3 className="text-base md:text-lg font-bold text-white flex items-center gap-2">
-                        <ExternalLink className="w-5 h-5 text-emerald-400" /> Popular Direct Movie Download Portals (All Qualities)
-                      </h3>
-                      <p className="text-xs text-slate-300 mt-1 font-medium">
-                        Download "{cleanSearchQuery}" directly in 480p, 720p, 1080p & 4K 2160p (Google Drive, V-Cloud & Fast Servers).
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 pt-2">
-                      <a
-                        href={`https://vegamovies.net/?s=${encodeURIComponent(cleanSearchQuery)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-emerald-950/80 to-slate-900 border border-emerald-500/40 hover:border-emerald-400 hover:bg-emerald-950 transition-all group shadow-md"
-                      >
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <p className="text-xs font-bold text-emerald-400 group-hover:text-white transition-colors">Vegamovies Direct</p>
-                            <span className="text-[9px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-black">GDrive</span>
-                          </div>
-                          <p className="text-[10px] text-slate-400 mt-0.5">480p · 720p · 1080p · 4K Direct</p>
-                        </div>
-                        <ExternalLink className="w-4 h-4 text-emerald-400 group-hover:text-white shrink-0" />
-                      </a>
-
-                      <a
-                        href={`https://new3.hdhub4u.cl/search.html?q=${encodeURIComponent(cleanSearchQuery)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-blue-950/80 to-slate-900 border border-blue-500/40 hover:border-blue-400 hover:bg-blue-950 transition-all group shadow-md"
-                      >
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <p className="text-xs font-bold text-blue-400 group-hover:text-white transition-colors">HDHub4u Official</p>
-                            <span className="inline-flex items-center gap-1 text-[9px] bg-blue-500/20 text-blue-300 px-1.5 py-0.5 rounded font-black">
-                              HDHub4u.cl <Star className="w-2.5 h-2.5 fill-blue-300 text-blue-300" />
-                            </span>
-                          </div>
-                          <p className="text-[10px] text-slate-400 mt-0.5">480p · 720p · 1080p · 4K Direct</p>
-                        </div>
-                        <ExternalLink className="w-4 h-4 text-blue-400 group-hover:text-white shrink-0" />
-                      </a>
-
-                      <a
-                        href={`https://moviesdrive.org/?s=${encodeURIComponent(cleanSearchQuery)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-amber-950/80 to-slate-900 border border-amber-500/40 hover:border-amber-400 hover:bg-amber-950 transition-all group shadow-md"
-                      >
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <p className="text-xs font-bold text-amber-400 group-hover:text-white transition-colors">MoviesDrive G-Drive</p>
-                            <span className="text-[9px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-black">V-Cloud</span>
-                          </div>
-                          <p className="text-[10px] text-slate-400 mt-0.5">High Speed Direct Links</p>
-                        </div>
-                        <ExternalLink className="w-4 h-4 text-amber-400 group-hover:text-white shrink-0" />
-                      </a>
-
-                      <a
-                        href={`https://rosmovies.com/search/${encodeURIComponent(cleanSearchQuery)}/`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-cyan-950/80 to-slate-900 border border-cyan-500/40 hover:border-cyan-400 hover:bg-cyan-950 transition-all group shadow-md"
-                      >
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <p className="text-xs font-bold text-cyan-400 group-hover:text-white transition-colors">123Movies Direct Search</p>
-                            <span className="text-[9px] bg-cyan-500/20 text-cyan-300 px-1.5 py-0.5 rounded font-black">RosMovies</span>
-                          </div>
-                          <p className="text-[10px] text-slate-400 mt-0.5">HD Streams & Direct Downloads</p>
-                        </div>
-                        <ExternalLink className="w-4 h-4 text-cyan-400 group-hover:text-white shrink-0" />
-                      </a>
-
-                      <a
-                        href={`https://videodownloader.site/?utm_source=MB_Official_Website&q=${encodeURIComponent(cleanSearchQuery)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-teal-950/80 to-slate-900 border border-teal-500/40 hover:border-teal-400 hover:bg-teal-950 transition-all group shadow-md"
-                      >
-                        <div>
-                          <p className="text-xs font-bold text-teal-400 group-hover:text-white transition-colors">OmniSave Downloader</p>
-                          <p className="text-[10px] text-slate-400 mt-0.5">Direct Online Video Downloader</p>
-                        </div>
-                        <ExternalLink className="w-4 h-4 text-teal-400 group-hover:text-white shrink-0" />
-                      </a>
-
-                      <a
-                        href={`https://1337x.to/search/${encodeURIComponent(cleanSearchQuery)}/1/`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between p-4 rounded-xl bg-slate-800/90 border border-slate-700 hover:border-amber-500/50 hover:bg-slate-700 transition-all group shadow-md"
-                      >
-                        <div>
-                          <p className="text-xs font-bold text-white group-hover:text-amber-400 transition-colors">1337x Torrent Search</p>
-                          <p className="text-[10px] text-slate-400 mt-0.5">P2P Magnets & Torrents</p>
-                        </div>
-                        <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-white shrink-0" />
-                      </a>
-                    </div>
-                  </div>
-                </Card>
-              );
-            })()}
-          </div>
 
           {/* TV Episodes Section */}
           {type === 'tv' && (
@@ -1160,6 +1089,137 @@ export default function WatchPage({ params }: WatchPageProps) {
               )}
             </div>
           )}
+
+          {/* Direct Movie Download Section */}
+          <div id="download-section" className="space-y-6 pt-4">
+            <div className="flex items-center justify-between border-l-[3px] border-[var(--sv-red)] pl-3">
+              <div className="flex items-center gap-2">
+                <Download className="w-5 h-5 text-[var(--sv-red)]" />
+                <h2 className="text-lg md:text-xl font-bold dark:text-white text-gray-900 uppercase tracking-wider">
+                  Direct Movie Download & Qualities
+                </h2>
+              </div>
+              <Chip size="sm" variant="soft" color="danger" className="font-bold">
+                480p · 720p · 1080p · 4K
+              </Chip>
+            </div>
+
+            {/* Popular Direct Movie Download Sites */}
+            {(() => {
+              const cleanSearchQuery = (title && title !== 'Loading...' && title !== 'Unknown Title')
+                ? title.replace(/\[.*?\]|\(.*?\)/g, '').trim()
+                : (mediaDetail?.title || mediaDetail?.name || 'Movie');
+
+              return (
+                <Card variant="transparent" className="p-6 md:p-8 rounded-2xl border dark:border-white/10 border-gray-200 dark:bg-[#0b0e17]/95 bg-slate-900 text-white shadow-2xl">
+                  <div className="space-y-4">
+                    <div>
+                      <h3 className="text-base md:text-lg font-bold text-white flex items-center gap-2">
+                        <ExternalLink className="w-5 h-5 text-emerald-400" /> Popular Direct Movie Download Portals (All Qualities)
+                      </h3>
+                      <p className="text-xs text-slate-300 mt-1 font-medium">
+                        Download "{cleanSearchQuery}" directly in 480p, 720p, 1080p & 4K 2160p (Google Drive, V-Cloud & Fast Servers).
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 pt-2">
+                      <a
+                        href={`https://vegamovies.net/?s=${encodeURIComponent(cleanSearchQuery)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-emerald-950/80 to-slate-900 border border-emerald-500/40 hover:border-emerald-400 hover:bg-emerald-950 transition-all group shadow-md"
+                      >
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-xs font-bold text-emerald-400 group-hover:text-white transition-colors">Vegamovies Direct</p>
+                            <span className="text-[9px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-black">GDrive</span>
+                          </div>
+                          <p className="text-[10px] text-slate-400 mt-0.5">480p · 720p · 1080p · 4K Direct</p>
+                        </div>
+                        <ExternalLink className="w-4 h-4 text-emerald-400 group-hover:text-white shrink-0" />
+                      </a>
+
+                      <a
+                        href={`https://new3.hdhub4u.cl/search.html?q=${encodeURIComponent(cleanSearchQuery)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-blue-950/80 to-slate-900 border border-blue-500/40 hover:border-blue-400 hover:bg-blue-950 transition-all group shadow-md"
+                      >
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-xs font-bold text-blue-400 group-hover:text-white transition-colors">HDHub4u Official</p>
+                            <span className="inline-flex items-center gap-1 text-[9px] bg-blue-500/20 text-blue-300 px-1.5 py-0.5 rounded font-black">
+                              HDHub4u.cl <Star className="w-2.5 h-2.5 fill-blue-300 text-blue-300" />
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-slate-400 mt-0.5">480p · 720p · 1080p · 4K Direct</p>
+                        </div>
+                        <ExternalLink className="w-4 h-4 text-blue-400 group-hover:text-white shrink-0" />
+                      </a>
+
+                      <a
+                        href={`https://moviesdrive.org/?s=${encodeURIComponent(cleanSearchQuery)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-amber-950/80 to-slate-900 border border-amber-500/40 hover:border-amber-400 hover:bg-amber-950 transition-all group shadow-md"
+                      >
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-xs font-bold text-amber-400 group-hover:text-white transition-colors">MoviesDrive G-Drive</p>
+                            <span className="text-[9px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-black">V-Cloud</span>
+                          </div>
+                          <p className="text-[10px] text-slate-400 mt-0.5">High Speed Direct Links</p>
+                        </div>
+                        <ExternalLink className="w-4 h-4 text-amber-400 group-hover:text-white shrink-0" />
+                      </a>
+
+                      <a
+                        href={`https://rosmovies.com/search/${encodeURIComponent(cleanSearchQuery)}/`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-cyan-950/80 to-slate-900 border border-cyan-500/40 hover:border-cyan-400 hover:bg-cyan-950 transition-all group shadow-md"
+                      >
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-xs font-bold text-cyan-400 group-hover:text-white transition-colors">123Movies Direct Search</p>
+                            <span className="text-[9px] bg-cyan-500/20 text-cyan-300 px-1.5 py-0.5 rounded font-black">RosMovies</span>
+                          </div>
+                          <p className="text-[10px] text-slate-400 mt-0.5">HD Streams & Direct Downloads</p>
+                        </div>
+                        <ExternalLink className="w-4 h-4 text-cyan-400 group-hover:text-white shrink-0" />
+                      </a>
+
+                      <a
+                        href={`https://videodownloader.site/?utm_source=MB_Official_Website&q=${encodeURIComponent(cleanSearchQuery)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-teal-950/80 to-slate-900 border border-teal-500/40 hover:border-teal-400 hover:bg-teal-950 transition-all group shadow-md"
+                      >
+                        <div>
+                          <p className="text-xs font-bold text-teal-400 group-hover:text-white transition-colors">OmniSave Downloader</p>
+                          <p className="text-[10px] text-slate-400 mt-0.5">Direct Online Video Downloader</p>
+                        </div>
+                        <ExternalLink className="w-4 h-4 text-teal-400 group-hover:text-white shrink-0" />
+                      </a>
+
+                      <a
+                        href={`https://1337x.to/search/${encodeURIComponent(cleanSearchQuery)}/1/`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between p-4 rounded-xl bg-slate-800/90 border border-slate-700 hover:border-amber-500/50 hover:bg-slate-700 transition-all group shadow-md"
+                      >
+                        <div>
+                          <p className="text-xs font-bold text-white group-hover:text-amber-400 transition-colors">1337x Torrent Search</p>
+                          <p className="text-[10px] text-slate-400 mt-0.5">P2P Magnets & Torrents</p>
+                        </div>
+                        <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-white shrink-0" />
+                      </a>
+                    </div>
+                  </div>
+                </Card>
+              );
+            })()}
+          </div>
         </div>
       </div>
 
@@ -1238,17 +1298,32 @@ export default function WatchPage({ params }: WatchPageProps) {
   );
 }
 
-function getServerCategory(name: string): ('premium' | '4k' | 'hindi' | 'fast' | 'standard')[] {
-  const categories: ('premium' | '4k' | 'hindi' | 'fast' | 'standard')[] = [];
+function getServerCategory(name: string): ('best' | 'premium' | '4k' | 'hindi' | 'multilanguage' | 'fast' | 'standard')[] {
+  const categories: ('best' | 'premium' | '4k' | 'hindi' | 'multilanguage' | 'fast' | 'standard')[] = [];
   const lower = name.toLowerCase();
 
-  if (lower.includes('4k') || lower.includes('embedmaster') || lower.includes('frembed') || lower.includes('vidzee')) {
+  if (
+    lower.includes('filmu') ||
+    lower.includes('film u') ||
+    lower.includes('vidcore') ||
+    lower.includes('embed-api') ||
+    lower.includes('peachify') ||
+    lower.includes('streamimdb') ||
+    lower.includes('vidlink') ||
+    lower.includes('vidsrc')
+  ) {
+    categories.push('best');
+  }
+  if (lower.includes('4k') || lower.includes('frembed') || lower.includes('vidzee')) {
     categories.push('4k');
   }
-  if (lower.includes('peachify') || lower.includes('videasy') || lower.includes('vidnest') || lower.includes('peach') || lower.includes('hair')) {
+  if (lower.includes('filmu') || lower.includes('film u') || lower.includes('peachify') || lower.includes('videasy') || lower.includes('vidnest') || lower.includes('peach') || lower.includes('hair')) {
+    categories.push('multilanguage');
+  }
+  if (lower.includes('peachify') || lower.includes('videasy') || lower.includes('vidnest') || lower.includes('peach') || lower.includes('hair') || lower.includes('filmu') || lower.includes('film u')) {
     categories.push('hindi');
   }
-  if (lower.includes('peachify') || lower.includes('streamimdb') || lower.includes('vsembed') || lower.includes('vidlink') || lower.includes('vidsrc')) {
+  if (lower.includes('peachify') || lower.includes('streamimdb') || lower.includes('vsembed') || lower.includes('vidlink') || lower.includes('vidsrc') || lower.includes('filmu')) {
     categories.push('premium');
     categories.push('fast');
   }
@@ -1270,7 +1345,19 @@ function getServerInfo(name: string) {
   let IconComponent = Radio;
   let iconColor = 'text-red-400';
 
-  if (name.includes('Peachify')) {
+  if (name.includes('FilmU') || name.includes('filmu')) {
+    labelSuffix = ' (Best • Default Server)';
+    IconComponent = Star;
+    iconColor = 'fill-amber-400 text-amber-400';
+  } else if (name.includes('Vidcore')) {
+    labelSuffix = ' (Fast • 2nd Choice)';
+    IconComponent = Sparkles;
+    iconColor = 'text-cyan-400';
+  } else if (name.includes('Embed-API')) {
+    labelSuffix = ' (Reliable • 3rd Choice)';
+    IconComponent = Zap;
+    iconColor = 'text-yellow-400';
+  } else if (name.includes('Peachify')) {
     labelSuffix = ' (Recommended • Hindi Dub)';
     IconComponent = Star;
     iconColor = 'fill-amber-400 text-amber-400';
@@ -1292,8 +1379,6 @@ function getServerInfo(name: string) {
     iconColor = 'text-yellow-400';
   } else if (name.includes('Videasy') || name.includes('VidNest')) {
     labelSuffix = ' (Hindi Audio Available)';
-  } else if (name.includes('EmbedMaster')) {
-    labelSuffix = ' (Multi-Server Hub • 4K & 1080p)';
   }
 
   return {
