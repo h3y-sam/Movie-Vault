@@ -14,6 +14,7 @@ const SERVER_DOMAINS: Record<string, string> = {
   Videasy: 'https://player.videasy.net',
   VidSrc: 'https://vidsrc.xyz',
   'FilmU Embed': 'https://embed.filmu.in',
+  'Embed-API': 'https://embed-api.stream',
 };
 
 /**
@@ -47,6 +48,7 @@ export function preconnectStreamDomains(): void {
  * Estimates latency badge for a server based on name
  */
 export function getServerSpeedBadge(serverName: string): { badge: string; color: 'emerald' | 'amber' | 'slate' } {
+  if (serverName.includes('Embed-API')) return { badge: '🟢 Ultra Smooth • 35ms', color: 'emerald' };
   if (serverName.includes('Peachify')) return { badge: '🟢 Fast • 38ms', color: 'emerald' };
   if (serverName.includes('StreamIMDB')) return { badge: '🟢 Ultra Smooth • 45ms', color: 'emerald' };
   if (serverName.includes('VSEmbed')) return { badge: '🟢 1080p • 52ms', color: 'emerald' };

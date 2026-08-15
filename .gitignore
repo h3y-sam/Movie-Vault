@@ -72,3 +72,11 @@ scan-*.m3u*
 scripts/scan-*.js
 *.tmp
 *.bak
+
+# Android & Gradle Build Files
+.gradle/
+*.gradle
+stremiotv-twa/.gradle/
+stremiotv-twa/app/build/
+stremiotv-twa/build/
+build/

@@ -89,16 +89,16 @@ export interface StreamSource {
 export const STREAM_SOURCES: { movie: StreamSource[]; tv: StreamSource[] } = {
   movie: [
     {
+      name: 'Server 3 (Embed-API)',
+      url: (tmdbId: number) => `https://embed-api.stream/embed/movie/${tmdbId}`,
+    },
+    {
       name: 'Server 1 (FilmU Embed)',
       url: (tmdbId: number) => `https://embed.filmu.in/embed/movie/${tmdbId}`,
     },
     {
       name: 'Server 2 (Vidcore)',
       url: (tmdbId: number) => `https://vidcore.org/embed/movie/${tmdbId}`,
-    },
-    {
-      name: 'Server 3 (Embed-API)',
-      url: (tmdbId: number) => `https://embed-api.stream/embed/movie/${tmdbId}`,
     },
     {
       name: 'Server 4 (Peachify)',
@@ -181,6 +181,11 @@ export const STREAM_SOURCES: { movie: StreamSource[]; tv: StreamSource[] } = {
   ],
   tv: [
     {
+      name: 'Server 3 (Embed-API)',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://embed-api.stream/embed/tv/${tmdbId}/${s}/${e}`,
+    },
+    {
       name: 'Server 1 (FilmU Embed)',
       url: (tmdbId: number, s?: number, e?: number) =>
         `https://embed.filmu.in/embed/tv/${tmdbId}/${s}/${e}`,
@@ -189,11 +194,6 @@ export const STREAM_SOURCES: { movie: StreamSource[]; tv: StreamSource[] } = {
       name: 'Server 2 (Vidcore)',
       url: (tmdbId: number, s?: number, e?: number) =>
         `https://vidcore.org/embed/tv/${tmdbId}/${s}/${e}`,
-    },
-    {
-      name: 'Server 3 (Embed-API)',
-      url: (tmdbId: number, s?: number, e?: number) =>
-        `https://embed-api.stream/embed/tv/${tmdbId}/${s}/${e}`,
     },
     {
       name: 'Server 4 (Peachify)',

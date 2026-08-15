@@ -1345,18 +1345,18 @@ function getServerInfo(name: string) {
   let IconComponent = Radio;
   let iconColor = 'text-red-400';
 
-  if (name.includes('FilmU') || name.includes('filmu')) {
+  if (name.includes('Embed-API')) {
     labelSuffix = ' (Best • Default Server)';
     IconComponent = Star;
     iconColor = 'fill-amber-400 text-amber-400';
+  } else if (name.includes('FilmU') || name.includes('filmu')) {
+    labelSuffix = ' (Multi-Language • Fast)';
+    IconComponent = Sparkles;
+    iconColor = 'text-cyan-400';
   } else if (name.includes('Vidcore')) {
     labelSuffix = ' (Fast • 2nd Choice)';
     IconComponent = Sparkles;
     iconColor = 'text-cyan-400';
-  } else if (name.includes('Embed-API')) {
-    labelSuffix = ' (Reliable • 3rd Choice)';
-    IconComponent = Zap;
-    iconColor = 'text-yellow-400';
   } else if (name.includes('Peachify')) {
     labelSuffix = ' (Recommended • Hindi Dub)';
     IconComponent = Star;
