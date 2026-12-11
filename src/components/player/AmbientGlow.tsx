@@ -35,9 +35,7 @@ export default function AmbientGlow({ backdropPath, posterPath, className }: Amb
         }}
       />
 
-      {/* Soft Vignette Overlay */}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#040508]/80 via-transparent to-[#040508]/50" />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#040508]/60 via-transparent to-[#040508]/60" />
+
     </div>
   );
 }

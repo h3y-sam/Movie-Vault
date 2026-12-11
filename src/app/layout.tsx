@@ -8,7 +8,7 @@ import Footer from "@/components/layout/Footer";
 import MobileNav from "@/components/layout/MobileNav";
 import SecurityProvider from "@/components/common/SecurityProvider";
 import LogoRevealSplash from "@/components/common/LogoRevealSplash";
-import { Toast } from "@heroui/react";
+import HeroUIToastProvider from "@/components/common/HeroUIToastProvider";
 
 const outfit = Outfit({
   subsets: ["latin"],
@@ -103,7 +103,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
       </head>
       <body className="bg-sv-bg text-sv-text min-h-dvh antialiased font-sans" suppressHydrationWarning>
-        <Toast.Provider placement="bottom end" />
+        <HeroUIToastProvider />
         <SecurityProvider>
           <Navbar />
           <main className="min-h-screen">{children}</main>

@@ -87,21 +87,17 @@ export default function TopTenRow({ title, items }: TopTenRowProps) {
                 key={`${item.id}-${index}`}
                 href={`/detail/${mediaType}/${item.id}`}
                 id={`top10-item-${index + 1}`}
-                className="flex-shrink-0 flex items-end group/card snap-start"
+                className="flex-shrink-0 flex items-end group/card snap-start relative"
               >
-                {/* Large rank number */}
+                {/* Refined subtle rank number */}
                 <span
-                  className={`top-ten-number select-none relative -mr-4 md:-mr-6 z-0 ${rankStyle.number} transition-all duration-300`}
-                  style={{
-                    WebkitTextStroke: index < 3 ? undefined : undefined,
-                    filter: `drop-shadow(${rankStyle.glow})`,
-                  }}
+                  className="text-6xl md:text-8xl font-black select-none tracking-tighter text-white/20 group-hover/card:text-white/40 transition-colors duration-300 -mr-4 md:-mr-6 z-0 leading-none pb-2 font-display"
                 >
                   {index + 1}
                 </span>
 
                 {/* Poster card */}
-                <Card variant="transparent" className="p-0 relative w-[95px] md:w-[120px] aspect-[2/3] rounded-xl overflow-hidden z-10 group-hover/card:scale-105 transition-transform duration-300 shadow-[var(--sv-shadow-card)]">
+                <div className="relative z-10 w-[120px] sm:w-[135px] md:w-[150px] aspect-[2/3] rounded-xl overflow-hidden shadow-lg border border-white/10 group-hover/card:scale-105 group-hover/card:border-red-500/40 transition-all duration-300">
                   <img
                     src={getImageUrl(item.poster_path, 'w342')}
                     alt={itemTitle}
@@ -109,11 +105,10 @@ export default function TopTenRow({ title, items }: TopTenRowProps) {
                     loading="lazy"
                     onError={(e) => { e.currentTarget.src = '/no-image.svg'; }}
                   />
-                  {/* Inner border ring */}
-                  <div className="absolute inset-0 rounded-xl ring-1 ring-inset ring-white/[0.08] group-hover/card:ring-[var(--sv-red)]/30 transition-all duration-300" />
-                  {/* Bottom gradient */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                </Card>
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover/card:opacity-100 transition-opacity p-2.5 flex items-end">
+                    <p className="text-white text-xs font-bold truncate">{itemTitle}</p>
+                  </div>
+                </div>
               </Link>
             );
           })}

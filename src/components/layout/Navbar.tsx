@@ -148,12 +148,14 @@ export default function Navbar() {
         }`}
         style={{ height: 'var(--sv-navbar-height)' }}
       >
-        <div className="flex items-center justify-between h-full px-4 sm:px-6 md:px-10 lg:px-16 max-w-[1536px] mx-auto">
+        <div className="flex items-center justify-between h-full px-4 sm:px-6 md:px-10 lg:px-12 max-w-[1536px] mx-auto gap-4">
           {/* ── Logo ── */}
-          <StremioLogo kidsMode={kidsMode} size="md" />
+          <div className="shrink-0 mr-2">
+            <StremioLogo kidsMode={kidsMode} size="md" />
+          </div>
 
-          {/* ── Floating Translucent Pill Navigation Bar ── */}
-          <div className="hidden xl:flex items-center p-1 rounded-full bg-black/50 backdrop-blur-2xl border border-white/15 shadow-2xl gap-0.5 mx-2 shrink-0">
+          {/* ── Floating Minimal Navigation Bar ── */}
+          <nav className="hidden xl:flex items-center p-1 rounded-full bg-white/[0.04] backdrop-blur-xl border border-white/[0.08] gap-1 mx-2 shrink-0">
             {NAV_LINKS.map((link) => {
               const isActive = pathname === link.href;
               const IconComp = NAV_ITEM_ICONS[link.label] || Home;
@@ -162,36 +164,36 @@ export default function Navbar() {
                   key={link.label}
                   href={link.href}
                   id={`nav-link-${link.label.toLowerCase().replace(/\s+/g, '-')}`}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] md:text-xs font-black whitespace-nowrap transition-all duration-200 ${
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 ${
                     isActive
-                      ? 'bg-white text-black shadow-lg shadow-white/10'
-                      : 'text-gray-300 hover:text-white hover:bg-white/10'
+                      ? 'bg-white text-black font-extrabold shadow-sm'
+                      : 'text-neutral-300 hover:text-white hover:bg-white/[0.08]'
                   }`}
                 >
-                  <IconComp className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-black' : 'text-gray-300'}`} />
-                  <span className={isActive ? 'text-black font-extrabold' : ''}>{link.label}</span>
+                  <IconComp className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-black' : 'text-neutral-400'}`} />
+                  <span>{link.label}</span>
                 </Link>
               );
             })}
-          </div>
+          </nav>
 
           {/* ── Right Controls ── */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 ml-auto">
             {/* Desktop Search */}
             <form
               onSubmit={handleSearchSubmit}
               className="hidden md:flex items-center"
               id="navbar-search-form"
             >
-              <div className="relative flex items-center rounded-xl overflow-hidden w-52 focus-within:w-64 transition-all duration-300 bg-[var(--sv-border)] hover:bg-[var(--sv-border-hover)] border border-[var(--sv-border)] focus-within:border-[var(--sv-red)]/40 px-2 py-1">
-                <Search className="w-3.5 h-3.5 text-[var(--sv-text-muted)] ml-1 shrink-0" />
+              <div className="relative flex items-center rounded-full overflow-hidden w-48 focus-within:w-60 transition-all duration-300 bg-white/[0.05] hover:bg-white/[0.08] border border-white/10 focus-within:border-red-500/50 px-3 py-1">
+                <Search className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search titles..."
                   id="navbar-search-input"
-                  className="bg-transparent text-[12px] text-white px-2 py-1 w-full outline-none border-none placeholder:text-[var(--sv-text-muted)] font-medium"
+                  className="bg-transparent text-xs text-white px-2 py-1 w-full outline-none border-none placeholder:text-neutral-400 font-medium"
                 />
               </div>
             </form>
@@ -200,8 +202,8 @@ export default function Navbar() {
             <div className="md:hidden relative">
               {searchOpen ? (
                 <form onSubmit={handleSearchSubmit} className="flex items-center">
-                  <div className="flex items-center bg-[var(--sv-bg-card)] border border-[var(--sv-border)] rounded-full overflow-hidden animate-slide-in-right px-2">
-                    <Search className="w-3.5 h-3.5 text-[var(--sv-text-muted)] ml-1 shrink-0" />
+                  <div className="flex items-center bg-neutral-900 border border-white/10 rounded-full overflow-hidden animate-slide-in-right px-2">
+                    <Search className="w-3.5 h-3.5 text-neutral-400 ml-1 shrink-0" />
                     <input
                       ref={searchRef}
                       type="text"
@@ -209,14 +211,14 @@ export default function Navbar() {
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search..."
                       id="mobile-search-input"
-                      className="bg-transparent text-xs text-white px-2 py-1 w-36 sm:w-44 outline-none border-none placeholder:text-[var(--sv-text-muted)]"
+                      className="bg-transparent text-xs text-white px-2 py-1 w-36 sm:w-44 outline-none border-none placeholder:text-neutral-400"
                     />
                     <Button
                       isIconOnly
                       size="sm"
                       variant="ghost"
                       onPress={() => { setSearchOpen(false); setSearchQuery(''); }}
-                      className="p-1 text-[var(--sv-text-muted)] hover:text-[var(--sv-text-primary)]"
+                      className="p-1 text-neutral-400 hover:text-white"
                       aria-label="Close search"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -230,10 +232,10 @@ export default function Navbar() {
                   variant="ghost"
                   onPress={() => setSearchOpen(true)}
                   id="mobile-search-btn"
-                  className="p-2 text-[var(--sv-text-secondary)] hover:text-white"
+                  className="p-2 text-neutral-400 hover:text-white"
                   aria-label="Open search"
                 >
-                  <Search className="w-4.5 h-4.5" />
+                  <Search className="w-4 h-4" />
                 </Button>
               )}
             </div>
@@ -245,17 +247,17 @@ export default function Navbar() {
             <button
               onClick={() => setActiveProfile(activeProfile === 'Kids' ? 'Adult' : 'Kids')}
               id="navbar-kids-switcher"
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-black transition-all cursor-pointer shadow-md active:scale-95 shrink-0 ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer shadow-sm active:scale-95 shrink-0 ${
                 kidsMode
-                  ? 'bg-gradient-to-r from-emerald-500/25 via-teal-500/20 to-emerald-600/25 border-emerald-500/50 text-emerald-300 shadow-emerald-950/40'
-                  : 'bg-white/5 border-white/10 text-gray-300 hover:text-white hover:bg-white/10'
+                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                  : 'bg-white/5 border-white/10 text-neutral-300 hover:text-white hover:bg-white/10'
               }`}
               title={kidsMode ? "Switch to Adult Mode" : "Switch to Kids Mode"}
             >
               {kidsMode ? (
                 <>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                  <span>🧒 Kids Mode</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                  <span>Kids Mode</span>
                 </>
               ) : (
                 <>

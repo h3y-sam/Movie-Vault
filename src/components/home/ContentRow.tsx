@@ -17,9 +17,9 @@ interface ContentRowProps {
 }
 
 const ACCENT_STYLES = {
-  red:    { dot: 'bg-[var(--sv-red)]',   text: 'text-[var(--sv-red)]',   seeAll: 'text-[var(--sv-red)] hover:text-[#f43f5e]' },
-  purple: { dot: 'bg-[var(--sv-violet)]', text: 'text-[var(--sv-violet)]', seeAll: 'text-[var(--sv-violet)] hover:text-[#a78bfa]' },
-  gold:   { dot: 'bg-[var(--sv-gold)]',   text: 'text-[var(--sv-gold)]',   seeAll: 'text-[var(--sv-gold)] hover:text-[#fbbf24]'  },
+  red:    { dot: 'bg-red-600', text: 'text-white', seeAll: 'text-neutral-400 hover:text-white' },
+  purple: { dot: 'bg-violet-400', text: 'text-white', seeAll: 'text-neutral-400 hover:text-white' },
+  gold:   { dot: 'bg-amber-400', text: 'text-white', seeAll: 'text-neutral-400 hover:text-white' },
 };
 
 export default function ContentRow({ title, items, seeAllHref, accent = 'purple' }: ContentRowProps) {
@@ -55,7 +55,7 @@ export default function ContentRow({ title, items, seeAllHref, accent = 'purple'
         <div className="flex items-center gap-2.5">
           {/* Accent indicator */}
           <span className={`w-1 h-5 rounded-full ${styles.dot} shadow-[0_0_8px_currentColor] opacity-80`} aria-hidden="true" />
-          <h2 className="text-sm md:text-base font-extrabold text-[var(--sv-text-primary)] tracking-wide uppercase">
+          <h2 className="text-base md:text-lg font-semibold text-[var(--sv-text-primary)] tracking-tight">
             {cleanTitle}
           </h2>
         </div>
@@ -63,7 +63,7 @@ export default function ContentRow({ title, items, seeAllHref, accent = 'purple'
         {seeAllHref && (
           <Link
             href={seeAllHref}
-            className={`group flex items-center gap-1 text-[11px] font-bold tracking-widest uppercase transition-colors duration-200 ${styles.seeAll}`}
+            className={`group flex items-center gap-1 text-xs font-medium transition-colors duration-200 ${styles.seeAll}`}
           >
             See All
             <ArrowRight className="w-3 h-3 transition-transform duration-200 group-hover:translate-x-0.5" />

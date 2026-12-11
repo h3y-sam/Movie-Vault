@@ -82,7 +82,7 @@ export default async function BrowsePage() {
         <ContinueWatchingRow />
 
         <ContentRow
-          title="🔥 Trending Now"
+          title="Trending Now"
           items={trending}
           seeAllHref="/movies"
           accent="red"
@@ -102,7 +102,7 @@ export default async function BrowsePage() {
 
         {sciFi.length > 0 && (
           <ContentRow
-            title="🚀 Sci-Fi & Superhero Blockbusters"
+            title="Sci-Fi & Superhero Blockbusters"
             items={sciFi}
             seeAllHref="/movies"
             accent="red"
@@ -118,7 +118,7 @@ export default async function BrowsePage() {
 
         {horror.length > 0 && (
           <ContentRow
-            title="🎃 Horror & Thriller Night"
+            title="Horror & Thriller Night"
             items={horror}
             seeAllHref="/movies"
             accent="red"
@@ -134,7 +134,7 @@ export default async function BrowsePage() {
 
         {kDrama.length > 0 && (
           <ContentRow
-            title="⛩️ K-Drama & Asian Hits"
+            title="K-Drama & Asian Hits"
             items={kDrama}
             seeAllHref="/series"
             accent="purple"
@@ -143,7 +143,7 @@ export default async function BrowsePage() {
 
         {comedy.length > 0 && (
           <ContentRow
-            title="😂 Laugh Out Loud Comedies"
+            title="Laugh Out Loud Comedies"
             items={comedy}
             seeAllHref="/movies"
             accent="red"
@@ -151,7 +151,7 @@ export default async function BrowsePage() {
         )}
 
         <ContentRow
-          title="🎌 Anime"
+          title="Anime Hits"
           items={anime}
           seeAllHref="/anime"
           accent="purple"
@@ -159,7 +159,7 @@ export default async function BrowsePage() {
 
         {romance.length > 0 && (
           <ContentRow
-            title="❤️ Romantic Favorites"
+            title="Romantic Favorites"
             items={romance}
             seeAllHref="/movies"
             accent="red"
@@ -168,7 +168,7 @@ export default async function BrowsePage() {
 
         {family.length > 0 && (
           <ContentRow
-            title="🍿 Family & Animation Magic"
+            title="Family & Animation Magic"
             items={family}
             seeAllHref="/movies"
             accent="gold"

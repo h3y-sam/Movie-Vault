@@ -339,16 +339,14 @@ export default function DetailPage({ params }: DetailPageProps) {
 
             {/* ── Actions Bar ── */}
             <div className="flex items-center gap-3 mb-6 flex-wrap">
-              <Button
-                size="lg"
-                className="bg-amber-400 hover:bg-amber-500 text-black font-black text-sm px-7 py-3 rounded-full shadow-lg shadow-amber-500/20 flex items-center gap-2"
+              <Link
+                href={`/watch/${mediaType}/${item.id}?play=true`}
+                className="bg-red-600 hover:bg-red-700 text-white font-extrabold text-sm px-7 py-3.5 rounded-full shadow-lg shadow-red-600/30 flex items-center gap-2 transition-all cursor-pointer"
                 id="detail-action-play"
               >
-                <Link href={`/watch/${mediaType}/${item.id}?play=true`} className="flex items-center gap-2 w-full h-full">
-                  <Play className="w-5 h-5 fill-black text-black" />
-                  Watch Now
-                </Link>
-              </Button>
+                <Play className="w-5 h-5 fill-white text-white" />
+                Watch Now
+              </Link>
               
               <DownloadModal
                 title={title}
@@ -358,12 +356,11 @@ export default function DetailPage({ params }: DetailPageProps) {
 
               <Button
                 onPress={toggleWatchlist}
-                variant={inList ? 'secondary' : 'ghost'}
                 size="lg"
                 id="detail-action-watchlist"
-                className={`font-bold rounded-full transition-all duration-200 ${
+                className={`font-semibold text-xs px-5 py-3 rounded-full transition-all duration-200 cursor-pointer ${
                   inList
-                    ? 'bg-[var(--sv-violet)] text-white shadow-[0_0_12px_rgba(139,92,246,0.2)]'
+                    ? 'bg-white text-black font-extrabold shadow-sm'
                     : 'bg-white/10 text-white border border-white/10 hover:bg-white/20'
                 }`}
               >

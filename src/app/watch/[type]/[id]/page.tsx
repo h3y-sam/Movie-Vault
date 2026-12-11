@@ -1,11 +1,10 @@
 'use client';
 // StreamVault Watch Player Component - Clean Google Meet Watch Together Integration
 
-import { use, useState, useEffect, useRef } from 'react';
+import { use, useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, AlertCircle, ExternalLink, Play, Plus, Check, Loader2, Film, Tv, Search, ArrowUpDown, Volume2, VolumeX, ArrowRight, ChevronDown, Download, Users, Maximize2, PictureInPicture2, X, Star, ShieldAlert, Lightbulb, Sparkles, Flame, Zap, Radio } from 'lucide-react';
-import { STREAM_SOURCES, StreamSource } from '@/lib/constants';
 import { useWatchlistStore } from '@/store/watchlistStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { checkIsAdultContent } from '@/lib/ageRating';
@@ -13,10 +12,12 @@ import GoogleMeetModal from '@/components/content/GoogleMeetModal';
 import DownloadModal from '@/components/content/DownloadModal';
 import AmbientGlow from '@/components/player/AmbientGlow';
 import QuickEpisodeBar from '@/components/player/QuickEpisodeBar';
-import { preconnectStreamDomains, getServerSpeedBadge } from '@/lib/serverPredictor';
+import { findFastestServer, getNextWorkingServerIndex, preconnectStreamDomains, getServerSpeedBadge } from '@/lib/serverPredictor';
 import { useUserStatsStore } from '@/store/userStatsStore';
 import { Button, Chip, Card, Input, Tooltip, toast } from '@heroui/react';
 import { getImageUrl, tmdb } from '@/lib/tmdb';
+import { PersonalPlayer } from '@/components/player/PersonalPlayer';
+import { PROVIDER_REGISTRY } from '@/lib/providers/streamRegistry';
 
 interface WatchPageProps {
   params: Promise<{ type: string; id: string }>;
@@ -26,8 +27,6 @@ export default function WatchPage({ params }: WatchPageProps) {
   const resolvedParams = use(params);
   const { type, id } = resolvedParams;
   const numericId = parseInt(id);
-
-  const sources = type === 'movie' ? STREAM_SOURCES.movie : STREAM_SOURCES.tv;
 
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
@@ -43,6 +42,42 @@ export default function WatchPage({ params }: WatchPageProps) {
   const [episode, setEpisode] = useState(1);
   const [selectedDub, setSelectedDub] = useState('Hindi');
 
+  const sources = useMemo(
+    () => PROVIDER_REGISTRY.map((provider) => ({
+      name: provider.name,
+      url: (tmdbId: number, seasonNumber?: number, episodeNumber?: number) =>
+        provider.getUrl(
+          tmdbId,
+          type === 'tv' ? 'tv' : 'movie',
+          seasonNumber,
+          episodeNumber,
+          selectedDub
+        ),
+    })),
+    [type, selectedDub]
+  );
+
+  useEffect(() => {
+    if (!mounted || !Number.isFinite(numericId) || numericId <= 0) return;
+
+    let cancelled = false;
+
+    findFastestServer(
+      sources,
+      numericId,
+      type === 'tv' ? season : undefined,
+      type === 'tv' ? episode : undefined
+    ).then((winner) => {
+      if (!cancelled) {
+        setActiveSource(winner.index);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mounted, numericId, type, season, episode, sources]);
+
   const [title, setTitle] = useState('Loading...');
   const [mediaDetail, setMediaDetail] = useState<any>(null);
 
@@ -56,6 +91,23 @@ export default function WatchPage({ params }: WatchPageProps) {
   const [hasError, setHasError] = useState(false);
   const [similar, setSimilar] = useState<any[]>([]);
 
+
+  const [unhealthyServers, setUnhealthyServers] = useState<Record<number, boolean>>({});
+  const [serverFailoverWarning, setServerFailoverWarning] = useState(false);
+  const failoverTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Switch to next available server if current server fails, is missing media, or times out
+  const switchToNextWorkingServer = () => {
+    setActiveSource((prev) => {
+      const nextUnhealthy = { ...unhealthyServers, [prev]: true };
+      setUnhealthyServers(nextUnhealthy);
+      const nextIdx = getNextWorkingServerIndex(sources.length, prev, nextUnhealthy);
+      toast.info(`⚡ Switched to next server: ${sources[nextIdx]?.name || 'Server'}`);
+      return nextIdx;
+    });
+    setServerFailoverWarning(false);
+    setIframeLoading(true);
+  };
 
   // Search & Sort episodes states
   const [episodeSearch, setEpisodeSearch] = useState('');
@@ -233,7 +285,6 @@ export default function WatchPage({ params }: WatchPageProps) {
   // Auto-switch failover states
   const [autoSwitch, setAutoSwitch] = useState(true);
   const [consecutiveTimeouts, setConsecutiveTimeouts] = useState(0);
-  const failoverTimerRef = useRef<any>(null);
 
   const [clickShieldActive, setClickShieldActive] = useState(false);
   const clickShieldRef = useRef<HTMLDivElement>(null);
@@ -303,14 +354,18 @@ export default function WatchPage({ params }: WatchPageProps) {
     setIframeLoading(true);
     setClickShieldActive(true);
     setHasError(false);
+    setServerFailoverWarning(false);
+
     const dismissTimer = setTimeout(() => {
       setIframeLoading(false);
-    }, 2500);
+    }, 2200);
 
     if (failoverTimerRef.current) clearTimeout(failoverTimerRef.current);
+
+    // After 6s, surface failover warning bar option if stream hasn't responded
     failoverTimerRef.current = setTimeout(() => {
-      toast.warning('Stream taking longer than usual. If playback fails, please switch servers below!');
-    }, 12000);
+      setServerFailoverWarning(true);
+    }, 6000);
 
     return () => {
       clearTimeout(dismissTimer);
@@ -498,61 +553,94 @@ export default function WatchPage({ params }: WatchPageProps) {
         </div>
       )}
       {!isPlaying ? (
-        <div className="max-w-[1440px] mx-auto px-6 md:px-10 lg:px-16 space-y-8" style={{ paddingTop: '100px', paddingBottom: '2rem' }}>
-          <div className="glass-card p-6 md:p-8 rounded-3xl space-y-6">
+        <div className="max-w-[1440px] mx-auto px-6 md:px-10 lg:px-16 space-y-8" style={{ paddingTop: 'calc(var(--sv-navbar-height) + 2rem)', paddingBottom: '2.5rem' }}>
+          {/* Unboxed Cinematic Hero Content */}
+          <div className="relative z-10 space-y-5 max-w-3xl animate-fade-in">
             <div className="flex items-center gap-3">
-              <Button
-                isIconOnly
-                size="sm"
-                variant="ghost"
-                onPress={() => window.history.back()}
-                className="w-9 h-9 min-w-0 rounded-full bg-white/10 hover:bg-white/20 text-white"
+              <button
+                onClick={() => window.history.back()}
+                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
                 aria-label="Back"
               >
                 <ArrowLeft className="w-4.5 h-4.5" />
-              </Button>
-              <h1 className="text-2xl md:text-3xl font-black text-white">{title}</h1>
+              </button>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                  {type === 'movie' ? 'Movie' : 'TV Series'}
+                </span>
+                {genresLabel && (
+                  <>
+                    <span className="text-neutral-600">•</span>
+                    <span className="text-xs font-medium text-neutral-300">{genresLabel}</span>
+                  </>
+                )}
+              </div>
             </div>
 
-            {/* Meta row */}
-            <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tight leading-tight drop-shadow-md">
+              {title}
+            </h1>
+
+            {/* Tagline */}
+            {mediaDetail?.tagline && (
+              <p className="text-sm sm:text-base italic text-neutral-400 font-medium">
+                "{mediaDetail.tagline}"
+              </p>
+            )}
+
+            {/* Refined Metadata Bar */}
+            <div className="flex items-center gap-3 text-xs sm:text-sm text-neutral-300 font-medium flex-wrap">
               {mediaDetail?.vote_average && (
-                <Chip size="sm" variant="soft" color="warning" className="font-bold">
-                  <span className="inline-flex items-center gap-1">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    {mediaDetail.vote_average.toFixed(1)} / 10
-                  </span>
-                </Chip>
+                <div className="flex items-center gap-1 text-amber-400 font-bold">
+                  <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                  <span>{mediaDetail.vote_average.toFixed(1)}</span>
+                </div>
               )}
-              {type === 'movie' ? (
-                <Chip size="sm" variant="soft" color="danger" className="font-bold uppercase">Movie</Chip>
-              ) : (
-                <Chip size="sm" variant="soft" color="accent" className="font-bold uppercase">Series</Chip>
+              {mediaDetail?.release_date && (
+                <>
+                  <span className="text-neutral-600">•</span>
+                  <span>{mediaDetail.release_date.split('-')[0]}</span>
+                </>
               )}
-              <span className="text-xs text-[var(--sv-text-muted)]">{genresLabel}</span>
+              {mediaDetail?.runtime && (
+                <>
+                  <span className="text-neutral-600">•</span>
+                  <span>{mediaDetail.runtime} mins</span>
+                </>
+              )}
             </div>
 
-            {/* Action buttons */}
-            <div className="flex items-center gap-3 flex-wrap pt-2">
+            {/* Overview / Description */}
+            {mediaDetail?.overview && (
+              <p className="text-xs sm:text-sm md:text-base text-neutral-300/90 leading-relaxed line-clamp-3 max-w-2xl font-normal">
+                {mediaDetail.overview}
+              </p>
+            )}
+
+            {/* Clear Action Button Hierarchy */}
+            <div className="flex items-center gap-3 flex-wrap pt-3">
+              {/* Primary CTA */}
               <Button
                 onPress={() => setIsPlaying(true)}
                 size="lg"
-                className="bg-[var(--sv-red)] hover:bg-[var(--sv-red-hover)] text-white font-bold shadow-lg shadow-red-900/30"
+                className="bg-red-600 hover:bg-red-700 text-white font-extrabold px-7 py-3 rounded-xl shadow-lg shadow-red-600/30 transition-all cursor-pointer"
               >
-                <Play className="w-4 h-4 fill-white" /> Play
+                <Play className="w-4 h-4 fill-white" /> Watch Now
               </Button>
 
+              {/* Watchlist */}
               <Button
                 onPress={toggleWatchlist}
                 isIconOnly
                 size="lg"
-                variant={inList ? 'secondary' : 'ghost'}
-                className={`rounded-xl border ${inList ? 'bg-[var(--sv-violet)] text-white' : 'border-white/20 bg-white/5 text-white'}`}
+                variant="ghost"
+                className={`rounded-xl border transition-all cursor-pointer ${inList ? 'bg-white text-black font-bold' : 'border-white/20 bg-white/5 text-white hover:bg-white/10'}`}
                 aria-label="Add to watchlist"
               >
                 {inList ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
               </Button>
 
+              {/* Download */}
               <DownloadModal
                 title={title}
                 mediaType={type as 'movie' | 'tv'}
@@ -562,24 +650,20 @@ export default function WatchPage({ params }: WatchPageProps) {
               />
 
               {type === 'tv' && (
-                <Button
-                  onPress={() => scrollToSection('episodes-section')}
-                  variant="outline"
-                  size="lg"
-                  className="border-white/20 text-white hover:bg-white/10"
+                <button
+                  onClick={() => scrollToSection('episodes-section')}
+                  className="px-4 py-2.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-white text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer"
                 >
                   <Tv className="w-4 h-4" /> Episodes
-                </Button>
+                </button>
               )}
 
-              <Button
-                onPress={() => scrollToSection('similars-section')}
-                variant="outline"
-                size="lg"
-                className="border-white/20 text-white hover:bg-white/10"
+              <button
+                onClick={() => scrollToSection('similars-section')}
+                className="px-4 py-2.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-white text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer"
               >
                 <Film className="w-4 h-4" /> Similars
-              </Button>
+              </button>
 
               <GoogleMeetModal title={title} mediaType={type as 'movie' | 'tv'} />
             </div>
@@ -589,9 +673,9 @@ export default function WatchPage({ params }: WatchPageProps) {
         /* Theatre Player Layout */
         <div className="max-w-6xl mx-auto px-4 md:px-6 w-full relative z-30" style={{ paddingTop: 'calc(var(--sv-navbar-height) + 2rem)', paddingBottom: '2.5rem' }}>
           {/* Header Controls & Title Bar */}
-          <div className="relative z-40 flex flex-col gap-3.5 mb-6 animate-fade-in">
-            {/* Top Title Line */}
-            <div className="flex items-center gap-3">
+          <div className="relative z-40 flex items-center justify-between gap-4 mb-6 flex-wrap animate-fade-in">
+            {/* Left: Back Button & Title */}
+            <div className="flex items-center gap-3 min-w-0">
               <Button
                 isIconOnly
                 size="sm"
@@ -612,7 +696,7 @@ export default function WatchPage({ params }: WatchPageProps) {
                     (title && title !== 'Loading...' && title !== 'Movie' && title !== 'TV Show' && title !== 'Unknown Title' ? title : '');
 
                   return displayTitle ? (
-                    <h1 className="text-xl md:text-2xl font-black dark:text-white text-gray-900 tracking-tight drop-shadow-md">
+                    <h1 className="text-xl md:text-2xl font-black dark:text-white text-gray-900 tracking-tight drop-shadow-md truncate">
                       {displayTitle}
                     </h1>
                   ) : (
@@ -620,69 +704,15 @@ export default function WatchPage({ params }: WatchPageProps) {
                   );
                 })()}
                 {type === 'tv' && (
-                  <Chip size="sm" variant="soft" color="accent" className="font-bold text-xs uppercase tracking-wider">
+                  <Chip size="sm" variant="soft" color="accent" className="font-bold text-xs uppercase tracking-wider shrink-0">
                     Season {season} · Episode {episode}
                   </Chip>
                 )}
               </div>
             </div>
 
-            {/* Server Category Filters & Dropdown Bar */}
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <div className="flex items-center gap-1.5 flex-wrap bg-[#101221] p-1 rounded-xl border border-white/10">
-                {(
-                  [
-                    { key: 'all', label: 'All' },
-                    { key: 'best', label: '⭐ Best' },
-                    { key: 'multilanguage', label: '🌐 Multi-Lang' },
-                    { key: 'hindi', label: '🇮🇳 Hindi' },
-                    { key: '4k', label: '⚡ 4K' },
-                    { key: 'premium', label: '💎 Premium' },
-                  ] as const
-                ).map((cat) => (
-                  <Button
-                    key={cat.key}
-                    size="sm"
-                    variant={serverCategory === cat.key ? 'secondary' : 'ghost'}
-                    onPress={() => setServerCategory(cat.key)}
-                    className={`px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all ${
-                      serverCategory === cat.key
-                        ? 'bg-red-600 text-white shadow-md'
-                        : 'text-gray-400 hover:text-white hover:bg-white/10'
-                    }`}
-                  >
-                    {cat.label}
-                  </Button>
-                ))}
-              </div>
-
-              <div className="relative">
-                <select
-                  value={activeSource}
-                  onChange={(e) => {
-                    const newIdx = parseInt(e.target.value);
-                    setActiveSource(newIdx);
-                    toast.success(`Switched to ${sources[newIdx]?.name}`);
-                  }}
-                  className="bg-[#141727] dark:bg-[#141727] border border-red-500/40 text-white rounded-xl pl-8 pr-9 py-2 text-xs font-bold outline-none cursor-pointer hover:bg-[#1a1e35] appearance-none transition-all duration-200 shadow-lg shadow-red-950/30"
-                >
-                  {sources
-                    .map((s, originalIndex) => ({ ...s, originalIndex }))
-                    .filter((s) => {
-                      if (serverCategory === 'all') return true;
-                      const cats = getServerCategory(s.name);
-                      return cats.includes(serverCategory as any);
-                    })
-                    .map((s) => (
-                      <option key={s.name} value={s.originalIndex} className="bg-[#0b0c15] text-white py-1">
-                        {s.name} {getServerCategory(s.name).includes('multilanguage') ? '• [Multi-Language]' : ''}
-                      </option>
-                    ))}
-                </select>
-                <Radio className="w-3.5 h-3.5 text-red-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              </div>
-
+            {/* Right: Actions */}
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
               <GoogleMeetModal title={title} mediaType={type as 'movie' | 'tv'} />
 
               <Tooltip>
@@ -724,11 +754,11 @@ export default function WatchPage({ params }: WatchPageProps) {
             </div>
           </div>
 
-          <div className="relative w-full max-w-5xl mx-auto mt-12 md:mt-16 flex flex-col items-center">
+          <div className="relative w-full max-w-5xl mx-auto flex flex-col items-center">
             <AmbientGlow backdropPath={mediaDetail?.backdrop_path} posterPath={mediaDetail?.poster_path} />
             <div
               ref={playerContainerRef}
-              className="relative z-10 w-full aspect-video rounded-3xl md:rounded-[36px] overflow-hidden isolate transform-gpu border border-white/15 shadow-[0_15px_60px_rgba(0,0,0,0.9)] bg-black"
+              className="relative z-10 w-full aspect-video rounded-2xl md:rounded-3xl overflow-hidden isolate transform-gpu bg-transparent"
             >
               {isRestrictedInKids ? (
                 <div className="absolute inset-0 z-50 bg-[#07080d] flex flex-col items-center justify-center p-6 text-center animate-fade-in">
@@ -758,76 +788,44 @@ export default function WatchPage({ params }: WatchPageProps) {
                   </div>
                 </div>
               ) : (
-                <div className="relative w-full h-full bg-black">
-                  {iframeLoading && (
-                    <div
-                      onClick={() => setIframeLoading(false)}
-                      className="absolute inset-0 bg-[#0b0b0f]/90 flex flex-col items-center justify-center z-10 p-4 text-center cursor-pointer"
-                      title="Click to dismiss loading screen"
-                    >
-                      <Loader2 className="w-10 h-10 text-[var(--sv-red)] animate-spin mb-3" />
-                      <p className="text-sm text-white font-semibold">Resolving stream link...</p>
-                      <p className="text-xs text-[#9ca3af] mt-1 font-medium">Source: {currentSource.name}</p>
-                      <div className="mt-4 px-4 py-2 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center gap-2 text-xs font-bold text-amber-300 shadow-lg max-w-sm">
-                        <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
-                        <span>If video fails or buffers, please switch to another server below!</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {clickShieldActive && !iframeLoading && (
-                    <div
-                      ref={clickShieldRef}
-                      className="absolute inset-0 z-20 cursor-pointer"
-                      style={{ background: 'transparent' }}
-                      title="Click to start player"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setClickShieldActive(false);
-                      }}
-                    />
-                  )}
-
-                  <iframe
-                    src={embedUrl}
-                    className="w-full h-full border-none absolute inset-0"
-                    allowFullScreen
-                    referrerPolicy="no-referrer"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                    onLoad={() => {
-                      setIframeLoading(false);
-                      if (failoverTimerRef.current) {
-                        clearTimeout(failoverTimerRef.current);
-                        failoverTimerRef.current = null;
-                      }
-                    }}
-                  />
-
-                  {/* Ad-zone ghost shield */}
-                  {!iframeLoading && (
-                    <>
-                      <div className="absolute top-0 left-0 right-0 h-10 z-30" style={{ pointerEvents: 'all' }}
-                        onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} />
-                      <div className="absolute bottom-0 left-0 right-0 h-10 z-30" style={{ pointerEvents: 'all' }}
-                        onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} />
-                      <div className="absolute top-10 bottom-10 left-0 w-8 z-30" style={{ pointerEvents: 'all' }}
-                        onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} />
-                      <div className="absolute top-10 bottom-10 right-0 w-8 z-30" style={{ pointerEvents: 'all' }}
-                        onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} />
-                    </>
-                  )}
-
-                </div>
+                <PersonalPlayer
+                  embedUrl={embedUrl}
+                  title={title}
+                  serverName={currentSource.name}
+                  onIframeLoad={() => {
+                    setIframeLoading(false);
+                    if (failoverTimerRef.current) {
+                      clearTimeout(failoverTimerRef.current);
+                      failoverTimerRef.current = null;
+                    }
+                  }}
+                  iframeLoading={iframeLoading}
+                  onDismissLoading={() => setIframeLoading(false)}
+                  serverFailoverWarning={serverFailoverWarning}
+                  onDismissFailover={() => setServerFailoverWarning(false)}
+                  onSwitchServer={switchToNextWorkingServer}
+                  clickShieldActive={clickShieldActive}
+                  clickShieldRef={clickShieldRef}
+                  onDeactivateClickShield={() => setClickShieldActive(false)}
+                  availableServers={sources.map((s, idx) => ({
+                    id: String(idx),
+                    name: s.name,
+                    url: type === 'movie' ? s.url(numericId) : s.url(numericId, season, episode),
+                    languages: s.name.toLowerCase().includes('hindi') ? ['Hindi', 'English']
+                      : s.name.toLowerCase().includes('multi') ? ['Multi-Lang']
+                      : ['English'],
+                  }))}
+                  onSelectServer={(_url, _name) => {
+                    const idx = sources.findIndex((s) => s.name === _name);
+                    if (idx !== -1) {
+                      setActiveSource(idx);
+                      setIframeLoading(true);
+                    }
+                  }}
+                />
               )}
             </div>
 
-            {/* Ultra Small Minimal Server Tag OUTSIDE the player window (Bottom Right) */}
-            <div className="w-full flex justify-end mt-2 px-1">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/60 border border-white/15 text-[10px] font-bold text-emerald-400 tracking-tight shadow-md backdrop-blur-md">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span>{currentSource?.name || 'Server 1'}</span>
-              </span>
-            </div>
           </div>
 
           {type === 'tv' && (
@@ -851,21 +849,7 @@ export default function WatchPage({ params }: WatchPageProps) {
       <div className="max-w-[1440px] mx-auto px-6 md:px-10 lg:px-16 mb-24" style={{ marginTop: '1.5rem', paddingTop: '1rem' }}>
         <div className="max-w-4xl mx-auto space-y-8">
           {isPlaying && (
-            <Card variant="transparent" className="glass-card flex flex-col gap-4 p-5 border border-amber-500/20 bg-gradient-to-b from-amber-500/[0.04] via-transparent to-transparent">
-              {/* Highlighted Server Advisory Banner */}
-              <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 shadow-md">
-                <AlertCircle className="w-5 h-5 text-amber-400 shrink-0" />
-                <div className="text-xs leading-relaxed font-medium">
-                  <div className="flex items-center gap-1.5 font-black text-amber-400 uppercase tracking-wide">
-                    <Lightbulb className="w-4 h-4 text-amber-400 shrink-0" />
-                    <span>Video Not Playing or Movie Not Found?</span>
-                  </div>
-                  <p className="text-white/80 text-[11px] mt-0.5">
-                    If your current server buffers or fails to load, simply use the <strong className="text-amber-300 font-bold underline decoration-amber-400">Server Selector Dropdown at the top-right of the player</strong> to switch to another mirror instantly.
-                  </p>
-                </div>
-              </div>
-
+            <div className="flex flex-col gap-3 p-4 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-md">
               {/* Conditional DUB Audio Language Controls */}
               {(() => {
                 const currentNameLower = (currentSource?.name || '').toLowerCase();
@@ -881,38 +865,36 @@ export default function WatchPage({ params }: WatchPageProps) {
                 if (!supportsDub) return null;
 
                 return (
-                  <div className="flex flex-col gap-2 pt-2 border-t border-white/5">
+                  <div className="flex flex-col gap-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] text-[var(--sv-red)] font-black uppercase tracking-widest flex items-center gap-1.5">
-                        <span>DUB Audio Language</span>
-                        <span className="text-[9px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded border border-emerald-500/30 font-bold lowercase tracking-normal">
-                          {currentSource.name} supported
+                      <span className="text-[11px] text-white/80 font-bold uppercase tracking-wider flex items-center gap-2">
+                        <span>Audio Language</span>
+                        <span className="text-[10px] bg-red-500/15 text-red-400 px-2 py-0.5 rounded-full border border-red-500/30 font-semibold normal-case">
+                          {currentSource.name}
                         </span>
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {['Hindi', 'English', 'Tamil', 'Telugu', 'Spanish', 'French'].map((dub) => (
-                        <Button
+                        <button
                           key={dub}
-                          onPress={() => {
+                          onClick={() => {
                             setSelectedDub(dub);
-                            toast.success(`Audio set to ${dub} on ${currentSource.name}`);
+                            toast.success(`Audio set to ${dub}`);
                           }}
-                          size="sm"
-                          variant={selectedDub === dub ? 'secondary' : 'ghost'}
-                          className={`rounded-full text-[10px] font-bold uppercase tracking-wider ${selectedDub === dub
-                            ? 'bg-[var(--sv-red)] text-white shadow-md'
-                            : 'bg-[var(--sv-border)] text-[var(--sv-text-secondary)] hover:text-white'
+                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${selectedDub === dub
+                            ? 'bg-red-600 text-white shadow-md shadow-red-600/30'
+                            : 'bg-white/5 text-white/70 hover:bg-white/10 hover:text-white border border-white/5'
                             }`}
                         >
                           {dub}
-                        </Button>
+                        </button>
                       ))}
                     </div>
                   </div>
                 );
               })()}
-            </Card>
+            </div>
           )}
 
           {/* Netfilm Style Direct Video Downloader Banner */}

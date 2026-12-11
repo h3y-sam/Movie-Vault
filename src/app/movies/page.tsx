@@ -275,10 +275,10 @@ function MoviesContent() {
               onPress={() => setSelectedGenre('all')}
               size="sm"
               variant={selectedGenre === 'all' ? 'primary' : 'ghost'}
-              className={`shrink-0 rounded-full text-xs font-black uppercase tracking-wider ${
+              className={`shrink-0 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
                 selectedGenre === 'all'
-                  ? 'bg-[var(--sv-red)] text-white shadow-lg shadow-red-900/30'
-                  : 'bg-white/[0.05] border border-white/[0.05] text-[var(--sv-text-secondary)] hover:text-white'
+                  ? 'bg-red-600 text-white shadow-sm shadow-red-600/30'
+                  : 'bg-white/5 border border-white/5 text-neutral-400 hover:text-white hover:bg-white/10'
               }`}
             >
               All
@@ -289,10 +289,10 @@ function MoviesContent() {
                 onPress={() => setSelectedGenre(id)}
                 size="sm"
                 variant={selectedGenre === id ? 'primary' : 'ghost'}
-                className={`shrink-0 rounded-full text-xs font-black uppercase tracking-wider ${
+                className={`shrink-0 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
                   selectedGenre === id
-                    ? 'bg-[var(--sv-red)] text-white shadow-lg shadow-red-900/30'
-                    : 'bg-white/[0.05] border border-white/[0.05] text-[var(--sv-text-secondary)] hover:text-white'
+                    ? 'bg-red-600 text-white shadow-sm shadow-red-600/30'
+                    : 'bg-white/5 border border-white/5 text-neutral-400 hover:text-white hover:bg-white/10'
                 }`}
               >
                 {name}

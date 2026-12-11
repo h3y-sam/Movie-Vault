@@ -177,7 +177,10 @@ export const STREAM_SOURCES: { movie: StreamSource[]; tv: StreamSource[] } = {
       name: 'Server 29 (VidSrc Hair)',
       url: (tmdbId: number) => `https://vidsrc.hair/embed/movie/${tmdbId}`,
     },
-
+    {
+      name: 'Torrentio P2P Gateway',
+      url: (tmdbId: number) => `https://torrentio.strem.fun/stream/movie/${tmdbId}.json`,
+    },
   ],
   tv: [
     {
@@ -288,7 +291,11 @@ export const STREAM_SOURCES: { movie: StreamSource[]; tv: StreamSource[] } = {
       url: (tmdbId: number, s?: number, e?: number) =>
         `https://vidsrc.hair/embed/tv/${tmdbId}/${s}/${e}`,
     },
-
+    {
+      name: 'Torrentio P2P Gateway',
+      url: (tmdbId: number, s?: number, e?: number) =>
+        `https://torrentio.strem.fun/stream/series/${tmdbId}:${s}:${e}.json`,
+    },
   ],
 };
 

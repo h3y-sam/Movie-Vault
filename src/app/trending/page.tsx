@@ -40,62 +40,60 @@ export default function TrendingPage() {
   }, [timeWindow, mediaType, kidsMode]);
 
   return (
-    <div className="min-h-screen bg-[#03040a] text-white pt-24 pb-20 px-4 sm:px-6 md:px-10 lg:px-16 max-w-[1536px] mx-auto">
-      {/* Page Header Banner */}
-      <div className="relative mb-10 p-6 md:p-10 rounded-3xl overflow-hidden bg-gradient-to-r from-rose-950/40 via-red-950/20 to-black/60 border border-rose-500/20 shadow-2xl">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-rose-600/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-black uppercase tracking-wider shadow-lg">
-            <Flame className="w-4 h-4 text-rose-500 animate-bounce" />
-            <span>Hot Right Now</span>
+    <div className="min-h-screen bg-[var(--sv-bg-primary)] text-white pt-24 pb-20 px-4 sm:px-6 md:px-10 lg:px-16 max-w-[1536px] mx-auto">
+      {/* Integrated Cinematic Header */}
+      <div className="relative mb-10 space-y-4">
+        <div className="flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+          <span className="text-xs font-bold uppercase tracking-widest text-red-500">Hot Right Now</span>
+        </div>
+
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-white tracking-tight">
+          Trending Today & This Week
+        </h1>
+        <p className="text-sm md:text-base text-neutral-400 max-w-2xl font-normal leading-relaxed">
+          Discover what millions of viewers around the world are watching right now across Movies and TV Shows.
+        </p>
+
+        {/* Refined Segmented Filter Control */}
+        <div className="flex flex-wrap items-center gap-4 pt-3">
+          <div className="flex items-center p-1 rounded-full bg-white/[0.04] border border-white/10">
+            <button
+              onClick={() => setTimeWindow('day')}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                timeWindow === 'day'
+                  ? 'bg-white text-black font-extrabold shadow-sm'
+                  : 'text-neutral-400 hover:text-white'
+              }`}
+            >
+              Trending Today
+            </button>
+            <button
+              onClick={() => setTimeWindow('week')}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                timeWindow === 'week'
+                  ? 'bg-white text-black font-extrabold shadow-sm'
+                  : 'text-neutral-400 hover:text-white'
+              }`}
+            >
+              Trending This Week
+            </button>
           </div>
-          <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight">
-            Trending Today & This Week
-          </h1>
-          <p className="text-sm md:text-base text-gray-400 max-w-2xl font-medium">
-            Discover what millions of viewers around the world are watching right now across Movies and TV Shows.
-          </p>
 
-          {/* Quick Filter Bar */}
-          <div className="flex flex-wrap items-center gap-3 pt-4">
-            <div className="flex items-center p-1 rounded-2xl bg-black/60 border border-white/10">
+          <div className="flex items-center p-1 rounded-full bg-white/[0.04] border border-white/10">
+            {(['all', 'movie', 'tv'] as const).map((type) => (
               <button
-                onClick={() => setTimeWindow('day')}
-                className={`px-4 py-1.5 rounded-xl text-xs font-black transition-all ${
-                  timeWindow === 'day'
-                    ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-md'
-                    : 'text-gray-400 hover:text-white'
+                key={type}
+                onClick={() => setMediaType(type)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                  mediaType === type
+                    ? 'bg-red-600 text-white font-extrabold shadow-sm shadow-red-600/30'
+                    : 'text-neutral-400 hover:text-white'
                 }`}
               >
-                🔥 Trending Today
+                {type === 'all' ? 'All' : type === 'movie' ? 'Movies' : 'TV Shows'}
               </button>
-              <button
-                onClick={() => setTimeWindow('week')}
-                className={`px-4 py-1.5 rounded-xl text-xs font-black transition-all ${
-                  timeWindow === 'week'
-                    ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-md'
-                    : 'text-gray-400 hover:text-white'
-                }`}
-              >
-                📅 Trending This Week
-              </button>
-            </div>
-
-            <div className="flex items-center p-1 rounded-2xl bg-black/60 border border-white/10">
-              {(['all', 'movie', 'tv'] as const).map((type) => (
-                <button
-                  key={type}
-                  onClick={() => setMediaType(type)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold uppercase transition-all ${
-                    mediaType === type
-                      ? 'bg-white/15 text-white border border-white/20'
-                      : 'text-gray-400 hover:text-white'
-                  }`}
-                >
-                  {type === 'all' ? 'All Content' : type === 'movie' ? 'Movies Only' : 'TV Shows Only'}
-                </button>
-              ))}
-            </div>
+            ))}
           </div>
         </div>
       </div>

@@ -219,21 +219,21 @@ export default function UserStatsModal({ triggerText = 'Stats & Badges', trigger
 
   return (
     <>
-      <Button
-        onPress={() => setIsOpen(true)}
+      <button
+        onClick={() => setIsOpen(true)}
         className={
           triggerClassName ||
-          'bg-gradient-to-r from-amber-600 via-yellow-600 to-amber-700 hover:from-amber-500 hover:to-yellow-500 text-white font-bold px-3 py-1.5 rounded-xl shadow-md border border-amber-400/30 flex items-center gap-1.5 text-xs transition-all active:scale-95 cursor-pointer'
+          'bg-white/5 hover:bg-white/10 text-neutral-300 hover:text-white border border-white/10 text-xs font-bold px-3 py-1.5 rounded-full shadow-sm flex items-center gap-1.5 transition-all cursor-pointer'
         }
       >
-        <Trophy className="w-3.5 h-3.5 text-yellow-300" />
+        <Trophy className="w-3.5 h-3.5 text-amber-400" />
         <span>{triggerText}</span>
         {mounted && unlockedCount > 0 && (
-          <span className="bg-amber-400 text-black font-black text-[10px] px-1.5 py-0.2 rounded-full">
+          <span className="bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-black px-1.5 py-0.2 rounded-full">
             {unlockedCount}
           </span>
         )}
-      </Button>
+      </button>
 
       {mounted && typeof document !== 'undefined' ? createPortal(modalContent, document.body) : null}
     </>

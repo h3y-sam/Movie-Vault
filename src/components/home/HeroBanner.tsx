@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Play, Info, Star, Volume2, VolumeX } from 'lucide-react';
+import { Play, Info, Star } from 'lucide-react';
 import { MediaItem } from '@/types/tmdb.types';
 import { getBackdropUrl } from '@/lib/tmdb';
 import { GENRE_MAP, TV_GENRE_MAP } from '@/lib/constants';
@@ -68,15 +68,15 @@ export default function HeroBanner({ items = [] }: HeroBannerProps) {
         <div className="absolute inset-0 z-0">
           <div
             className={`absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-700 ease-in-out ${
-              fadeState === 'in' ? 'opacity-55 md:opacity-70' : 'opacity-0'
+              fadeState === 'in' ? 'opacity-70 md:opacity-90' : 'opacity-0'
             }`}
             style={{ backgroundImage: `url(${getBackdropUrl(currentItem.backdrop_path, 'original')})` }}
           />
 
           {/* Multi-layer vignette */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[var(--sv-bg-primary)] via-[var(--sv-bg-primary)]/50 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[var(--sv-bg-primary)] via-[var(--sv-bg-primary)]/35 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-b from-[var(--sv-bg-primary)]/60 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[var(--sv-bg-primary)] via-[var(--sv-bg-primary)]/35 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[var(--sv-bg-primary)] via-[var(--sv-bg-primary)]/25 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[var(--sv-bg-primary)]/30 via-transparent to-transparent" />
         </div>
       )}
 
@@ -115,7 +115,7 @@ export default function HeroBanner({ items = [] }: HeroBannerProps) {
 
           {/* Title */}
           <h1
-            className={`text-4xl sm:text-5xl md:text-[3.75rem] lg:text-7xl font-black tracking-tight leading-[1.08] mb-5 text-[var(--sv-text-primary)] text-shadow-hero ${transitionCls}`}
+            className={`text-4xl sm:text-5xl md:text-[3.5rem] lg:text-6xl font-bold tracking-tight leading-[1.08] mb-5 text-[var(--sv-text-primary)] text-shadow-hero ${transitionCls}`}
             style={{ transitionDelay: '60ms' }}
           >
             {title}
@@ -155,11 +155,11 @@ export default function HeroBanner({ items = [] }: HeroBannerProps) {
             </div>
           )}
 
-          {/* Overview */}
+          {/* Description */}
           {currentItem?.overview && (
             <p
-              className={`text-[var(--sv-text-secondary)] text-sm md:text-base max-w-2xl mb-9 leading-relaxed line-clamp-3 ${transitionCls}`}
-              style={{ transitionDelay: '180ms' }}
+              className={`text-xs sm:text-sm md:text-base text-neutral-300/90 leading-relaxed max-w-xl line-clamp-2 md:line-clamp-3 mb-6 font-normal ${transitionCls}`}
+              style={{ transitionDelay: '120ms' }}
             >
               {currentItem.overview}
             </p>
@@ -168,36 +168,25 @@ export default function HeroBanner({ items = [] }: HeroBannerProps) {
           {/* CTA Buttons */}
           {currentItem && (
             <div
-              className={`flex flex-wrap items-center gap-3 ${transitionCls}`}
-              style={{ transitionDelay: '240ms' }}
+              className={`flex items-center gap-3.5 flex-wrap ${transitionCls}`}
+              style={{ transitionDelay: '180ms' }}
             >
-              <Button
-                size="lg"
-                className="bg-[var(--sv-red)] hover:bg-[var(--sv-red-hover)] text-white font-bold shadow-lg shadow-red-900/30"
+              <Link
+                href={`/watch/${type}/${currentItem.id}?play=true`}
+                className="bg-red-600 hover:bg-red-700 text-white font-extrabold px-6 py-2.5 rounded-xl shadow-lg shadow-red-600/30 text-sm flex items-center gap-2 transition-all cursor-pointer"
                 id={`hero-play-${currentItem.id}`}
               >
-                <Link
-                  href={`/watch/${type}/${currentItem.id}?play=true`}
-                  className="flex items-center gap-2 w-full h-full"
-                >
-                  <Play className="w-4 h-4 fill-current" />
-                  Play Now
-                </Link>
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                className="border-white/20 text-white hover:bg-white/10 font-semibold backdrop-blur-sm"
+                <Play className="w-4 h-4 fill-white" />
+                Play Now
+              </Link>
+              <Link
+                href={`/watch/${type}/${currentItem.id}`}
+                className="bg-white/10 hover:bg-white/20 text-white font-bold px-5 py-2.5 rounded-xl border border-white/15 backdrop-blur-md text-sm flex items-center gap-2 transition-all cursor-pointer"
                 id={`hero-info-${currentItem.id}`}
               >
-                <Link
-                  href={`/detail/${type}/${currentItem.id}`}
-                  className="flex items-center gap-2 w-full h-full"
-                >
-                  <Info className="w-4 h-4" />
-                  More Info
-                </Link>
-              </Button>
+                <Info className="w-4 h-4" />
+                More Info
+              </Link>
             </div>
           )}
         </div>
