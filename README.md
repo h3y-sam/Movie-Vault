@@ -1,110 +1,147 @@
-# StreamVault (StremioTV) 🎬🍿
+# Heystream
 
-> A next-generation high-fidelity streaming media platform featuring 12+ multi-server failover providers, real-time synchronized **Watch Together** parties with WebRTC video/voice overlay, proprietary **Click Shield™** security protection, and Live TV channel aggregation.
+> Next.js streaming platform with multi-provider failover playback, TMDB metadata and synchronized Watch Together rooms.
 
----
+Next.js App Router streaming front-end that plays movies/TV through multiple embed/stream providers with automatic failover, uses TMDB metadata, and integrates Pusher for synchronized "Watch Together" parties plus Live TV channel aggregation. Companion folders in the project: `vault-player/` (standalone Next.js player app), `stream-box-master/` (Android/Gradle project) and `stremiotv-twa/` (Trusted Web Activity Android artifacts). Design and architecture docs were moved to `docs/` (`DESIGN.md`, `DOCUMENTATION.md`).
 
-## 🌟 Key Features
+## Features
 
-- **🎬 12+ Failover Stream Providers**: Automated health checking across 12+ backup servers (Peachify, StreamIMDB, VSEmbed, VidLink, VidKing, VidRock, Videasy, 2Embed, VidSrc, 111Movies, VidNest, EmbedMaster) with 99.9% uptime.
-- **👥 Watch Together Sync Rooms**: Synchronized video playback (play, pause, seek, host heartbeat drift correction) over Pusher WebSockets.
-- **📹 WebRTC P2P Video & Voice Chat**: Peer-to-peer face-cam overlays and mic audio directly rendered over the video player viewport.
-- **💬 Real-Time Chat & Floating Reactions**: Instant room text messaging and animated canvas emoji reactions (`❤️`, `😂`, `🔥`, `😮`, `💯`, `🎉`, `🍿`).
-- **🛡️ Click Shield™ Security Engine**: Intercepts popups, malicious window-hijacks, and click redirects on 3rd-party embed players without browser extensions.
-- **📺 Live TV Aggregator**: Multi-country M3U playlist parser streaming channels from India, US, UK, Canada, and Australia.
-- **🎧 Dual-Audio & Otaku Hub**: Quick filtering for Hindi Audio dubs, English, and subbed Japanese Anime.
+- Multi-provider failover playback across 12+ embed sources (Peachify, StreamIMDB, VSEmbed, VidLink, VidKing, VidRock, Videasy, 2Embed, VidSrc, 111Movies, VidNest, EmbedMaster)
+- HLS playback via hls.js
+- Watch Together synchronized rooms via Pusher (server-side broadcast auth + client presence)
+- TMDB metadata integration via `TMDB_ACCESS_TOKEN`
+- Live TV channel aggregation
+- HeroUI + Framer Motion + Swiper UI with lucide-react icons and Zustand state
+- Provider health helpers `scripts/scan-itcnbd.js` and `scripts/scan-pishow.js`
+- Android companion components (TWA + stream-box project)
 
----
+## Tech Stack
 
-## 🚀 Tech Stack
+- Next.js 16 (App Router)
+- React
+- TypeScript
+- Tailwind CSS
+- HeroUI (@heroui/react)
+- Framer Motion
+- hls.js
+- Pusher / pusher-js
+- Swiper
+- Zustand
+- lucide-react
 
-| Domain | Technologies |
-| :--- | :--- |
-| **Frontend Framework** | Next.js 16 (App Router), React 19, TypeScript |
-| **Styling & Design** | TailwindCSS v4, HeroUI (`@heroui/react`), Lucide Icons, Framer Motion |
-| **Real-Time Messaging** | Pusher Channels (`pusher`, `pusher-js`) |
-| **Voice & Video Chat** | P2P WebRTC Mesh Architecture with ICE candidate signaling |
-| **Media Playback** | HLS.js (`hls.js`) & Native HTML5 Video |
-| **Security & Headers** | HSTS, CSP, SSRF Prevention, Anti-DDoS Rate Limiting, Input Sanitization, Iframe Sandboxing |
+## Project Structure
 
----
-
-## 🔒 Security Architecture
-
-StreamVault enforces enterprise-grade web application security defenses:
-
-1. **HTTP Security Headers**: Enforces `Strict-Transport-Security` (HSTS), `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `X-XSS-Protection: 1; mode=block`, and strict `Permissions-Policy`.
-2. **SSRF Mitigation**: Prevents Server-Side Request Forgery in `/api/cors-proxy` by validating URLs and blocking loopbacks (`127.0.0.1`, `localhost`), private RFC 1918 ranges, cloud metadata (`169.254.169.254`, `metadata.google.internal`), octal/decimal IP notations, and IPv6 link-local addresses.
-3. **Anti-DDoS Rate Limiting**: Server-side request rate-limiting with untampered IP extraction (`x-real-ip` / `x-forwarded-for`) and automatic memory cache cleanup.
-4. **Input Sanitization**: HTML entity escaping on chat messages and user names, plus strict 20KB JSON payload size validation.
-5. **Iframe Sandboxing**: `sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"` applied to embed players to prevent top-level window navigation hijackings.
-
----
-
-## 🛠️ Environment Configuration
-
-Create a `.env` file in the root directory:
-
-```env
-# TMDB API Access Token (Server-only secret)
-TMDB_ACCESS_TOKEN=your_tmdb_access_token_here
-
-# Pusher Channels Configuration (Server-only secrets)
-PUSHER_APP_ID=your_pusher_app_id
-PUSHER_APP_SECRET=your_pusher_app_secret
-PUSHER_APP_KEY=your_pusher_app_key
-PUSHER_APP_CLUSTER=your_pusher_cluster
-
-# Client-side Pusher Configuration (Public)
-NEXT_PUBLIC_PUSHER_APP_KEY=your_pusher_app_key
-NEXT_PUBLIC_PUSHER_APP_CLUSTER=your_pusher_cluster
+```text
+docs/
+  DESIGN.md
+  DOCUMENTATION.md
+public/  (+2 more)
+  logo/
+  favicon.png
+  file.svg
+  globe.svg
+  logo.png
+  manifest.json
+  mockup-backdrop.png
+  next.svg
+  no-backdrop.svg
+  no-image.svg
+  offline.html
+  service-worker.js
+  stremio-tv.apk
+scripts/
+  scan-itcnbd.js
+  scan-pishow.js
+src/
+  app/
+  components/
+  hooks/
+  lib/
+  store/
+  types/
+stream-box-master/
+  stream-box-master/
+stremiotv-twa/  (+2 more)
+  app/
+  gradle/
+  android.keystore
+  app-release-bundle.aab
+  app-release-signed.apk
+  app-release-signed.apk.idsig
+  app-release-unsigned-aligned.apk
+  build.gradle
+  gradle.properties
+  gradlew
+  gradlew.bat
+  manifest-checksum.txt
+  settings.gradle
+vault-player/
+  scripts/
+  src/
+  README.md
+  next-env.d.ts
+  next.config.js
+  package.json
+  postcss.config.js
+  tailwind.config.js
+  tsconfig.json
+.gitignore
+AGENTS.md
+CLAUDE.md
+README.md
+README.old.md
+eslint.config.mjs
+next-env.d.ts
+next.config.ts
+package.json
+postcss.config.mjs
+... +1 more files
 ```
 
----
+## Getting Started
 
-## 🏁 Getting Started
+### Prerequisites
 
-### 1. Install Dependencies
+- Node.js 20+ and npm
+- TMDB API read access token
+- Pusher app credentials for Watch Together rooms
+
+### Installation
 
 ```bash
 npm install
+copy .env.example .env.local   # then fill in values (root .env holds local values)
 ```
 
-### 2. Run Development Server
+### Run
 
 ```bash
-npm run dev
+npm run dev      # Next.js dev server (http://localhost:3000)
+npm run build    # production build
+npm start        # start production server
+npm run lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+### Environment Variables
 
-### 3. Build & Production Start
+| Variable | Purpose |
+| --- | --- |
+| `TMDB_ACCESS_TOKEN` | TMDB API read access token for movie/TV metadata |
+| `PUSHER_APP_ID`, `PUSHER_APP_SECRET`, `PUSHER_APP_KEY`, `PUSHER_APP_CLUSTER` | Server-side Pusher credentials for Watch Together channels |
+| `NEXT_PUBLIC_PUSHER_APP_KEY`, `NEXT_PUBLIC_PUSHER_APP_CLUSTER` | Client-side Pusher key and cluster |
 
-```bash
-# Build production bundle
-npm run build
+## Usage
 
-# Start production server
-npm start
-```
+- Run `node scripts/scan-itcnbd.js` or `node scripts/scan-pishow.js` to probe provider availability.
+- See `docs/DESIGN.md` and `docs/DOCUMENTATION.md` for the real-time Watch Together protocol and architecture notes.
 
----
+## Notes
 
-## 📡 Real-Time Watch Together Protocol
+- Playback relies on third-party providers; availability varies and content legality depends on your jurisdiction — this project does not host media files.
+- `tsconfig.tsbuildinfo` is a local build artifact; `.next/` and `node_modules/` are excluded from the overview.
+- Original README (feature list, env table, protocol, getting started) is preserved as `README.old.md`.
 
-Party synchronization is managed via Pusher channel `room-[CODE]`:
+## Links
 
-- `player_play` — Syncs playback start
-- `player_pause` — Syncs playback pause
-- `player_seek` — Synchronizes timeline seek/skip position immediately
-- `player_heartbeat` — 2-second host pulse for tight 1–2s drift correction
-- `player_sync` — Manual timeline broadcast to align all party members
-- `chat_message` — Real-time chat messages
-- `emoji_reaction` — Animated floating canvas reactions
-- `webrtc_signal` — Peer-to-peer WebRTC SDP & ICE candidate exchange
-
----
-
-## 📄 License & Documentation
-
-For complete technical specifications, see the detailed [DOCUMENTATION.md](file:///d:/CODING/My%20Projects/StremioTV/streamvault/DOCUMENTATION.md).
+- **Repository:** [https://github.com/h3y-sam/heystream](https://github.com/h3y-sam/heystream.git)
+- **Category:** Web Apps
