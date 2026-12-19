@@ -24,8 +24,9 @@ import {
   Globe,
   Radio,
   Bookmark,
+  ChevronDown,
 } from 'lucide-react';
-import { NAV_LINKS } from '@/lib/constants';
+import { useDynamicNavLinks } from '@/hooks/useDynamicNavLinks';
 import { useSettingsStore } from '@/store/settingsStore';
 import StremioLogo from '@/components/common/StremioLogo';
 import UserStatsModal from '@/components/profile/UserStatsModal';
@@ -45,14 +46,13 @@ const NAV_ITEM_ICONS: Record<string, any> = {
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const searchRef = useRef<HTMLInputElement>(null);
   const pathname = usePathname();
   const router = useRouter();
 
   const { theme, toggleTheme, activeProfile, kidsMode, setActiveProfile } = useSettingsStore();
+  const { coreLinks, genreLinks } = useDynamicNavLinks();
 
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstallable, setIsInstallable] = useState(false);
@@ -104,10 +104,6 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  useEffect(() => {
-    if (searchOpen && searchRef.current) searchRef.current.focus();
-  }, [searchOpen]);
-
   /* Lock body scroll when mobile drawer is open */
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -128,7 +124,6 @@ export default function Navbar() {
     e.preventDefault();
     if (searchQuery.trim()) {
       router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
-      setSearchOpen(false);
       setMobileMenuOpen(false);
       setSearchQuery('');
     }
@@ -146,17 +141,30 @@ export default function Navbar() {
             ? 'navbar-blur shadow-[0_1px_40px_rgba(0,0,0,0.5)] bg-[#07091a]/85 backdrop-blur-xl border-b border-white/10'
             : 'bg-transparent border-b border-transparent'
         }`}
-        style={{ height: 'var(--sv-navbar-height)' }}
+        style={{ height: 'clamp(58px, 14vw, var(--sv-navbar-height))' }}
       >
-        <div className="flex items-center justify-between h-full px-4 sm:px-6 md:px-10 lg:px-12 max-w-[1536px] mx-auto gap-4">
-          {/* ── Logo ── */}
-          <div className="shrink-0 mr-2">
-            <StremioLogo kidsMode={kidsMode} size="md" />
+        <div className="flex items-center justify-between h-full px-3 sm:px-6 md:px-10 lg:px-12 max-w-[1536px] mx-auto gap-2 sm:gap-4">
+          {/* ── Left: menu + logo ── */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <Button
+              isIconOnly
+              size="sm"
+              variant="ghost"
+              onPress={() => setMobileMenuOpen(!mobileMenuOpen)}
+              id="mobile-menu-toggle"
+              className="lg:hidden p-2 min-w-10 min-h-10 text-[var(--sv-text-secondary)] hover:text-white rounded-lg hover:bg-white/[0.06]"
+              aria-label="Toggle mobile menu"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </Button>
+            <div className="shrink-0 origin-left scale-[0.88] sm:scale-100">
+              <StremioLogo kidsMode={kidsMode} size="md" />
+            </div>
           </div>
 
           {/* ── Floating Minimal Navigation Bar ── */}
           <nav className="hidden xl:flex items-center p-1 rounded-full bg-white/[0.04] backdrop-blur-xl border border-white/[0.08] gap-1 mx-2 shrink-0">
-            {NAV_LINKS.map((link) => {
+            {coreLinks.map((link) => {
               const isActive = pathname === link.href;
               const IconComp = NAV_ITEM_ICONS[link.label] || Home;
               return (
@@ -175,10 +183,44 @@ export default function Navbar() {
                 </Link>
               );
             })}
+
+            {genreLinks.length > 0 && (
+              <Dropdown>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap text-neutral-300 hover:text-white hover:bg-white/[0.08] cursor-pointer"
+                  aria-label="Browse live genres"
+                >
+                  <Sparkles className="w-3.5 h-3.5 shrink-0 text-neutral-400" />
+                  <span>Genres</span>
+                  <ChevronDown className="w-3 h-3 shrink-0 text-neutral-400" />
+                </Button>
+                <Dropdown.Popover className="z-50 min-w-[200px]">
+                  <Dropdown.Menu
+                    onAction={(key) => router.push(String(key))}
+                    className="bg-[var(--sv-bg-card)] border border-white/[0.08] shadow-2xl rounded-2xl p-1.5 backdrop-blur-xl max-h-[70vh] overflow-y-auto"
+                  >
+                    <Dropdown.Section>
+                      {genreLinks.map((genre) => (
+                        <Dropdown.Item
+                          key={genre.href}
+                          id={genre.href}
+                          textValue={genre.label}
+                          className="rounded-xl px-3 py-2 text-xs text-[var(--sv-text-secondary)] hover:text-white hover:bg-white/[0.06] cursor-pointer"
+                        >
+                          <Label className="text-xs">{genre.label}</Label>
+                        </Dropdown.Item>
+                      ))}
+                    </Dropdown.Section>
+                  </Dropdown.Menu>
+                </Dropdown.Popover>
+              </Dropdown>
+            )}
           </nav>
 
           {/* ── Right Controls ── */}
-          <div className="flex items-center gap-2.5 sm:gap-3 ml-auto">
+          <div className="flex items-center gap-1.5 sm:gap-3 ml-auto">
             {/* Desktop Search */}
             <form
               onSubmit={handleSearchSubmit}
@@ -198,47 +240,7 @@ export default function Navbar() {
               </div>
             </form>
 
-            {/* Mobile Search Toggle */}
-            <div className="md:hidden relative">
-              {searchOpen ? (
-                <form onSubmit={handleSearchSubmit} className="flex items-center">
-                  <div className="flex items-center bg-neutral-900 border border-white/10 rounded-full overflow-hidden animate-slide-in-right px-2">
-                    <Search className="w-3.5 h-3.5 text-neutral-400 ml-1 shrink-0" />
-                    <input
-                      ref={searchRef}
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search..."
-                      id="mobile-search-input"
-                      className="bg-transparent text-xs text-white px-2 py-1 w-36 sm:w-44 outline-none border-none placeholder:text-neutral-400"
-                    />
-                    <Button
-                      isIconOnly
-                      size="sm"
-                      variant="ghost"
-                      onPress={() => { setSearchOpen(false); setSearchQuery(''); }}
-                      className="p-1 text-neutral-400 hover:text-white"
-                      aria-label="Close search"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
-                </form>
-              ) : (
-                <Button
-                  isIconOnly
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => setSearchOpen(true)}
-                  id="mobile-search-btn"
-                  className="p-2 text-neutral-400 hover:text-white"
-                  aria-label="Open search"
-                >
-                  <Search className="w-4 h-4" />
-                </Button>
-              )}
-            </div>
+
 
             {/* Movie Buff Stats & Badges Trigger */}
             <UserStatsModal />
@@ -247,7 +249,7 @@ export default function Navbar() {
             <button
               onClick={() => setActiveProfile(activeProfile === 'Kids' ? 'Adult' : 'Kids')}
               id="navbar-kids-switcher"
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer shadow-sm active:scale-95 shrink-0 ${
+              className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer shadow-sm active:scale-95 shrink-0 ${
                 kidsMode
                   ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
                   : 'bg-white/5 border-white/10 text-neutral-300 hover:text-white hover:bg-white/10'
@@ -274,7 +276,7 @@ export default function Navbar() {
               variant="ghost"
               onPress={toggleTheme}
               id="navbar-theme-toggle"
-              className="hidden md:flex text-[var(--sv-text-secondary)] hover:text-white hover:bg-white/[0.06]"
+              className="hidden md:flex min-w-10 min-h-10 text-[var(--sv-text-secondary)] hover:text-white hover:bg-white/[0.06]"
               aria-label="Toggle theme"
             >
               {theme === 'dark'
@@ -290,7 +292,7 @@ export default function Navbar() {
                 size="sm"
                 variant="ghost"
                 id="navbar-profile-btn"
-                className="rounded-full p-0 min-w-0 w-8 h-8 flex items-center justify-center cursor-pointer"
+                className="rounded-full p-0 min-w-10 min-h-10 w-10 h-10 flex items-center justify-center cursor-pointer"
                 aria-label="Profile menu"
               >
                 <div
@@ -368,18 +370,7 @@ export default function Navbar() {
               </Dropdown.Popover>
             </Dropdown>
 
-            {/* Mobile Menu Toggle Button */}
-            <Button
-              isIconOnly
-              size="sm"
-              variant="ghost"
-              onPress={() => setMobileMenuOpen(!mobileMenuOpen)}
-              id="mobile-menu-toggle"
-              className="lg:hidden p-2 text-[var(--sv-text-secondary)] hover:text-white rounded-lg hover:bg-white/[0.06]"
-              aria-label="Toggle mobile menu"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </Button>
+
           </div>
         </div>
       </nav>
@@ -388,111 +379,164 @@ export default function Navbar() {
       {mobileMenuOpen && (
         <>
           <div
-            className="lg:hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-md transition-opacity duration-300"
+            className="lg:hidden fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
 
-          <div
+          <aside
             id="mobile-menu-drawer"
-            className="lg:hidden fixed top-[var(--sv-navbar-height)] left-0 right-0 z-40 border-b border-white/10 max-h-[calc(100vh-var(--sv-navbar-height))] overflow-y-auto shadow-2xl bg-[#0c0f1e]/95 backdrop-blur-2xl animate-fade-in-down"
+            className="lg:hidden fixed top-0 left-0 bottom-0 z-[70] w-[min(86vw,340px)] border-r border-white/10 bg-[#0c0f1e]/96 backdrop-blur-2xl shadow-2xl shadow-black/60 animate-slide-in-left"
+            aria-label="Mobile menu"
           >
-            <div className="py-4 px-5 space-y-1.5 pb-8">
-              {/* Mobile search input inside drawer */}
-              <form onSubmit={handleSearchSubmit} className="mb-3">
-                <div className="flex items-center bg-white/[0.06] border border-white/10 rounded-xl overflow-hidden w-full px-3.5 py-1.5 focus-within:border-[var(--sv-red)]/50 transition-colors">
-                  <Search className="w-4 h-4 text-[var(--sv-text-muted)] shrink-0" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search movies, series, anime..."
-                    className="bg-transparent text-sm text-white px-3 w-full outline-none border-none placeholder:text-[var(--sv-text-muted)] font-medium"
-                  />
+            <div className="flex h-full flex-col">
+              <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <div className="h-8 w-8 rounded-xl bg-[var(--sv-red)]/15 flex items-center justify-center text-[var(--sv-red)]">
+                    <Menu className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-black text-white leading-none">Menu</p>
+                    <p className="text-[10px] text-white/40 mt-0.5">Quick access</p>
+                  </div>
                 </div>
-              </form>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.05] text-white/80 hover:bg-white/10"
+                  aria-label="Close menu"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
 
-              {/* Nav links with icons */}
-              {NAV_LINKS.map((link) => {
-                const IconComponent = NAV_ITEM_ICONS[link.label] || Home;
-                const isActive = pathname === link.href;
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    id={`mobile-nav-${link.label.toLowerCase().replace(/\s+/g, '-')}`}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-3 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
-                      isActive
-                        ? 'text-white bg-gradient-to-r from-[var(--sv-red)]/20 to-transparent border border-[var(--sv-red)]/30 font-bold'
-                        : 'text-[var(--sv-text-secondary)] hover:text-white hover:bg-white/[0.05]'
-                    }`}
-                  >
-                    <IconComponent
-                      className={`w-4 h-4 ${isActive ? 'text-[var(--sv-red)]' : 'text-[var(--sv-text-muted)]'}`}
+              <div className="flex-1 overflow-y-auto px-4 py-4 space-y-1.5 pb-8">
+                {/* Mobile search input inside drawer */}
+                <form onSubmit={handleSearchSubmit} className="mb-3">
+                  <div className="flex items-center gap-2 bg-white/[0.06] border border-white/10 rounded-xl overflow-hidden w-full px-3 py-2.5 focus-within:border-[var(--sv-red)]/50 transition-colors">
+                    <Search className="w-4 h-4 text-[var(--sv-text-muted)] shrink-0" />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search movies, series..."
+                      className="bg-transparent text-sm text-white px-1 w-full outline-none border-none placeholder:text-[var(--sv-text-muted)] font-medium min-w-0"
+                      autoComplete="off"
+                      enterKeyHint="search"
                     />
-                    <span>{link.label}</span>
-                  </Link>
-                );
-              })}
+                    <button
+                      type="submit"
+                      className="shrink-0 rounded-lg bg-[var(--sv-red)] px-3 py-1.5 text-xs font-bold text-white active:scale-95"
+                      aria-label="Search"
+                    >
+                      Go
+                    </button>
+                  </div>
+                </form>
 
-              {/* Mobile settings */}
-              <div className="border-t border-white/10 pt-4 mt-3">
-                <p className="text-[10px] text-[var(--sv-text-muted)] font-bold uppercase tracking-widest px-4 mb-2">
-                  Profile & Settings
-                </p>
+                {/* Nav links with icons */}
+                {coreLinks.map((link) => {
+                  const IconComponent = NAV_ITEM_ICONS[link.label] || Home;
+                  const isActive = pathname === link.href;
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      id={`mobile-nav-${link.label.toLowerCase().replace(/\s+/g, '-')}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`flex items-center gap-3 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
+                        isActive
+                          ? 'text-white bg-gradient-to-r from-[var(--sv-red)]/20 to-transparent border border-[var(--sv-red)]/30 font-bold'
+                          : 'text-[var(--sv-text-secondary)] hover:text-white hover:bg-white/[0.05]'
+                      }`}
+                    >
+                      <IconComponent
+                        className={`w-4 h-4 ${isActive ? 'text-[var(--sv-red)]' : 'text-[var(--sv-text-muted)]'}`}
+                      />
+                      <span>{link.label}</span>
+                    </Link>
+                  );
+                })}
 
-                <Button
-                  id="mobile-profile-toggle"
-                  variant="ghost"
-                  onPress={() => setActiveProfile(activeProfile === 'Adult' ? 'Kids' : 'Adult')}
-                  className="w-full flex items-center justify-between py-3 px-4 rounded-xl text-sm text-[var(--sv-text-secondary)] hover:text-white hover:bg-white/[0.04]"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <User className="w-4 h-4 text-[var(--sv-text-muted)]" />
-                    Active Mode
-                  </span>
-                  <span
-                    className={`text-[10px] px-2.5 py-0.5 rounded-full font-black text-white ${
-                      activeProfile === 'Kids' ? 'bg-emerald-500' : 'bg-[var(--sv-red)]'
-                    }`}
-                  >
-                    {activeProfile.toUpperCase()}
-                  </span>
-                </Button>
+                {genreLinks.length > 0 && (
+                  <>
+                    <p className="text-[10px] text-[var(--sv-text-muted)] font-bold uppercase tracking-widest px-4 pt-3 pb-1">
+                      Genres
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5 px-1">
+                      {genreLinks.map((genre) => (
+                        <Link
+                          key={genre.href}
+                          href={genre.href}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="flex items-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold text-[var(--sv-text-secondary)] hover:text-white hover:bg-white/[0.05] transition-all"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-[var(--sv-text-muted)]" />
+                          <span className="truncate">{genre.label}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  </>
+                )}
 
-                <Button
-                  id="mobile-theme-toggle"
-                  variant="ghost"
-                  onPress={() => toggleTheme()}
-                  className="w-full flex items-center justify-between py-3 px-4 rounded-xl text-sm text-[var(--sv-text-secondary)] hover:text-white hover:bg-white/[0.04]"
-                >
-                  <span className="flex items-center gap-2.5">
-                    {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-400" />}
-                    Theme
-                  </span>
-                  <span className="text-xs font-bold text-white">
-                    {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
-                  </span>
-                </Button>
+                {/* Mobile settings */}
+                <div className="border-t border-white/10 pt-4 mt-3">
+                  <p className="text-[10px] text-[var(--sv-text-muted)] font-bold uppercase tracking-widest px-4 mb-2">
+                    Profile & Settings
+                  </p>
 
-                {isInstallable && (
                   <Button
-                    id="mobile-install-app"
+                    id="mobile-profile-toggle"
                     variant="ghost"
-                    onPress={() => { handleInstallClick(); setMobileMenuOpen(false); }}
-                    className="w-full flex items-center justify-between py-3 px-4 rounded-xl text-sm text-emerald-400 hover:text-emerald-300 hover:bg-white/[0.04] font-bold"
+                    onPress={() => setActiveProfile(activeProfile === 'Adult' ? 'Kids' : 'Adult')}
+                    className="w-full flex items-center justify-between py-3 px-4 rounded-xl text-sm text-[var(--sv-text-secondary)] hover:text-white hover:bg-white/[0.04]"
                   >
                     <span className="flex items-center gap-2.5">
-                      <Download className="w-4 h-4" />
-                      Install App
+                      <User className="w-4 h-4 text-[var(--sv-text-muted)]" />
+                      Active Mode
                     </span>
-                    <span>📥</span>
+                    <span
+                      className={`text-[10px] px-2.5 py-0.5 rounded-full font-black text-white ${
+                        activeProfile === 'Kids' ? 'bg-emerald-500' : 'bg-[var(--sv-red)]'
+                      }`}
+                    >
+                      {activeProfile.toUpperCase()}
+                    </span>
                   </Button>
-                )}
+
+                  <Button
+                    id="mobile-theme-toggle"
+                    variant="ghost"
+                    onPress={() => toggleTheme()}
+                    className="w-full flex items-center justify-between py-3 px-4 rounded-xl text-sm text-[var(--sv-text-secondary)] hover:text-white hover:bg-white/[0.04]"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-400" />}
+                      Theme
+                    </span>
+                    <span className="text-xs font-bold text-white">
+                      {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
+                    </span>
+                  </Button>
+
+                  {isInstallable && (
+                    <Button
+                      id="mobile-install-app"
+                      variant="ghost"
+                      onPress={() => { handleInstallClick(); setMobileMenuOpen(false); }}
+                      className="w-full flex items-center justify-between py-3 px-4 rounded-xl text-sm text-emerald-400 hover:text-emerald-300 hover:bg-white/[0.04] font-bold"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Download className="w-4 h-4" />
+                        Install App
+                      </span>
+                      <span>📥</span>
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          </aside>
         </>
       )}
     </>

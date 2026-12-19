@@ -2,8 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { tmdb } from '@/lib/tmdb';
 import { rateLimit } from '@/lib/rate-limiter';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 const ALLOWED_ACTIONS = new Set([
   'getTrending',
+  'getGenres',
+  'searchKeywords',
   'getMovies',
   'getMovieDetail',
   'getTVShows',

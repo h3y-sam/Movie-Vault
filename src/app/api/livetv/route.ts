@@ -87,7 +87,8 @@ const COUNTRY_SOURCES = [
 
 const FALLBACK_IN_SOURCE = 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_in.m3u8';
 
-export const revalidate = 21600; // Cache for 6 hours
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -103,7 +104,7 @@ export async function GET(request: Request) {
   try {
     const itcnRes = await fetch('https://s3.itcnbd.live/playlist.m3u', {
       headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
-      next: { revalidate: 21600 },
+      cache: 'no-store' as RequestCache,
     });
     if (itcnRes.ok) {
       const itcnText = await itcnRes.text();
@@ -122,7 +123,7 @@ export async function GET(request: Request) {
     try {
       const res = await fetch(source.url, {
         headers: { 'User-Agent': 'StremioTV/1.0' },
-        next: { revalidate: 21600 },
+        cache: 'no-store' as RequestCache,
       });
       if (res.ok) {
         const rawM3U = await res.text();
@@ -136,7 +137,7 @@ export async function GET(request: Request) {
         // Fallback for India specifically if the main one fails
         const fallbackRes = await fetch(FALLBACK_IN_SOURCE, {
           headers: { 'User-Agent': 'StremioTV/1.0' },
-          next: { revalidate: 21600 },
+          cache: 'no-store' as RequestCache,
         });
         if (fallbackRes.ok) {
           const rawM3U = await fallbackRes.text();

@@ -1,4 +1,4 @@
-// Intelligent ML & Fuzzy Search Engine for StreamVault
+// Intelligent ML & Fuzzy Search Engine for StremioTV
 // Features: Typo tolerance, Levenshtein distance, Jaro-Winkler similarity, Phonetic matching, Multi-stage Query Expansion
 
 /**

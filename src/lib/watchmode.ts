@@ -1,6 +1,6 @@
 // Watchmode API Client — fetches streaming availability & deep links from Watchmode API
 
-const WATCHMODE_API_KEY = process.env.WATCHMODE_API_KEY || '5UOJaHhvVvtSs4IsTlIu0pxQmdYYa8fXauM4IHgi';
+const WATCHMODE_API_KEY = process.env.WATCHMODE_API_KEY || '';
 const WATCHMODE_BASE = 'https://api.watchmode.com/v1';
 
 export interface WatchmodeSource {
@@ -40,7 +40,7 @@ export async function fetchWatchmodeSources(
       headers: {
         'Accept': 'application/json',
       },
-      next: { revalidate: 3600 },
+      cache: 'no-store',
     });
 
     if (!res.ok) {

@@ -136,7 +136,7 @@ export default function GoogleMeetModal({
                     <div>
                       <span className="font-bold text-white block mb-0.5">Invite Your Friends</span>
                       <p className="text-gray-400 text-[11px]">
-                        Copy your meeting link inside Google Meet and send it to your friends. Also send them this movie page link so they can open StreamVault!
+                        Copy your meeting link inside Google Meet and send it to your friends. Also send them this movie page link so they can open StremioTV!
                       </p>
                     </div>
                   </div>
@@ -152,7 +152,7 @@ export default function GoogleMeetModal({
                         <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
                       </span>
                       <p className="text-gray-300 text-[11px]">
-                        Inside Google Meet, click <strong>"Share Screen"</strong> → select <strong>"Chrome Tab"</strong> → choose <strong>this StreamVault tab</strong> → ensure <strong className="text-emerald-400">"Share tab audio"</strong> is checked. Everyone will watch in 1080p HD with sound!
+                        Inside Google Meet, click <strong>"Share Screen"</strong> → select <strong>"Chrome Tab"</strong> → choose <strong>this StremioTV tab</strong> → ensure <strong className="text-emerald-400">"Share tab audio"</strong> is checked. Everyone will watch in 1080p HD with sound!
                       </p>
                     </div>
                   </div>

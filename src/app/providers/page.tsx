@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Search, Globe, Film, Tv, Sparkles, Loader2, ArrowRight } from 'lucide-react';
-import { tmdb, FEATURED_PROVIDERS, WatchProvider, getImageUrl } from '@/lib/tmdb';
+import { tmdb, WatchProvider, getImageUrl } from '@/lib/tmdb';
 import { Button, Input, Chip, Card } from '@heroui/react';
 
 const REGIONS = [
@@ -18,7 +18,7 @@ export default function ProvidersHubPage() {
   const [region, setRegion] = useState('US');
   const [mediaType, setMediaType] = useState<'movie' | 'tv'>('movie');
   const [searchQuery, setSearchQuery] = useState('');
-  const [providers, setProviders] = useState<WatchProvider[]>(FEATURED_PROVIDERS);
+  const [providers, setProviders] = useState<WatchProvider[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -27,24 +27,20 @@ export default function ProvidersHubPage() {
       setLoading(true);
       try {
         const res = await tmdb.getWatchProviders(mediaType, region);
-        if (isMounted && res && Array.isArray(res.results) && res.results.length > 0) {
-          // Merge API results with featured styling
-          const apiProviders: WatchProvider[] = res.results.map((p: any) => {
-            const featuredMatch = FEATURED_PROVIDERS.find((f) => f.provider_id === p.provider_id);
-            return {
-              provider_id: p.provider_id,
-              provider_name: p.provider_name,
-              logo_path: p.logo_path,
-              badge_color: featuredMatch?.badge_color || '#E50914',
-              bg_gradient: featuredMatch?.bg_gradient || 'from-slate-900 via-black to-slate-950',
-            };
-          });
+        if (isMounted && res && Array.isArray(res.results)) {
+          const apiProviders: WatchProvider[] = res.results.map((p: any) => ({
+            provider_id: p.provider_id,
+            provider_name: p.provider_name,
+            logo_path: p.logo_path,
+            badge_color: '#E50914',
+            bg_gradient: 'from-slate-900 via-black to-slate-950',
+          }));
           setProviders(apiProviders);
         } else if (isMounted) {
-          setProviders(FEATURED_PROVIDERS);
+          setProviders([]);
         }
       } catch {
-        if (isMounted) setProviders(FEATURED_PROVIDERS);
+        if (isMounted) setProviders([]);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -61,7 +57,7 @@ export default function ProvidersHubPage() {
   );
 
   return (
-    <main className="min-h-screen bg-[var(--sv-bg-dark)] text-white pt-24 pb-20 px-4 md:px-8 max-w-[1440px] mx-auto">
+    <main className="min-h-screen bg-[var(--sv-bg-dark)] text-white pt-24 pb-20 px-4 md:px-8 max-w-[1440px] mx-auto overflow-x-hidden">
       {/* Header Banner */}
       <div className="flex flex-col gap-4 mb-8">
         <div className="flex items-center gap-2 text-xs font-bold text-red-500 uppercase tracking-widest">
@@ -77,7 +73,7 @@ export default function ProvidersHubPage() {
       </div>
 
       {/* Control Bar: Search & Region Tabs */}
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 mb-8 bg-[#0c0d16] p-4 rounded-2xl border border-white/10 shadow-2xl">
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 mb-8 bg-[#0c0d16] p-4 rounded-2xl border border-white/10 shadow-2xl overflow-hidden">
         {/* Search */}
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -116,14 +112,14 @@ export default function ProvidersHubPage() {
           </div>
 
           {/* Region Tabs */}
-          <div className="flex items-center gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10">
+          <div className="flex items-center gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10 overflow-x-auto max-w-full scrollbar-none">
             {REGIONS.map((r) => (
               <Button
                 key={r.code}
                 size="sm"
                 variant={region === r.code ? 'secondary' : 'ghost'}
                 onPress={() => setRegion(r.code)}
-                className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
+                className={`shrink-0 px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
                   region === r.code
                     ? 'bg-blue-600 text-white shadow-md'
                     : 'text-gray-400 hover:text-white'

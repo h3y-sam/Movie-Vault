@@ -1,194 +1,156 @@
 import HeroBanner from '@/components/home/HeroBanner';
-import ContentRow from '@/components/home/ContentRow';
-import TopTenRow from '@/components/home/TopTenRow';
 import ContinueWatchingRow from '@/components/home/ContinueWatchingRow';
+import CollectionRow from '@/components/home/CollectionRow';
+import MovieBoxCollectionRow from '@/components/home/MovieBoxCollectionRow';
+import { getMovieBoxHomeSections, getMovieBoxRankingsSections } from '@/lib/movieboxServer';
+import { MovieBoxHomeSection } from '@/lib/movieboxClient';
 import { tmdb } from '@/lib/tmdb';
+import { MediaItem } from '@/types/tmdb.types';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
+/* ─────────────────────────────────────────────────────────
+   Categorisation — StremioTV browse collections
+
+   Primary source: the bundled MovieBox backend `/home`
+   endpoint, whose section order is:
+
+   IN Banner · Hot Short TV · Trending Now · Free Now! ·
+   Cinema · Cricket Viral Shorts · Coming Soon ·
+   Family Movies in Hindi · Hindi, English and Numbers ·
+   Preschool Songs & Early Learning · Indian Stars ·
+   Bollywood · South Indian · Hollywood · Indian Drama ·
+   Top Anime · Original K-Dramas · Original C-Dramas ·
+   Original Western TV · Popular Movie and TV Series
+
+   The TMDB collections below are only a fallback when the
+   MovieBox backend is unreachable.
+   ───────────────────────────────────────────────────────── */
+interface Collection {
+  id: string;
+  title: string;
+  type: 'movie' | 'tv' | 'all';
+  fetch: () => Promise<{ results: MediaItem[] }>;
+  accent: 'red' | 'purple' | 'gold' | 'cyan';
+}
+
+const EMPTY = { page: 1, results: [] as MediaItem[], total_pages: 1, total_results: 0 };
+
+const safeFetch = async <T,>(p: Promise<T>, fallback: T): Promise<T> => {
+  try { return await p; } catch (e) { console.error('browse collection fetch failed:', e); return fallback; }
+};
+
+const FALLBACK_ACCENTS: Collection['accent'][] = ['red', 'purple', 'gold', 'cyan'];
+
+const FALLBACK_COLLECTIONS: Collection[] = [
+  { id: 'hot-short-tv', title: 'Hot Short TV', type: 'tv', fetch: () => tmdb.discover('tv', { with_runtime_lte: '45', sort_by: 'popularity.desc' }), accent: 'red' },
+  { id: 'trending-now', title: 'Trending Now', type: 'all', fetch: () => tmdb.getTrending('all', 'day'), accent: 'red' },
+  { id: 'free-now', title: 'Free Now!', type: 'movie', fetch: () => tmdb.getTopRated('movie'), accent: 'gold' },
+  { id: 'cinema', title: 'Cinema', type: 'movie', fetch: () => tmdb.getMovies('now_playing'), accent: 'purple' },
+  { id: 'cricket-shorts', title: 'Cricket Viral Shorts', type: 'movie', fetch: () => tmdb.search('cricket'), accent: 'red' },
+  { id: 'coming-soon', title: 'Coming Soon', type: 'movie', fetch: () => tmdb.discover('movie', { primary_release_date_gte: new Date().toISOString().split('T')[0], sort_by: 'primary_release_date.asc' }), accent: 'purple' },
+  { id: 'family-hindi', title: 'Family Movies in Hindi', type: 'movie', fetch: () => tmdb.discover('movie', { with_original_language: 'hi', with_genres: '16,10751', sort_by: 'popularity.desc' }), accent: 'gold' },
+  { id: 'hindi-english-numbers', title: 'Hindi, English and Numbers', type: 'tv', fetch: () => tmdb.discover('tv', { with_original_language: 'hi', with_genres: '10762', sort_by: 'popularity.desc' }), accent: 'cyan' },
+  { id: 'preschool-songs', title: 'Preschool Songs & Early Learning', type: 'tv', fetch: () => tmdb.search('nursery rhymes'), accent: 'cyan' },
+  { id: 'trending-baby-songs', title: 'Trending Baby Songs & Rhymes', type: 'tv', fetch: () => tmdb.search('baby songs'), accent: 'cyan' },
+  { id: 'indian-stars', title: 'Indian Stars', type: 'movie', fetch: () => tmdb.discover('movie', { with_original_language: 'hi', sort_by: 'popularity.desc' }), accent: 'gold' },
+  { id: 'bollywood', title: 'Bollywood', type: 'movie', fetch: () => tmdb.getBollywood(), accent: 'red' },
+  { id: 'south-indian', title: 'South Indian', type: 'movie', fetch: () => tmdb.discover('movie', { with_original_languages: 'ta,te,ml,kn', sort_by: 'popularity.desc' }), accent: 'purple' },
+  { id: 'hollywood', title: 'Hollywood', type: 'movie', fetch: () => tmdb.discover('movie', { with_original_language: 'en', sort_by: 'popularity.desc' }), accent: 'gold' },
+  { id: 'indian-drama', title: 'Indian Drama', type: 'tv', fetch: () => tmdb.discover('tv', { with_original_language: 'hi', sort_by: 'popularity.desc' }), accent: 'red' },
+  { id: 'top-anime', title: 'Top Anime', type: 'tv', fetch: () => tmdb.getAnime(), accent: 'purple' },
+  { id: 'original-k-dramas', title: 'Original K-Dramas', type: 'tv', fetch: () => tmdb.discover('tv', { with_original_language: 'ko', sort_by: 'popularity.desc' }), accent: 'red' },
+  { id: 'original-c-dramas', title: 'Original C-Dramas', type: 'tv', fetch: () => tmdb.discover('tv', { with_original_language: 'zh', sort_by: 'popularity.desc' }), accent: 'red' },
+  { id: 'original-western-tv', title: 'Original Western TV', type: 'tv', fetch: () => tmdb.discover('tv', { with_original_language: 'en', sort_by: 'popularity.desc' }), accent: 'purple' },
+  { id: 'popular-series', title: 'Popular Movie and TV Series', type: 'all', fetch: () => tmdb.getTrending('all', 'week'), accent: 'gold' },
+  { id: 'top-rankings', title: 'Top Rankings', type: 'movie', fetch: () => tmdb.getTopRated('movie'), accent: 'red' },
+];
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'collection';
+}
+
 export default async function BrowsePage() {
-  // Safe helper to prevent any single TMDB failure from crashing the entire page
-  const safeFetch = async <T,>(fetchPromise: Promise<T>, fallback: T): Promise<T> => {
-    try {
-      return await fetchPromise;
-    } catch (error) {
-      console.error('Browse Page TMDB API Fetch Failure:', error);
-      return fallback;
-    }
-  };
-
-  const emptyFallback = { page: 1, results: [] as any[], total_pages: 1, total_results: 0 };
-
-  const [
-    trendingRes,
-    moviesRes,
-    tvRes,
-    topRatedRes,
-    bollywoodRes,
-    animeRes,
-    sciFiRes,
-    horrorRes,
-    comedyRes,
-    romanceRes,
-    kDramaRes,
-    familyRes,
-  ] = await Promise.all([
-    safeFetch(tmdb.getTrending(), emptyFallback),
-    safeFetch(tmdb.getMovies(), emptyFallback),
-    safeFetch(tmdb.getTVShows(), emptyFallback),
-    safeFetch(tmdb.getTopRated(), emptyFallback),
-    safeFetch(tmdb.getBollywood(), emptyFallback),
-    safeFetch(tmdb.getAnime(), emptyFallback),
-    safeFetch(tmdb.discover('movie', { with_genres: '878', sort_by: 'popularity.desc' }), emptyFallback),
-    safeFetch(tmdb.discover('movie', { with_genres: '27,53', sort_by: 'popularity.desc' }), emptyFallback),
-    safeFetch(tmdb.discover('movie', { with_genres: '35', sort_by: 'popularity.desc' }), emptyFallback),
-    safeFetch(tmdb.discover('movie', { with_genres: '10749', sort_by: 'popularity.desc' }), emptyFallback),
-    safeFetch(tmdb.discover('tv', { with_original_language: 'ko', sort_by: 'popularity.desc' }), emptyFallback),
-    safeFetch(tmdb.discover('movie', { with_genres: '16,10751', sort_by: 'popularity.desc' }), emptyFallback),
+  const [trendingRes, homeSections, rankingsSections] = await Promise.all([
+    safeFetch(tmdb.getTrending('all', 'week'), EMPTY),
+    safeFetch(getMovieBoxHomeSections(), [] as MovieBoxHomeSection[]),
+    safeFetch(getMovieBoxRankingsSections(), [] as MovieBoxHomeSection[]),
   ]);
 
   const trending = trendingRes?.results || [];
-  const movies = moviesRes?.results || [];
-  const tvShows = tvRes?.results || [];
-  const topRated = topRatedRes?.results || [];
-  const bollywood = bollywoodRes?.results || [];
-  const anime = animeRes?.results || [];
-  const sciFi = sciFiRes?.results || [];
-  const horror = horrorRes?.results || [];
-  const comedy = comedyRes?.results || [];
-  const romance = romanceRes?.results || [];
-  const kDrama = kDramaRes?.results || [];
-  const family = familyRes?.results || [];
-
-  // Select the highest-profile blockbuster titles for the hero banner (dynamic like Netflix/Hotstar)
-  const allHeroCandidates = [...trending, ...movies, ...tvShows];
-  const uniqueCandidates = Array.from(
-    new Map(allHeroCandidates.map((item) => [item.id, item])).values()
-  );
-  const heroItems = uniqueCandidates
-    .filter((item) => item.backdrop_path && item.popularity > 20)
-    .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+  const heroItems = trending
+    .filter((item: MediaItem) => item.backdrop_path && item.popularity > 20)
+    .sort((a: MediaItem, b: MediaItem) => (b.popularity || 0) - (a.popularity || 0))
     .slice(0, 8);
 
-  const newReleases = [...movies.slice(0, 6), ...tvShows.slice(0, 4)];
-  const actionAdventure = trending.filter((item) => item.genre_ids?.includes(28) || item.genre_ids?.includes(12));
+  const useMovieBoxSections = Array.isArray(homeSections) && homeSections.length > 0;
+
+  let fallbackById = new Map<string, MediaItem[]>();
+  if (!useMovieBoxSections) {
+    const results = await Promise.all(
+      FALLBACK_COLLECTIONS.map((c) => safeFetch(c.fetch(), EMPTY).then((r) => ({ id: c.id, results: r.results || [] })))
+    );
+    fallbackById = new Map(results.map((r) => [r.id, r.results]));
+  }
 
   return (
-    <div className="min-h-screen overflow-x-hidden">
+    <div className="min-h-screen overflow-x-hidden bg-[var(--sv-bg-primary)]">
+      {/* ─── IN Banner / Hero ─── */}
       <HeroBanner items={heroItems} />
 
-      <div className="mt-6 relative z-10 pb-24 md:pb-12">
+      <div className="relative z-10 mt-8 pb-24 md:pb-16">
+        {/* Continue watching */}
         <ContinueWatchingRow />
 
-        <ContentRow
-          title="Trending Now"
-          items={trending}
-          seeAllHref="/movies"
-          accent="red"
-        />
+        {useMovieBoxSections ? (
+          [...homeSections, ...rankingsSections].map((section: MovieBoxHomeSection, sectionIndex: number) => {
+            const seen = new Set<string>();
+            const items = (section.items || []).filter((item) => {
+              const subjectId = String(item.subjectId || item.id || '');
+              const itemTitle = String(item.title || '').trim();
+              if (!subjectId || !itemTitle || itemTitle.toLowerCase() === 'unknown' || seen.has(subjectId)) return false;
+              seen.add(subjectId);
+              return true;
+            });
+            if (!items.length) return null;
 
-        <TopTenRow
-          title="Top 10 in India Today"
-          items={[...bollywood.slice(0, 5), ...trending.slice(0, 5)]}
-        />
+            const accent = FALLBACK_ACCENTS[sectionIndex % FALLBACK_ACCENTS.length];
+            return (
+              <MovieBoxCollectionRow
+                key={`${section.title}-${sectionIndex}`}
+                title={section.title}
+                items={items}
+                accent={accent}
+                ranked={section.title.trim().toLowerCase().includes('top rankings')}
+                seeAllHref={`#collection-${slugify(section.title)}`}
+              />
+            );
+          })
+        ) : (
+          FALLBACK_COLLECTIONS.map((collection) => {
+            const items = fallbackById.get(collection.id) || [];
+            const familySafe = items.filter((item: MediaItem) => {
+              if ('adult' in item && item.adult) return false;
+              const isMovie = 'title' in item;
+              const t = (isMovie ? item.title : item.name || '').toLowerCase();
+              return !/(porn|xxx|sex|nsfw|18\+)/i.test(t);
+            });
+            if (!familySafe.length) return null;
 
-        <ContentRow
-          title="Bollywood Hits"
-          items={bollywood}
-          seeAllHref="/bollywood"
-          accent="gold"
-        />
-
-        {sciFi.length > 0 && (
-          <ContentRow
-            title="Sci-Fi & Superhero Blockbusters"
-            items={sciFi}
-            seeAllHref="/movies"
-            accent="red"
-          />
-        )}
-
-        <ContentRow
-          title="Popular TV Series"
-          items={tvShows}
-          seeAllHref="/series"
-          accent="purple"
-        />
-
-        {horror.length > 0 && (
-          <ContentRow
-            title="Horror & Thriller Night"
-            items={horror}
-            seeAllHref="/movies"
-            accent="red"
-          />
-        )}
-
-        <ContentRow
-          title="Top Rated of All Time"
-          items={topRated}
-          seeAllHref="/movies"
-          accent="gold"
-        />
-
-        {kDrama.length > 0 && (
-          <ContentRow
-            title="K-Drama & Asian Hits"
-            items={kDrama}
-            seeAllHref="/series"
-            accent="purple"
-          />
-        )}
-
-        {comedy.length > 0 && (
-          <ContentRow
-            title="Laugh Out Loud Comedies"
-            items={comedy}
-            seeAllHref="/movies"
-            accent="red"
-          />
-        )}
-
-        <ContentRow
-          title="Anime Hits"
-          items={anime}
-          seeAllHref="/anime"
-          accent="purple"
-        />
-
-        {romance.length > 0 && (
-          <ContentRow
-            title="Romantic Favorites"
-            items={romance}
-            seeAllHref="/movies"
-            accent="red"
-          />
-        )}
-
-        {family.length > 0 && (
-          <ContentRow
-            title="Family & Animation Magic"
-            items={family}
-            seeAllHref="/movies"
-            accent="gold"
-          />
-        )}
-
-        <ContentRow
-          title="New Arrivals"
-          items={newReleases}
-          seeAllHref="/movies"
-          accent="red"
-        />
-
-        {actionAdventure.length > 0 && (
-          <ContentRow
-            title="Action & Adventure"
-            items={actionAdventure}
-            seeAllHref="/movies"
-            accent="purple"
-          />
+            return (
+              <CollectionRow
+                key={collection.id}
+                title={collection.title}
+                items={familySafe}
+                accent={collection.accent}
+                seeAllHref={`/search?q=${encodeURIComponent(collection.title)}`}
+              />
+            );
+          })
         )}
       </div>
     </div>

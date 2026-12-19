@@ -1,12 +1,13 @@
 # Heystream
 
-> Next.js streaming platform with multi-provider failover playback, TMDB metadata and synchronized Watch Together rooms.
+> StremioTV local clone using a MovieBox API backend for movie and TV playback, TMDB metadata, and synchronized Watch Together rooms.
 
-Next.js App Router streaming front-end that plays movies/TV through multiple embed/stream providers with automatic failover, uses TMDB metadata, and integrates Pusher for synchronized "Watch Together" parties plus Live TV channel aggregation. Companion folders in the project: `vault-player/` (standalone Next.js player app), `stream-box-master/` (Android/Gradle project) and `stremiotv-twa/` (Trusted Web Activity Android artifacts). Design and architecture docs were moved to `docs/` (`DESIGN.md`, `DOCUMENTATION.md`).
+The main Next.js App Router app now resolves movies and series through the bundled `moviebox-backend/` FastAPI service and plays the backend's proxied/transcoded media URL. TMDB remains the metadata source; Pusher powers synchronized "Watch Together" rooms and Live TV remains a separate feature. Companion folders include `vault-player/`, `stream-box-master/`, and `stremiotv-twa/`.
 
 ## Features
 
-- Multi-provider failover playback across 12+ embed sources (Peachify, StreamIMDB, VSEmbed, VidLink, VidKing, VidRock, Videasy, 2Embed, VidSrc, 111Movies, VidNest, EmbedMaster)
+- Movie and TV playback resolved through the bundled MovieBox FastAPI backend
+- Local media proxy for CORS-protected sources and FFmpeg H.265-to-H.264 compatibility playback
 - HLS playback via hls.js
 - Watch Together synchronized rooms via Pusher (server-side broadcast auth + client presence)
 - TMDB metadata integration via `TMDB_ACCESS_TOKEN`
@@ -49,9 +50,10 @@ public/  (+2 more)
   offline.html
   service-worker.js
   stremio-tv.apk
-scripts/
-  scan-itcnbd.js
-  scan-pishow.js
+moviebox-backend/
+  moviebox_api_server.py
+  run_server_local.py
+  moviebox_api/
 src/
   app/
   components/
@@ -103,45 +105,58 @@ postcss.config.mjs
 ### Prerequisites
 
 - Node.js 20+ and npm
-- TMDB API read access token
-- Pusher app credentials for Watch Together rooms
+- Python 3.11+ and pip for `moviebox-backend/`
+- FFmpeg available at the path configured by `FFMPEG_BIN` in `moviebox-backend/run_server_local.py`
+- TMDB and Pusher credentials as needed by the existing metadata and Watch Together features
 
-### Installation
+### Start the MovieBox backend
 
-```bash
-npm install
-copy .env.example .env.local   # then fill in values (root .env holds local values)
+In one terminal:
+
+```powershell
+cd moviebox-backend
+py -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python run_server_local.py
 ```
 
-### Run
+The API listens at `http://127.0.0.1:8000`.
 
-```bash
-npm run dev      # Next.js dev server (http://localhost:3000)
-npm run build    # production build
-npm start        # start production server
-npm run lint
+### Start StremioTV
+
+In a second terminal:
+
+```powershell
+npm ci
+npm run dev
 ```
+
+Open `http://localhost:3000`. The local `.env.local` should set `NEXT_PUBLIC_MOVIEBOX_API_URL=http://127.0.0.1:8000`.
 
 ### Environment Variables
 
 | Variable | Purpose |
 | --- | --- |
+| `NEXT_PUBLIC_MOVIEBOX_API_URL` | Browser-visible MovieBox API base URL; defaults to `http://127.0.0.1:8000` |
+| `MOVIEBOX_API_URL` | MovieBox API base URL used by Next.js route handlers |
 | `TMDB_ACCESS_TOKEN` | TMDB API read access token for movie/TV metadata |
 | `PUSHER_APP_ID`, `PUSHER_APP_SECRET`, `PUSHER_APP_KEY`, `PUSHER_APP_CLUSTER` | Server-side Pusher credentials for Watch Together channels |
 | `NEXT_PUBLIC_PUSHER_APP_KEY`, `NEXT_PUBLIC_PUSHER_APP_CLUSTER` | Client-side Pusher key and cluster |
 
+For a Vercel deployment, the MovieBox API must be reachable from viewers' browsers; `127.0.0.1` only refers to each viewer's own device. Configure a reachable backend URL and its `CORS_ORIGINS` accordingly.
+
 ## Usage
 
-- Run `node scripts/scan-itcnbd.js` or `node scripts/scan-pishow.js` to probe provider availability.
-- See `docs/DESIGN.md` and `docs/DOCUMENTATION.md` for the real-time Watch Together protocol and architecture notes.
+- Movie/TV playback searches MovieBox using the TMDB title, then streams from the local MovieBox API.
+- See `docs/DESIGN.md` and `docs/DOCUMENTATION.md` for the Watch Together protocol and architecture notes.
 
 ## Notes
 
-- Playback relies on third-party providers; availability varies and content legality depends on your jurisdiction — this project does not host media files.
-- `tsconfig.tsbuildinfo` is a local build artifact; `.next/` and `node_modules/` are excluded from the overview.
-- Original README (feature list, env table, protocol, getting started) is preserved as `README.old.md`.
+- `.next/` and `node_modules/` are generated and intentionally excluded from the local clone.
+- Keep `.env` and `.env.local` private; do not commit credentials.
+- Original README is preserved as `README.old.md`.
 
 ## Links
 
-- **Repository:** [https://github.com/h3y-sam/heystream](https://github.com/h3y-sam/heystream.git)
+- **Repository:** [https://github.com/h3y-sam/stremiotv](https://github.com/h3y-sam/stremiotv.git)
 - **Category:** Web Apps

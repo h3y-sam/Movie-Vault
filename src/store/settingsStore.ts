@@ -40,7 +40,7 @@ export const useSettingsStore = create<SettingsState>()(
       },
     }),
     {
-      name: 'streamvault-settings',
+      name: 'stremiotv-settings',
     }
   )
 );

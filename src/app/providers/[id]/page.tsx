@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Film, Tv, Loader2, Filter, ChevronLeft, ChevronRight, Globe, Sparkles } from 'lucide-react';
 import MovieCard from '@/components/content/MovieCard';
-import { tmdb, getImageUrl, FEATURED_PROVIDERS } from '@/lib/tmdb';
+import { tmdb, getImageUrl } from '@/lib/tmdb';
 import { GENRE_MAP, TV_GENRE_MAP, SORT_OPTIONS } from '@/lib/constants';
 import { MediaItem } from '@/types/tmdb.types';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -53,8 +53,22 @@ function ProviderDetailContent({ params }: ProviderDetailPageProps) {
   const [imageError, setImageError] = useState(false);
 
   const kidsMode = useSettingsStore((s) => s.kidsMode);
-  const genreList = mediaType === 'movie' ? GENRE_MAP : TV_GENRE_MAP;
-  const featured = FEATURED_PROVIDERS.find((f) => f.provider_id === providerId);
+  const [liveGenreList, setLiveGenreList] = useState<Record<string, string>>(
+    mediaType === 'movie' ? GENRE_MAP : TV_GENRE_MAP
+  );
+  const genreList = liveGenreList;
+
+  useEffect(() => {
+    let active = true;
+    tmdb
+      .getGenres(mediaType)
+      .then((res) => {
+        if (!active || !res?.genres?.length) return;
+        setLiveGenreList(Object.fromEntries(res.genres.map((g) => [String(g.id), g.name])));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [mediaType]);
 
   useEffect(() => {
     let isMounted = true;
@@ -103,7 +117,7 @@ function ProviderDetailContent({ params }: ProviderDetailPageProps) {
     };
   }, [providerId, mediaType, region, page, genre, sortBy, kidsMode]);
 
-  const activeLogo = dynamicLogo || featured?.logo_path;
+  const activeLogo = dynamicLogo;
 
   return (
     <main className="min-h-screen bg-[var(--sv-bg-dark)] text-white pt-24 pb-20 px-4 md:px-8 max-w-[1440px] mx-auto">
@@ -122,7 +136,7 @@ function ProviderDetailContent({ params }: ProviderDetailPageProps) {
         <div
           className="absolute inset-0 opacity-20 pointer-events-none"
           style={{
-            background: `radial-gradient(circle at right top, ${featured?.badge_color || '#E50914'}, transparent 60%)`,
+            background: `radial-gradient(circle at right top, #E50914, transparent 60%)`,
           }}
         />
 

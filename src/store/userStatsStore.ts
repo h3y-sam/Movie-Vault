@@ -38,7 +38,7 @@ const ALL_BADGES: Omit<Badge, 'unlocked' | 'progress'>[] = [
   {
     id: 'first_stream',
     title: 'First Stream',
-    description: 'Played your very first movie or TV episode on StreamVault',
+    description: 'Played your very first movie or TV episode on StremioTV',
     icon: 'Play',
     category: 'special',
   },
@@ -163,7 +163,7 @@ export const useUserStatsStore = create<UserStatsState>()(
       },
     }),
     {
-      name: 'streamvault-user-stats',
+      name: 'stremiotv-user-stats',
     }
   )
 );

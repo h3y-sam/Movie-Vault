@@ -4,8 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Star, Play, Plus, Check } from 'lucide-react';
 import { TMDBMovie, TMDBTVShow, MediaItem } from '@/types/tmdb.types';
-import { getImageUrl } from '@/lib/tmdb';
-import { getYear } from '@/lib/mockData';
+import { getImageUrl, getYear } from '@/lib/tmdb';
 import { useWatchlistStore } from '@/store/watchlistStore';
 import { Button, Card, Chip, Tooltip, toast } from '@heroui/react';
 
@@ -23,7 +22,7 @@ function getWatchHistory(): any[] {
     return cachedHistory;
   }
   try {
-    const raw = typeof window !== 'undefined' ? localStorage.getItem('streamvault-watch-history') : null;
+    const raw = typeof window !== 'undefined' ? (localStorage.getItem('stremiotv-watch-history') || localStorage.getItem('streamvault-watch-history')) : null;
     cachedHistory = raw ? JSON.parse(raw) : [];
     lastHistoryRead = now;
     return cachedHistory || [];

@@ -36,6 +36,9 @@ function MoviesContent() {
   
   const [showFilters, setShowFilters] = useState(false);
   const [moviesList, setMoviesList] = useState<MediaItem[]>([]);
+  const [genreOptions, setGenreOptions] = useState<Array<{ id: number; name: string }>>(
+    Object.entries(GENRE_MAP).map(([id, name]) => ({ id: Number(id), name }))
+  );
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
 
@@ -47,7 +50,18 @@ function MoviesContent() {
 
   useEffect(() => {
     setPage(1);
-  }, [selectedGenre, sortBy, selectedLanguage, selectedYear, minRating, kidsMode]);
+  }, [selectedGenre, selectedSubCategory, selectedTag, sortBy, selectedLanguage, selectedYear, minRating, kidsMode]);
+
+  useEffect(() => {
+    let active = true;
+    tmdb
+      .getGenres('movie')
+      .then((res) => {
+        if (active && res?.genres?.length) setGenreOptions(res.genres);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -96,7 +110,46 @@ function MoviesContent() {
           }
         }
 
-        const res = await tmdb.discover('movie', filters);
+        const activeTag = selectedTag !== 'all' ? selectedTag : selectedSubCategory;
+        const today = new Date().toISOString().slice(0, 10);
+        const tagRules: Record<string, Record<string, string>> = {
+          'trending-now': { sort_by: 'popularity.desc' },
+          'popular': { sort_by: 'popularity.desc' },
+          'top-rated': { sort_by: 'vote_average.desc', 'vote_count.gte': '200' },
+          'most-watched': { sort_by: 'popularity.desc' },
+          'new-releases': { sort_by: 'primary_release_date.desc', 'primary_release_date.lte': today },
+          'coming-soon': { sort_by: 'popularity.desc', 'primary_release_date.gte': today },
+          'upcoming': { sort_by: 'popularity.desc', 'primary_release_date.gte': today },
+          'classics': { sort_by: 'vote_average.desc', 'primary_release_date.lte': '2005-12-31', 'vote_count.gte': '500' },
+          'award-winners': { sort_by: 'vote_average.desc', 'vote_count.gte': '1000' },
+          'box-office-hits': { sort_by: 'revenue.desc' },
+          'critically-acclaimed': { sort_by: 'vote_average.desc', 'vote_count.gte': '500' },
+          'hidden-gems': { sort_by: 'vote_average.desc', 'vote_count.gte': '100', 'vote_count.lte': '1000' },
+          'family-night': { sort_by: 'popularity.desc', certification_country: 'US', 'certification.lte': 'PG' },
+          'kids': { sort_by: 'popularity.desc', certification_country: 'US', 'certification.lte': 'PG' },
+        };
+        const rule = activeTag !== 'all' ? tagRules[activeTag] : undefined;
+        let res;
+        if (rule) {
+          res = await tmdb.discover('movie', { ...filters, ...rule });
+        } else if (activeTag !== 'all') {
+          const query = activeTag.replace(/-/g, ' ').trim();
+          const keywordRes = await tmdb.searchKeywords(query);
+          const keywordIds = (keywordRes.results || []).map((keyword) => String(keyword.id));
+          if (keywordIds.length) {
+            filters.with_keywords = keywordIds.join('|');
+            res = await tmdb.discover('movie', filters);
+          } else {
+            const searchRes = await tmdb.search(query, page);
+            res = {
+              ...searchRes,
+              results: (searchRes.results || []).filter((item) => item.media_type === 'movie' || 'title' in item),
+            };
+          }
+        } else {
+          res = await tmdb.discover('movie', filters);
+        }
+
         if (page === 1) {
           setMoviesList(res.results || []);
         } else {
@@ -113,7 +166,7 @@ function MoviesContent() {
       }
     }
     loadFilteredData();
-  }, [selectedGenre, sortBy, selectedLanguage, selectedYear, minRating, kidsMode, page]);
+  }, [selectedGenre, selectedSubCategory, selectedTag, sortBy, selectedLanguage, selectedYear, minRating, kidsMode, page]);
 
   const clearAllFilters = () => {
     setSelectedGenre('all');
@@ -150,26 +203,6 @@ function MoviesContent() {
       }
     }
 
-    if (selectedSubCategory !== 'all') {
-      const query = selectedSubCategory.replace(/-/g, ' ').toLowerCase();
-      const title = ('title' in movie ? movie.title : movie.name).toLowerCase();
-      const overview = movie.overview?.toLowerCase() || '';
-      const isMatch = title.includes(query) || overview.includes(query);
-      if (!isMatch) {
-        return (movie.id % 2 === 0);
-      }
-    }
-    
-    if (selectedTag !== 'all') {
-      const tag = selectedTag.toLowerCase();
-      const title = ('title' in movie ? movie.title : movie.name).toLowerCase();
-      const overview = movie.overview?.toLowerCase() || '';
-      const isMatch = title.includes(tag) || overview.includes(tag);
-      if (!isMatch) {
-        return (movie.id % 3 === 0);
-      }
-    }
-    
     return true;
   });
 
@@ -283,19 +316,19 @@ function MoviesContent() {
             >
               All
             </Button>
-            {Object.entries(GENRE_MAP).slice(0, 8).map(([id, name]) => (
+            {genreOptions.slice(0, 8).map((genre) => (
               <Button
-                key={id}
-                onPress={() => setSelectedGenre(id)}
+                key={genre.id}
+                onPress={() => setSelectedGenre(String(genre.id))}
                 size="sm"
-                variant={selectedGenre === id ? 'primary' : 'ghost'}
+                variant={selectedGenre === String(genre.id) ? 'primary' : 'ghost'}
                 className={`shrink-0 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
-                  selectedGenre === id
+                  selectedGenre === String(genre.id)
                     ? 'bg-red-600 text-white shadow-sm shadow-red-600/30'
                     : 'bg-white/5 border border-white/5 text-neutral-400 hover:text-white hover:bg-white/10'
                 }`}
               >
-                {name}
+                {genre.name}
               </Button>
             ))}
           </div>

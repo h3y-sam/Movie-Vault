@@ -76,7 +76,7 @@ const FEATURES = [
 /* ─── FAQ data ─── */
 const FAQS = [
   {
-    q: 'What is StremioTV (StreamVault)?',
+    q: 'What is StremioTV (StremioTV)?',
     a: 'StremioTV is a next-generation streaming aggregator that brings movies, TV series, anime, and Bollywood into one high-fidelity platform. It connects with 12+ failover stream providers for instant access in high resolution — completely free.',
   },
   {

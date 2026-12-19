@@ -34,6 +34,9 @@ function SeriesContent() {
   
   const [showFilters, setShowFilters] = useState(false);
   const [seriesList, setSeriesList] = useState<MediaItem[]>([]);
+  const [genreOptions, setGenreOptions] = useState<Array<{ id: number; name: string }>>(
+    Object.entries(TV_GENRE_MAP).map(([id, name]) => ({ id: Number(id), name }))
+  );
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
 
@@ -45,7 +48,18 @@ function SeriesContent() {
 
   useEffect(() => {
     setPage(1);
-  }, [selectedGenre, sortBy, selectedLanguage, selectedYear, minRating, kidsMode]);
+  }, [selectedGenre, selectedSubCategory, selectedTag, sortBy, selectedLanguage, selectedYear, minRating, kidsMode]);
+
+  useEffect(() => {
+    let active = true;
+    tmdb
+      .getGenres('tv')
+      .then((res) => {
+        if (active && res?.genres?.length) setGenreOptions(res.genres);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -94,7 +108,48 @@ function SeriesContent() {
           }
         }
 
-        const res = await tmdb.discover('tv', filters);
+        const activeTag = selectedTag !== 'all' ? selectedTag : selectedSubCategory;
+        const today = new Date().toISOString().slice(0, 10);
+        const tagRules: Record<string, Record<string, string>> = {
+          'trending-now': { sort_by: 'popularity.desc' },
+          'popular': { sort_by: 'popularity.desc' },
+          'top-rated': { sort_by: 'vote_average.desc', 'vote_count.gte': '200' },
+          'most-watched': { sort_by: 'popularity.desc' },
+          'new-releases': { sort_by: 'first_air_date.desc', 'first_air_date.lte': today },
+          'new-episodes': { sort_by: 'first_air_date.desc', 'first_air_date.lte': today },
+          'airing-today': { sort_by: 'popularity.desc', 'first_air_date.lte': today, 'first_air_date.gte': today },
+          'on-the-air': { sort_by: 'popularity.desc', 'first_air_date.lte': today },
+          'coming-soon': { sort_by: 'popularity.desc', 'first_air_date.gte': today },
+          'upcoming': { sort_by: 'popularity.desc', 'first_air_date.gte': today },
+          'classics': { sort_by: 'vote_average.desc', 'first_air_date.lte': '2005-12-31', 'vote_count.gte': '300' },
+          'award-winners': { sort_by: 'vote_average.desc', 'vote_count.gte': '500' },
+          'critically-acclaimed': { sort_by: 'vote_average.desc', 'vote_count.gte': '300' },
+          'hidden-gems': { sort_by: 'vote_average.desc', 'vote_count.gte': '50', 'vote_count.lte': '800' },
+          'binge-worthy': { sort_by: 'popularity.desc', 'vote_count.gte': '100' },
+          'limited-series': { sort_by: 'popularity.desc' },
+        };
+        const rule = activeTag !== 'all' ? tagRules[activeTag] : undefined;
+        let res;
+        if (rule) {
+          res = await tmdb.discover('tv', { ...filters, ...rule });
+        } else if (activeTag !== 'all') {
+          const query = activeTag.replace(/-/g, ' ').trim();
+          const keywordRes = await tmdb.searchKeywords(query);
+          const keywordIds = (keywordRes.results || []).map((keyword) => String(keyword.id));
+          if (keywordIds.length) {
+            filters.with_keywords = keywordIds.join('|');
+            res = await tmdb.discover('tv', filters);
+          } else {
+            const searchRes = await tmdb.search(query, page);
+            res = {
+              ...searchRes,
+              results: (searchRes.results || []).filter((item) => item.media_type === 'tv' || 'name' in item),
+            };
+          }
+        } else {
+          res = await tmdb.discover('tv', filters);
+        }
+
         if (page === 1) {
           setSeriesList(res.results || []);
         } else {
@@ -111,7 +166,7 @@ function SeriesContent() {
       }
     }
     loadFilteredData();
-  }, [selectedGenre, sortBy, selectedLanguage, selectedYear, minRating, kidsMode, page]);
+  }, [selectedGenre, selectedSubCategory, selectedTag, sortBy, selectedLanguage, selectedYear, minRating, kidsMode, page]);
 
   const clearAllFilters = () => {
     setSelectedGenre('all');
@@ -137,26 +192,6 @@ function SeriesContent() {
       }
     }
 
-    if (selectedSubCategory !== 'all') {
-      const query = selectedSubCategory.replace(/-/g, ' ').toLowerCase();
-      const title = ('title' in series ? series.title : series.name).toLowerCase();
-      const overview = series.overview?.toLowerCase() || '';
-      const isMatch = title.includes(query) || overview.includes(query);
-      if (!isMatch) {
-        return (series.id % 2 === 0);
-      }
-    }
-    
-    if (selectedTag !== 'all') {
-      const tag = selectedTag.toLowerCase();
-      const title = ('title' in series ? series.title : series.name).toLowerCase();
-      const overview = series.overview?.toLowerCase() || '';
-      const isMatch = title.includes(tag) || overview.includes(tag);
-      if (!isMatch) {
-        return (series.id % 3 === 0);
-      }
-    }
-    
     return true;
   });
 
@@ -262,17 +297,17 @@ function SeriesContent() {
             >
               All
             </button>
-            {Object.entries(TV_GENRE_MAP).slice(0, 8).map(([id, name]) => (
+            {genreOptions.slice(0, 8).map((genre) => (
               <button
-                key={id}
-                onClick={() => setSelectedGenre(id)}
+                key={genre.id}
+                onClick={() => setSelectedGenre(String(genre.id))}
                 className={`shrink-0 rounded-full text-xs font-black transition-all duration-200 cursor-pointer uppercase tracking-wider px-4 py-2 border ${
-                  selectedGenre === id
+                  selectedGenre === String(genre.id)
                     ? 'bg-[var(--sv-red)] border-[var(--sv-red)] text-white shadow-[0_0_10px_rgba(225,29,72,0.4)]'
                     : 'bg-white/[0.05] border-white/[0.05] text-[var(--sv-text-secondary)] hover:bg-white/[0.08] hover:text-white'
                 }`}
               >
-                {name}
+                {genre.name}
               </button>
             ))}
           </div>

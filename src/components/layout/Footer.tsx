@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import StremioLogo from '@/components/common/StremioLogo';
+import SignatureBadge from '@/components/common/SignatureBadge';
 import { useSettingsStore } from '@/store/settingsStore';
 import { Sun, Moon, Globe } from 'lucide-react';
 import { Button } from '@heroui/react';
@@ -134,13 +135,11 @@ export default function Footer() {
               }
             </Button>
 
-            <div className="text-center sm:text-right space-y-0.5">
+            <div className="text-center sm:text-right space-y-2">
               <p className="text-gray-400 text-[10px] font-medium">
                 This product uses TMDB API but is not endorsed or certified by TMDB.
               </p>
-              <p className="text-red-500 text-[10px] font-black uppercase tracking-widest">
-                MADE WITH ❤️ BY H3Y-SAM
-              </p>
+              <SignatureBadge name="SACHIN" project="STREMIOTV" className="px-2 py-1 sm:items-end" />
             </div>
           </div>
         </div>

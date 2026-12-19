@@ -18,14 +18,14 @@ export async function generateMetadata({ params }: { params: Promise<{ type: str
 
     if (detail) {
       const title = type === 'movie' ? (detail as any).title : (detail as any).name;
-      const overview = detail.overview || 'Explore cast, crew, trailers, and reviews on StreamVault.';
+      const overview = detail.overview || 'Explore cast, crew, trailers, and reviews on StremioTV.';
       const backdrop = detail.backdrop_path ? getBackdropUrl(detail.backdrop_path, 'w780') : undefined;
 
       return {
-        title: `${title} - Details, Trailer, & Cast - StreamVault`,
+        title: `${title} - Details, Trailer, & Cast - StremioTV`,
         description: overview.slice(0, 160),
         openGraph: {
-          title: `${title} Details & Trailer - StreamVault`,
+          title: `${title} Details & Trailer - StremioTV`,
           description: overview,
           images: backdrop ? [{ url: backdrop }] : [],
           type: 'video.movie',
@@ -37,8 +37,8 @@ export async function generateMetadata({ params }: { params: Promise<{ type: str
   }
 
   return {
-    title: 'Content Details - StreamVault',
-    description: 'Explore cast, crew, trailers, and reviews on StreamVault.',
+    title: 'Content Details - StremioTV',
+    description: 'Explore cast, crew, trailers, and reviews on StremioTV.',
   };
 }
 

@@ -1,23 +1,20 @@
 'use client';
-// StreamVault Watch Player Component - Clean Google Meet Watch Together Integration
+// StremioTV Watch Player Component - Clean Google Meet Watch Together Integration
 
-import { use, useState, useEffect, useRef, useMemo } from 'react';
+import { use, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { ArrowLeft, AlertCircle, ExternalLink, Play, Plus, Check, Loader2, Film, Tv, Search, ArrowUpDown, Volume2, VolumeX, ArrowRight, ChevronDown, Download, Users, Maximize2, PictureInPicture2, X, Star, ShieldAlert, Lightbulb, Sparkles, Flame, Zap, Radio } from 'lucide-react';
+import { ArrowLeft, Play, Plus, Check, Loader2, Film, Tv, ArrowUpDown, ArrowRight, ChevronDown, Maximize2, PictureInPicture2, Star, ShieldAlert } from 'lucide-react';
 import { useWatchlistStore } from '@/store/watchlistStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { checkIsAdultContent } from '@/lib/ageRating';
 import GoogleMeetModal from '@/components/content/GoogleMeetModal';
-import DownloadModal from '@/components/content/DownloadModal';
 import AmbientGlow from '@/components/player/AmbientGlow';
+import MovieBoxPlayer from '@/components/player/MovieBoxPlayer';
+import { EMBED_FALLBACK_PROVIDERS, getEmbedProvider } from '@/lib/embedProviders';
 import QuickEpisodeBar from '@/components/player/QuickEpisodeBar';
-import { findFastestServer, getNextWorkingServerIndex, preconnectStreamDomains, getServerSpeedBadge } from '@/lib/serverPredictor';
 import { useUserStatsStore } from '@/store/userStatsStore';
-import { Button, Chip, Card, Input, Tooltip, toast } from '@heroui/react';
+import { Button, Chip, Input, Tooltip, toast } from '@heroui/react';
 import { getImageUrl, tmdb } from '@/lib/tmdb';
-import { PersonalPlayer } from '@/components/player/PersonalPlayer';
-import { PROVIDER_REGISTRY } from '@/lib/providers/streamRegistry';
 
 interface WatchPageProps {
   params: Promise<{ type: string; id: string }>;
@@ -31,53 +28,12 @@ export default function WatchPage({ params }: WatchPageProps) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
-    preconnectStreamDomains();
   }, []);
 
   const [isPlaying, setIsPlaying] = useState(false);
-  const [activeSource, setActiveSource] = useState(0);
-  const [serverSearch, setServerSearch] = useState('');
-  const [serverCategory, setServerCategory] = useState<'all' | 'best' | 'multilanguage' | 'premium' | '4k' | 'hindi' | 'fast'>('all');
+  const [playbackSource, setPlaybackSource] = useState<'moviebox' | string>('moviebox');
   const [season, setSeason] = useState(1);
   const [episode, setEpisode] = useState(1);
-  const [selectedDub, setSelectedDub] = useState('Hindi');
-
-  const sources = useMemo(
-    () => PROVIDER_REGISTRY.map((provider) => ({
-      name: provider.name,
-      url: (tmdbId: number, seasonNumber?: number, episodeNumber?: number) =>
-        provider.getUrl(
-          tmdbId,
-          type === 'tv' ? 'tv' : 'movie',
-          seasonNumber,
-          episodeNumber,
-          selectedDub
-        ),
-    })),
-    [type, selectedDub]
-  );
-
-  useEffect(() => {
-    if (!mounted || !Number.isFinite(numericId) || numericId <= 0) return;
-
-    let cancelled = false;
-
-    findFastestServer(
-      sources,
-      numericId,
-      type === 'tv' ? season : undefined,
-      type === 'tv' ? episode : undefined
-    ).then((winner) => {
-      if (!cancelled) {
-        setActiveSource(winner.index);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [mounted, numericId, type, season, episode, sources]);
-
   const [title, setTitle] = useState('Loading...');
   const [mediaDetail, setMediaDetail] = useState<any>(null);
 
@@ -87,160 +43,11 @@ export default function WatchPage({ params }: WatchPageProps) {
   const [seasonsData, setSeasonsData] = useState<{ season_number: number; episode_count: number }[]>([]);
   const [episodesList, setEpisodesList] = useState<any[]>([]);
   const [episodesLoading, setEpisodesLoading] = useState(false);
-  const [iframeLoading, setIframeLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
   const [similar, setSimilar] = useState<any[]>([]);
-
-
-  const [unhealthyServers, setUnhealthyServers] = useState<Record<number, boolean>>({});
-  const [serverFailoverWarning, setServerFailoverWarning] = useState(false);
-  const failoverTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  // Switch to next available server if current server fails, is missing media, or times out
-  const switchToNextWorkingServer = () => {
-    setActiveSource((prev) => {
-      const nextUnhealthy = { ...unhealthyServers, [prev]: true };
-      setUnhealthyServers(nextUnhealthy);
-      const nextIdx = getNextWorkingServerIndex(sources.length, prev, nextUnhealthy);
-      toast.info(`⚡ Switched to next server: ${sources[nextIdx]?.name || 'Server'}`);
-      return nextIdx;
-    });
-    setServerFailoverWarning(false);
-    setIframeLoading(true);
-  };
 
   // Search & Sort episodes states
   const [episodeSearch, setEpisodeSearch] = useState('');
   const [episodeSort, setEpisodeSort] = useState<'asc' | 'desc'>('asc');
-
-  // Volume controls overlay
-  const [isMuted, setIsMuted] = useState(false);
-  const [trailerPlaying, setTrailerPlaying] = useState(false);
-  const trailerIframeRef = useRef<HTMLIFrameElement>(null);
-
-  const currentSource = sources[activeSource] || sources[0];
-
-  let rawEmbedUrl = type === 'movie'
-    ? currentSource.url(numericId)
-    : currentSource.url(numericId, season, episode);
-
-  const langCodeMap: Record<string, string> = {
-    Hindi: 'hi',
-    English: 'en',
-    Tamil: 'ta',
-    Telugu: 'te',
-    Spanish: 'es',
-    French: 'fr',
-  };
-
-  if (selectedDub && langCodeMap[selectedDub]) {
-    const langCode = langCodeMap[selectedDub];
-    const sep = rawEmbedUrl.includes('?') ? '&' : '?';
-    rawEmbedUrl = `${rawEmbedUrl}${sep}ds_lang=${langCode}&lang=${langCode}&audio=${langCode}&caption=${selectedDub.toLowerCase()}&multiLang=true`;
-  }
-
-  const embedUrl = rawEmbedUrl;
-
-  // ── Ad Redirect Interceptor ──────────────────────────────────────────
-  // Strategy: block every method an embedded ad/player uses to redirect:
-  //   1. Navigation API  – fully cancels cross-origin pushState/navigate
-  //   2. window.open     – silently swallows popup-window calls
-  //   3. history guards  – stops top-frame URL hijacking via pushState
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    // 1. Modern Navigation API (Chrome 102+) – best method, zero UX disruption
-    const nav = (window as any).navigation;
-    let navHandler: ((e: any) => void) | null = null;
-    if (nav) {
-      navHandler = (e: any) => {
-        try {
-          const dest: string = e.destination?.url ?? '';
-          // Cancel any navigation that leads outside our own origin
-          if (dest && !dest.startsWith(window.location.origin)) {
-            e.preventDefault();
-          }
-        } catch {
-          // ignore – some browsers throw on preventDefault for certain navigations
-        }
-      };
-      nav.addEventListener('navigate', navHandler);
-    }
-
-    // 2. Intercept window.open popup ads while allowing Google Meet & trusted links
-    const _origOpen = window.open;
-    (window as any).open = (url?: string | URL, target?: string, features?: string) => {
-      const strUrl = String(url || '');
-      if (strUrl.includes('meet.google.com') || strUrl.includes('google.com') || strUrl.startsWith(window.location.origin)) {
-        return _origOpen.call(window, url, target, features);
-      }
-      return null;
-    };
-
-    // 3. Guard history.pushState / replaceState so the embed cannot hijack the URL bar
-    const _origPush = history.pushState.bind(history);
-    const _origReplace = history.replaceState.bind(history);
-    history.pushState = (state, title, url) => {
-      if (url && !String(url).startsWith(window.location.origin) && !String(url).startsWith('/')) return;
-      _origPush(state, title, url);
-    };
-    history.replaceState = (state, title, url) => {
-      if (url && !String(url).startsWith(window.location.origin) && !String(url).startsWith('/')) return;
-      _origReplace(state, title, url);
-    };
-
-    return () => {
-      if (nav && navHandler) nav.removeEventListener('navigate', navHandler);
-      (window as any).open = _origOpen;
-      history.pushState = _origPush;
-      history.replaceState = _origReplace;
-    };
-  }, [isPlaying]);
-
-  // Listen to message events from YouTube to detect when playback starts
-  useEffect(() => {
-    const handleYouTubeMessage = (e: MessageEvent) => {
-      try {
-        const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
-        if (data && (data.event === 'onStateChange' || data.event === 'infoDelivery')) {
-          const state = data.info?.playerState ?? data.info;
-          if (state === 1) {
-            setTrailerPlaying(true);
-          }
-        }
-      } catch (err) {
-        // ignore
-      }
-    };
-    window.addEventListener('message', handleYouTubeMessage);
-    return () => window.removeEventListener('message', handleYouTubeMessage);
-  }, []);
-
-  // Sync watch progress from VidSrcSu (MEDIA_DATA postMessage)
-  useEffect(() => {
-    const handleVidsrcProgress = (event: MessageEvent) => {
-      try {
-        if (event.data?.type === 'MEDIA_DATA') {
-          const mediaData = event.data.data;
-          if (mediaData?.id && (mediaData.type === 'movie' || mediaData.type === 'tv')) {
-            const STORAGE_KEY = 'watch_progress';
-            const watchProgress = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-            watchProgress[mediaData.id] = {
-              ...watchProgress[mediaData.id],
-              ...mediaData,
-              last_updated: Date.now(),
-            };
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(watchProgress));
-          }
-        }
-      } catch {
-        // ignore
-      }
-    };
-
-    window.addEventListener('message', handleVidsrcProgress);
-    return () => window.removeEventListener('message', handleVidsrcProgress);
-  }, []);
 
   // Prevent spacebar page scrolling (capture phase) when not typing in input fields
   useEffect(() => {
@@ -252,6 +59,7 @@ export default function WatchPage({ params }: WatchPageProps) {
           tagName === 'INPUT' ||
           tagName === 'TEXTAREA' ||
           tagName === 'SELECT' ||
+          tagName === 'VIDEO' ||
           target?.isContentEditable ||
           target?.getAttribute('role') === 'textbox';
 
@@ -265,29 +73,10 @@ export default function WatchPage({ params }: WatchPageProps) {
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, []);
 
-  // Sync trailer volume/mute state with YouTube API
-  useEffect(() => {
-    if (!trailerIframeRef.current) return;
-    try {
-      const message = isMuted
-        ? { event: 'command', func: 'mute' }
-        : { event: 'command', func: 'unMute' };
-      trailerIframeRef.current.contentWindow?.postMessage(JSON.stringify(message), '*');
-    } catch (e) {
-      console.error('Error communicating with trailer iframe:', e);
-    }
-  }, [isMuted]);
-
   // Split layout states
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [autoNext, setAutoNext] = useState(true);
 
-  // Auto-switch failover states
-  const [autoSwitch, setAutoSwitch] = useState(true);
-  const [consecutiveTimeouts, setConsecutiveTimeouts] = useState(0);
-
-  const [clickShieldActive, setClickShieldActive] = useState(false);
-  const clickShieldRef = useRef<HTMLDivElement>(null);
   const playerContainerRef = useRef<HTMLDivElement>(null);
 
   const toggleFullScreen = () => {
@@ -351,40 +140,15 @@ export default function WatchPage({ params }: WatchPageProps) {
   };
 
   useEffect(() => {
-    setIframeLoading(true);
-    setClickShieldActive(true);
-    setHasError(false);
-    setServerFailoverWarning(false);
-
-    const dismissTimer = setTimeout(() => {
-      setIframeLoading(false);
-    }, 2200);
-
-    if (failoverTimerRef.current) clearTimeout(failoverTimerRef.current);
-
-    // After 6s, surface failover warning bar option if stream hasn't responded
-    failoverTimerRef.current = setTimeout(() => {
-      setServerFailoverWarning(true);
-    }, 6000);
-
-    return () => {
-      clearTimeout(dismissTimer);
-      if (failoverTimerRef.current) clearTimeout(failoverTimerRef.current);
-    };
-  }, [activeSource, season, episode, selectedDub, embedUrl]);
-
-  useEffect(() => {
-    if (isPlaying) setClickShieldActive(true);
-  }, [isPlaying]);
-
-  useEffect(() => {
     if (typeof window !== 'undefined') {
       const urlParams = new URLSearchParams(window.location.search);
       const s = urlParams.get('season');
       const e = urlParams.get('episode');
       const play = urlParams.get('play');
-      if (s) setSeason(parseInt(s));
-      if (e) setEpisode(parseInt(e));
+      const parsedSeason = s ? parseInt(s, 10) : NaN;
+      const parsedEpisode = e ? parseInt(e, 10) : NaN;
+      if (Number.isFinite(parsedSeason) && parsedSeason > 0) setSeason(parsedSeason);
+      if (Number.isFinite(parsedEpisode) && parsedEpisode > 0) setEpisode(parsedEpisode);
       if (play === 'true') setIsPlaying(true);
     }
   }, []);
@@ -413,42 +177,46 @@ export default function WatchPage({ params }: WatchPageProps) {
     if (isNaN(numericId) || numericId <= 0) return;
     async function loadTitle() {
       try {
-        setHasError(false);
         if (type === 'movie') {
           const res = await tmdb.getMovieDetail(numericId);
-          if (!res) { setHasError(true); return; }
+          if (!res) return;
           setMediaDetail(res);
-          const itemTitle = res?.title || res?.name || res?.original_title || res?.original_name || '';
+          const r: any = res;
+          const itemTitle = r?.title || r?.name || r?.original_title || r?.original_name || '';
           if (itemTitle) {
             setTitle(itemTitle);
             if (typeof document !== 'undefined') {
-              document.title = `Watch ${itemTitle} Online - StreamVault`;
+              document.title = `Watch ${itemTitle} Online - StremioTV`;
             }
             useUserStatsStore.getState().recordWatch({ id: numericId, title: itemTitle, mediaType: 'movie' });
           }
         } else {
           const res = await tmdb.getTVDetail(numericId);
-          if (!res) { setHasError(true); return; }
+          if (!res) return;
           setMediaDetail(res);
-          const itemTitle = res?.name || res?.title || res?.original_name || res?.original_title || '';
+          const r: any = res;
+          const itemTitle = r?.name || r?.title || r?.original_name || r?.original_title || '';
           if (itemTitle) {
             setTitle(itemTitle);
             if (typeof document !== 'undefined') {
-              document.title = `Watch ${itemTitle} Online - StreamVault`;
+              document.title = `Watch ${itemTitle} Online - StremioTV`;
             }
             useUserStatsStore.getState().recordWatch({ id: numericId, title: itemTitle, mediaType: 'tv' });
           }
           if (res?.seasons) {
             const validSeasons = res.seasons.filter((s: any) => s.season_number > 0);
             setSeasonsData(validSeasons);
-            if (validSeasons.length > 0 && !validSeasons.find((s: any) => s.season_number === season)) {
+            const urlSeason = typeof window !== 'undefined'
+              ? parseInt(new URLSearchParams(window.location.search).get('season') || '', 10)
+              : NaN;
+            const targetSeason = Number.isFinite(urlSeason) && urlSeason > 0 ? urlSeason : season;
+            if (validSeasons.length > 0 && !validSeasons.find((s: any) => s.season_number === targetSeason)) {
               setSeason(validSeasons[0].season_number);
             }
           }
         }
       } catch (err) {
         console.error('Failed to load title details:', err);
-        setHasError(true);
       }
     }
     loadTitle();
@@ -533,7 +301,7 @@ export default function WatchPage({ params }: WatchPageProps) {
     return (
       <div className="min-h-screen bg-[var(--sv-bg-primary)] text-white flex flex-col items-center justify-center space-y-3" style={{ paddingTop: '100px' }}>
         <Loader2 className="w-10 h-10 text-[var(--sv-red)] animate-spin" />
-        <p className="text-sm font-bold text-white/80">Loading StreamVault...</p>
+        <p className="text-sm font-bold text-white/80">Loading StremioTV...</p>
       </div>
     );
   }
@@ -640,15 +408,6 @@ export default function WatchPage({ params }: WatchPageProps) {
                 {inList ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
               </Button>
 
-              {/* Download */}
-              <DownloadModal
-                title={title}
-                mediaType={type as 'movie' | 'tv'}
-                tmdbId={numericId}
-                season={season}
-                episode={episode}
-              />
-
               {type === 'tv' && (
                 <button
                   onClick={() => scrollToSection('episodes-section')}
@@ -747,7 +506,7 @@ export default function WatchPage({ params }: WatchPageProps) {
                 onPress={() => setIsPlaying(false)}
                 size="sm"
                 variant="ghost"
-                className="dark:bg-[#1a1d30] dark:border-white/20 dark:text-white bg-white border border-gray-300 text-gray-900 hover:bg-gray-100 font-bold shadow-md opacity-100 px-3.5"
+                className="hidden sm:inline-flex dark:bg-[#1a1d30] dark:border-white/20 dark:text-white bg-white border border-gray-300 text-gray-900 hover:bg-gray-100 font-bold shadow-md opacity-100 px-3.5"
               >
                 <ArrowLeft className="w-4 h-4" /> Details
               </Button>
@@ -787,43 +546,52 @@ export default function WatchPage({ params }: WatchPageProps) {
                     </Button>
                   </div>
                 </div>
+              ) : playbackSource === 'moviebox' ? (
+                <MovieBoxPlayer
+                  key={`${numericId}-${type}-${season}-${episode}`}
+                  tmdbId={numericId}
+                  title={mediaDetail?.title || mediaDetail?.name || title}
+                  mediaType={type === 'tv' ? 'tv' : 'movie'}
+                  year={Number(String(mediaDetail?.release_date || mediaDetail?.first_air_date || '').slice(0, 4)) || undefined}
+                  season={season}
+                  episode={episode}
+                  poster={mediaDetail?.poster_path ? getImageUrl(mediaDetail.poster_path, 'w780') : undefined}
+                  onSeasonChange={type === 'tv' ? setSeason : undefined}
+                  onEpisodeChange={type === 'tv' ? setEpisode : undefined}
+                />
               ) : (
-                <PersonalPlayer
-                  embedUrl={embedUrl}
-                  title={title}
-                  serverName={currentSource.name}
-                  onIframeLoad={() => {
-                    setIframeLoading(false);
-                    if (failoverTimerRef.current) {
-                      clearTimeout(failoverTimerRef.current);
-                      failoverTimerRef.current = null;
-                    }
-                  }}
-                  iframeLoading={iframeLoading}
-                  onDismissLoading={() => setIframeLoading(false)}
-                  serverFailoverWarning={serverFailoverWarning}
-                  onDismissFailover={() => setServerFailoverWarning(false)}
-                  onSwitchServer={switchToNextWorkingServer}
-                  clickShieldActive={clickShieldActive}
-                  clickShieldRef={clickShieldRef}
-                  onDeactivateClickShield={() => setClickShieldActive(false)}
-                  availableServers={sources.map((s, idx) => ({
-                    id: String(idx),
-                    name: s.name,
-                    url: type === 'movie' ? s.url(numericId) : s.url(numericId, season, episode),
-                    languages: s.name.toLowerCase().includes('hindi') ? ['Hindi', 'English']
-                      : s.name.toLowerCase().includes('multi') ? ['Multi-Lang']
-                      : ['English'],
-                  }))}
-                  onSelectServer={(_url, _name) => {
-                    const idx = sources.findIndex((s) => s.name === _name);
-                    if (idx !== -1) {
-                      setActiveSource(idx);
-                      setIframeLoading(true);
-                    }
-                  }}
+                <iframe
+                  key={`${playbackSource}-${numericId}-${type}-${season}-${episode}`}
+                  src={(type === 'tv'
+                    ? getEmbedProvider(playbackSource)?.tvUrl(numericId, season, episode)
+                    : getEmbedProvider(playbackSource)?.movieUrl(numericId)) || ''}
+                  className="absolute inset-0 h-full w-full bg-black"
+                  allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                  allowFullScreen
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  title={`${title} - ${getEmbedProvider(playbackSource)?.name || 'Embed server'}`}
                 />
               )}
+            </div>
+
+            <div className="relative z-10 mt-3 flex w-full flex-wrap items-center gap-2">
+              <span className="text-[10px] font-black uppercase tracking-[0.18em] text-white/40">Source</span>
+              <button
+                onClick={() => setPlaybackSource('moviebox')}
+                className={`rounded-full border px-3 py-1.5 text-[11px] font-bold transition ${playbackSource === 'moviebox' ? 'border-red-500/60 bg-red-600/20 text-white' : 'border-white/10 bg-white/[0.04] text-white/70 hover:bg-white/[0.08] hover:text-white'}`}
+              >
+                MovieBox (Local)
+              </button>
+              {EMBED_FALLBACK_PROVIDERS.map((provider) => (
+                <button
+                  key={provider.id}
+                  onClick={() => setPlaybackSource(provider.id)}
+                  className={`rounded-full border px-3 py-1.5 text-[11px] font-bold transition ${playbackSource === provider.id ? 'border-red-500/60 bg-red-600/20 text-white' : 'border-white/10 bg-white/[0.04] text-white/70 hover:bg-white/[0.08] hover:text-white'}`}
+                  title={provider.note}
+                >
+                  {provider.name}
+                </button>
+              ))}
             </div>
 
           </div>
@@ -845,103 +613,9 @@ export default function WatchPage({ params }: WatchPageProps) {
         </div>
       )}
 
-      {/* Source Selector & Controls */}
-      <div className="max-w-[1440px] mx-auto px-6 md:px-10 lg:px-16 mb-24" style={{ marginTop: '1.5rem', paddingTop: '1rem' }}>
-        <div className="max-w-4xl mx-auto space-y-8">
-          {isPlaying && (
-            <div className="flex flex-col gap-3 p-4 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-md">
-              {/* Conditional DUB Audio Language Controls */}
-              {(() => {
-                const currentNameLower = (currentSource?.name || '').toLowerCase();
-                const supportsDub =
-                  currentNameLower.includes('peachify') ||
-                  currentNameLower.includes('videasy') ||
-                  currentNameLower.includes('vidnest') ||
-                  currentNameLower.includes('peach') ||
-                  currentNameLower.includes('hair') ||
-                  currentNameLower.includes('filmu') ||
-                  currentNameLower.includes('film u');
-
-                if (!supportsDub) return null;
-
-                return (
-                  <div className="flex flex-col gap-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] text-white/80 font-bold uppercase tracking-wider flex items-center gap-2">
-                        <span>Audio Language</span>
-                        <span className="text-[10px] bg-red-500/15 text-red-400 px-2 py-0.5 rounded-full border border-red-500/30 font-semibold normal-case">
-                          {currentSource.name}
-                        </span>
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {['Hindi', 'English', 'Tamil', 'Telugu', 'Spanish', 'French'].map((dub) => (
-                        <button
-                          key={dub}
-                          onClick={() => {
-                            setSelectedDub(dub);
-                            toast.success(`Audio set to ${dub}`);
-                          }}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${selectedDub === dub
-                            ? 'bg-red-600 text-white shadow-md shadow-red-600/30'
-                            : 'bg-white/5 text-white/70 hover:bg-white/10 hover:text-white border border-white/5'
-                            }`}
-                        >
-                          {dub}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
-          )}
-
-          {/* Netfilm Style Direct Video Downloader Banner */}
-          <Card variant="transparent" className="glass-card p-5 border border-emerald-500/30 bg-gradient-to-r from-emerald-950/40 via-black/60 to-black/80 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
-            <div className="flex items-center gap-3">
-              <div className="p-3 rounded-2xl bg-emerald-500/20 text-emerald-400 shrink-0">
-                <Download className="w-6 h-6" />
-              </div>
-              <div>
-                <h4 className="text-sm md:text-base font-bold text-white flex items-center gap-2">
-                  Direct Video Downloader for "{title}"
-                </h4>
-                <p className="text-xs text-[var(--sv-text-muted)] font-medium mt-0.5">
-                  Download HD MP4 video streams & qualities directly using OmniSave Online Downloader.
-                </p>
-              </div>
-            </div>
-            <DownloadModal
-              title={title}
-              mediaType={type as 'movie' | 'tv'}
-              tmdbId={numericId}
-              season={season}
-              episode={episode}
-              triggerText="Download Video Now"
-              triggerClassName="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs uppercase tracking-wider px-6 py-2.5 rounded-xl shadow-lg shadow-emerald-900/40 shrink-0 flex items-center justify-center gap-2 transition-all cursor-pointer"
-            />
-          </Card>
-
-          {/* AdBlocker warning */}
-          {/* AdBlock Warning banner */}
-          <Card variant="transparent" className="glass-card bg-gradient-to-r from-[var(--sv-red)]/10 via-[var(--sv-red)]/[0.03] to-transparent border-[var(--sv-red)]/20 p-6">
-            <div className="flex gap-4">
-              <AlertCircle className="w-5 h-5 text-[var(--sv-red)] shrink-0 mt-0.5" />
-              <div>
-                <h4 className="text-sm font-black dark:text-white text-gray-900 mb-1 uppercase tracking-wider">AdBlocker Highly Recommended</h4>
-                <p className="text-xs dark:text-[var(--sv-text-secondary)] text-gray-700 leading-relaxed font-medium">
-                  StremioTV does not host any video content. All streams are retrieved from open third-party indexing
-                  embed services. These networks may trigger redirects or popups. We highly suggest using an extension
-                  like <strong className="text-[var(--sv-red)]">uBlock Origin</strong> or the <strong className="text-[var(--sv-red)]">Brave Browser</strong> to enjoy a perfectly clean, ad-free streaming experience.
-                </p>
-              </div>
-            </div>
-          </Card>
-
-          {/* TV Episodes Section */}
+      {/* TV Episodes Section */}
           {type === 'tv' && (
-            <div id="episodes-section" className="space-y-4 pt-4">
+            <div id="episodes-section" className="max-w-[1440px] mx-auto px-6 md:px-10 lg:px-16 pb-16 space-y-4 pt-4">
               <div className="flex items-center border-l-[3px] border-[var(--sv-red)] pl-3">
                 <h2 className="text-lg md:text-xl font-bold dark:text-white text-gray-900 uppercase tracking-wider">
                   Episodes
@@ -1072,139 +746,6 @@ export default function WatchPage({ params }: WatchPageProps) {
             </div>
           )}
 
-          {/* Direct Movie Download Section */}
-          <div id="download-section" className="space-y-6 pt-4">
-            <div className="flex items-center justify-between border-l-[3px] border-[var(--sv-red)] pl-3">
-              <div className="flex items-center gap-2">
-                <Download className="w-5 h-5 text-[var(--sv-red)]" />
-                <h2 className="text-lg md:text-xl font-bold dark:text-white text-gray-900 uppercase tracking-wider">
-                  Direct Movie Download & Qualities
-                </h2>
-              </div>
-              <Chip size="sm" variant="soft" color="danger" className="font-bold">
-                480p · 720p · 1080p · 4K
-              </Chip>
-            </div>
-
-            {/* Popular Direct Movie Download Sites */}
-            {(() => {
-              const cleanSearchQuery = (title && title !== 'Loading...' && title !== 'Unknown Title')
-                ? title.replace(/\[.*?\]|\(.*?\)/g, '').trim()
-                : (mediaDetail?.title || mediaDetail?.name || 'Movie');
-
-              return (
-                <Card variant="transparent" className="p-6 md:p-8 rounded-2xl border dark:border-white/10 border-gray-200 dark:bg-[#0b0e17]/95 bg-slate-900 text-white shadow-2xl">
-                  <div className="space-y-4">
-                    <div>
-                      <h3 className="text-base md:text-lg font-bold text-white flex items-center gap-2">
-                        <ExternalLink className="w-5 h-5 text-emerald-400" /> Popular Direct Movie Download Portals (All Qualities)
-                      </h3>
-                      <p className="text-xs text-slate-300 mt-1 font-medium">
-                        Download "{cleanSearchQuery}" directly in 480p, 720p, 1080p & 4K 2160p (Google Drive, V-Cloud & Fast Servers).
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 pt-2">
-                      <a
-                        href={`https://vegamovies.net/?s=${encodeURIComponent(cleanSearchQuery)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-emerald-950/80 to-slate-900 border border-emerald-500/40 hover:border-emerald-400 hover:bg-emerald-950 transition-all group shadow-md"
-                      >
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <p className="text-xs font-bold text-emerald-400 group-hover:text-white transition-colors">Vegamovies Direct</p>
-                            <span className="text-[9px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-black">GDrive</span>
-                          </div>
-                          <p className="text-[10px] text-slate-400 mt-0.5">480p · 720p · 1080p · 4K Direct</p>
-                        </div>
-                        <ExternalLink className="w-4 h-4 text-emerald-400 group-hover:text-white shrink-0" />
-                      </a>
-
-                      <a
-                        href={`https://new3.hdhub4u.cl/search.html?q=${encodeURIComponent(cleanSearchQuery)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-blue-950/80 to-slate-900 border border-blue-500/40 hover:border-blue-400 hover:bg-blue-950 transition-all group shadow-md"
-                      >
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <p className="text-xs font-bold text-blue-400 group-hover:text-white transition-colors">HDHub4u Official</p>
-                            <span className="inline-flex items-center gap-1 text-[9px] bg-blue-500/20 text-blue-300 px-1.5 py-0.5 rounded font-black">
-                              HDHub4u.cl <Star className="w-2.5 h-2.5 fill-blue-300 text-blue-300" />
-                            </span>
-                          </div>
-                          <p className="text-[10px] text-slate-400 mt-0.5">480p · 720p · 1080p · 4K Direct</p>
-                        </div>
-                        <ExternalLink className="w-4 h-4 text-blue-400 group-hover:text-white shrink-0" />
-                      </a>
-
-                      <a
-                        href={`https://moviesdrive.org/?s=${encodeURIComponent(cleanSearchQuery)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-amber-950/80 to-slate-900 border border-amber-500/40 hover:border-amber-400 hover:bg-amber-950 transition-all group shadow-md"
-                      >
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <p className="text-xs font-bold text-amber-400 group-hover:text-white transition-colors">MoviesDrive G-Drive</p>
-                            <span className="text-[9px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-black">V-Cloud</span>
-                          </div>
-                          <p className="text-[10px] text-slate-400 mt-0.5">High Speed Direct Links</p>
-                        </div>
-                        <ExternalLink className="w-4 h-4 text-amber-400 group-hover:text-white shrink-0" />
-                      </a>
-
-                      <a
-                        href={`https://rosmovies.com/search/${encodeURIComponent(cleanSearchQuery)}/`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-cyan-950/80 to-slate-900 border border-cyan-500/40 hover:border-cyan-400 hover:bg-cyan-950 transition-all group shadow-md"
-                      >
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <p className="text-xs font-bold text-cyan-400 group-hover:text-white transition-colors">123Movies Direct Search</p>
-                            <span className="text-[9px] bg-cyan-500/20 text-cyan-300 px-1.5 py-0.5 rounded font-black">RosMovies</span>
-                          </div>
-                          <p className="text-[10px] text-slate-400 mt-0.5">HD Streams & Direct Downloads</p>
-                        </div>
-                        <ExternalLink className="w-4 h-4 text-cyan-400 group-hover:text-white shrink-0" />
-                      </a>
-
-                      <a
-                        href={`https://videodownloader.site/?utm_source=MB_Official_Website&q=${encodeURIComponent(cleanSearchQuery)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-teal-950/80 to-slate-900 border border-teal-500/40 hover:border-teal-400 hover:bg-teal-950 transition-all group shadow-md"
-                      >
-                        <div>
-                          <p className="text-xs font-bold text-teal-400 group-hover:text-white transition-colors">OmniSave Downloader</p>
-                          <p className="text-[10px] text-slate-400 mt-0.5">Direct Online Video Downloader</p>
-                        </div>
-                        <ExternalLink className="w-4 h-4 text-teal-400 group-hover:text-white shrink-0" />
-                      </a>
-
-                      <a
-                        href={`https://1337x.to/search/${encodeURIComponent(cleanSearchQuery)}/1/`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between p-4 rounded-xl bg-slate-800/90 border border-slate-700 hover:border-amber-500/50 hover:bg-slate-700 transition-all group shadow-md"
-                      >
-                        <div>
-                          <p className="text-xs font-bold text-white group-hover:text-amber-400 transition-colors">1337x Torrent Search</p>
-                          <p className="text-[10px] text-slate-400 mt-0.5">P2P Magnets & Torrents</p>
-                        </div>
-                        <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-white shrink-0" />
-                      </a>
-                    </div>
-                  </div>
-                </Card>
-              );
-            })()}
-          </div>
-        </div>
-      </div>
-
       {/* ── Similar Content ──────────────────────────── */}
       {similar.length > 0 && (
         <div id="similars-section" className="max-w-[1440px] mx-auto px-6 md:px-10 lg:px-16 pb-16">
@@ -1278,98 +819,4 @@ export default function WatchPage({ params }: WatchPageProps) {
 
     </div>
   );
-}
-
-function getServerCategory(name: string): ('best' | 'premium' | '4k' | 'hindi' | 'multilanguage' | 'fast' | 'standard')[] {
-  const categories: ('best' | 'premium' | '4k' | 'hindi' | 'multilanguage' | 'fast' | 'standard')[] = [];
-  const lower = name.toLowerCase();
-
-  if (
-    lower.includes('filmu') ||
-    lower.includes('film u') ||
-    lower.includes('vidcore') ||
-    lower.includes('embed-api') ||
-    lower.includes('peachify') ||
-    lower.includes('streamimdb') ||
-    lower.includes('vidlink') ||
-    lower.includes('vidsrc')
-  ) {
-    categories.push('best');
-  }
-  if (lower.includes('4k') || lower.includes('frembed') || lower.includes('vidzee')) {
-    categories.push('4k');
-  }
-  if (lower.includes('filmu') || lower.includes('film u') || lower.includes('peachify') || lower.includes('videasy') || lower.includes('vidnest') || lower.includes('peach') || lower.includes('hair')) {
-    categories.push('multilanguage');
-  }
-  if (lower.includes('peachify') || lower.includes('videasy') || lower.includes('vidnest') || lower.includes('peach') || lower.includes('hair') || lower.includes('filmu') || lower.includes('film u')) {
-    categories.push('hindi');
-  }
-  if (lower.includes('peachify') || lower.includes('streamimdb') || lower.includes('vsembed') || lower.includes('vidlink') || lower.includes('vidsrc') || lower.includes('filmu')) {
-    categories.push('premium');
-    categories.push('fast');
-  }
-  if (lower.includes('fast') || lower.includes('stream') || lower.includes('link')) {
-    categories.push('fast');
-  }
-  if (categories.length === 0) {
-    categories.push('standard');
-  }
-
-  return categories;
-}
-
-function getServerInfo(name: string) {
-  const speed = getServerSpeedBadge(name);
-  const speedPrefix = speed.badge ? `[${speed.badge}] ` : '';
-
-  let labelSuffix = '';
-  let IconComponent = Radio;
-  let iconColor = 'text-red-400';
-
-  if (name.includes('Embed-API')) {
-    labelSuffix = ' (Best • Default Server)';
-    IconComponent = Star;
-    iconColor = 'fill-amber-400 text-amber-400';
-  } else if (name.includes('FilmU') || name.includes('filmu')) {
-    labelSuffix = ' (Multi-Language • Fast)';
-    IconComponent = Sparkles;
-    iconColor = 'text-cyan-400';
-  } else if (name.includes('Vidcore')) {
-    labelSuffix = ' (Fast • 2nd Choice)';
-    IconComponent = Sparkles;
-    iconColor = 'text-cyan-400';
-  } else if (name.includes('Peachify')) {
-    labelSuffix = ' (Recommended • Hindi Dub)';
-    IconComponent = Star;
-    iconColor = 'fill-amber-400 text-amber-400';
-  } else if (name.includes('StreamIMDB')) {
-    labelSuffix = ' (Ultra Smooth & Clean)';
-    IconComponent = Sparkles;
-    iconColor = 'text-cyan-400';
-  } else if (name.includes('VSEmbed')) {
-    labelSuffix = ' (High Quality)';
-    IconComponent = Flame;
-    iconColor = 'text-orange-400';
-  } else if (name.includes('VidLink')) {
-    labelSuffix = ' (Fast & Auto-Play)';
-    IconComponent = Zap;
-    iconColor = 'text-yellow-400';
-  } else if (name.includes('VidSrc')) {
-    labelSuffix = ' (Fast & Reliable)';
-    IconComponent = Zap;
-    iconColor = 'text-yellow-400';
-  } else if (name.includes('Videasy') || name.includes('VidNest')) {
-    labelSuffix = ' (Hindi Audio Available)';
-  }
-
-  return {
-    label: `${speedPrefix}${name}${labelSuffix}`,
-    Icon: IconComponent,
-    iconColor,
-  };
-}
-
-function getServerLabel(name: string): string {
-  return getServerInfo(name).label;
 }

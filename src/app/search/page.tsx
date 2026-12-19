@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Search as SearchIcon, ArrowUpDown, Sparkles } from 'lucide-react';
 import MovieCard from '@/components/content/MovieCard';
 import { tmdb } from '@/lib/tmdb';
@@ -11,7 +11,17 @@ import { Button, Card, Skeleton } from '@heroui/react';
 
 function SearchContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const query = searchParams.get('q') || '';
+  const [inputValue, setInputValue] = useState(query);
+
+  useEffect(() => { setInputValue(query); }, [query]);
+
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = inputValue.trim();
+    if (q) router.push(`/search?q=${encodeURIComponent(q)}`);
+  };
   
   const [activeTab, setActiveTab] = useState<'all' | 'movies' | 'tv' | 'anime'>('all');
   const [sortBy, setSortBy] = useState<'relevance' | 'rating' | 'year'>('relevance');
@@ -124,9 +134,29 @@ function SearchContent() {
       </div>
 
       <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-10 lg:px-16 mb-8">
-        <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight mb-2">
-          Search: <span className="text-[var(--sv-red)]">"{query}"</span>
+        <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight mb-4">
+          {query ? <>Search: <span className="text-[var(--sv-red)]">"{query}"</span></> : <>Find <span className="text-[var(--sv-red)]">Something</span> to Watch</>}
         </h1>
+
+        <form onSubmit={onSubmit} className="mb-5 max-w-2xl">
+          <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 focus-within:border-[var(--sv-red)]/50">
+            <SearchIcon className="h-5 w-5 shrink-0 text-[var(--sv-text-muted)]" />
+            <input
+              type="search"
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              placeholder="Search movies, TV shows, anime..."
+              className="w-full min-w-0 bg-transparent text-sm text-white outline-none placeholder:text-[var(--sv-text-muted)]"
+              autoComplete="off"
+              enterKeyHint="search"
+              aria-label="Search"
+            />
+            <button type="submit" className="shrink-0 rounded-xl bg-[var(--sv-red)] px-4 py-2 text-sm font-bold text-white active:scale-95">
+              Search
+            </button>
+          </div>
+        </form>
+
         {suggestedQuery && (
           <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-xs font-bold mb-5 shadow-lg shadow-indigo-950/40 animate-fade-in">
             <Sparkles className="w-4 h-4 text-indigo-400" />

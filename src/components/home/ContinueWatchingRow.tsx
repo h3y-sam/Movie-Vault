@@ -28,7 +28,7 @@ export default function ContinueWatchingRow() {
   useEffect(() => {
     const load = () => {
       try {
-        const raw = localStorage.getItem('streamvault-watch-history') || '[]';
+        const raw = localStorage.getItem('stremiotv-watch-history') || localStorage.getItem('streamvault-watch-history') || '[]';
         setHistory(JSON.parse(raw));
       } catch { /* ignore */ }
     };
@@ -40,7 +40,8 @@ export default function ContinueWatchingRow() {
   const removeItem = (id: number, type: 'movie' | 'tv') => {
     const updated = history.filter((h) => !(h.id === id && h.type === type));
     setHistory(updated);
-    localStorage.setItem('streamvault-watch-history', JSON.stringify(updated));
+    localStorage.setItem('stremiotv-watch-history', JSON.stringify(updated));
+    localStorage.removeItem('streamvault-watch-history');
   };
 
   if (history.length === 0) return null;

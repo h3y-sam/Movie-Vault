@@ -1,4 +1,4 @@
-// Age Rating & Content Filtering Utility for StreamVault
+// Age Rating & Content Filtering Utility for StremioTV
 
 export interface AgeRatingResult {
   isAdult: boolean;

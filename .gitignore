@@ -80,3 +80,13 @@ stremiotv-twa/.gradle/
 stremiotv-twa/app/build/
 stremiotv-twa/build/
 build/
+# python / local backend
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.log
+tsconfig.tsbuildinfo

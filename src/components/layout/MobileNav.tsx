@@ -2,14 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Film, Tv, Radio, Bookmark } from 'lucide-react';
+import { Home, Film, Tv, Search, Bookmark } from 'lucide-react';
 
 const NAV_ITEMS = [
-  { label: 'Home',     href: '/browse',    icon: Home },
-  { label: 'Movies',   href: '/movies',    icon: Film },
-  { label: 'Series',   href: '/series',    icon: Tv },
-  { label: 'Live TV',  href: '/livetv',    icon: Radio },
-  { label: 'My List',  href: '/watchlist', icon: Bookmark },
+  { label: 'Home',    href: '/browse',    icon: Home },
+  { label: 'Movies',  href: '/movies',    icon: Film },
+  { label: 'Search',  href: '/search',    icon: Search },
+  { label: 'Series',  href: '/series',    icon: Tv },
+  { label: 'My List', href: '/watchlist', icon: Bookmark },
 ];
 
 export default function MobileNav() {

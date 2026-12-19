@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { tmdb } from '@/lib/tmdb';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ type: string; id: string }> }
@@ -22,7 +25,7 @@ export async function GET(
     }
 
     const response = NextResponse.json(data);
-    response.headers.set('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
+    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     return response;
   } catch (err: any) {
     console.warn('Detail API route notice:', err?.message || err);

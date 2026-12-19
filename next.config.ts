@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 // Trigger Next.js Turbopack Cache Clear - 2026-07-28 22:58
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  productionBrowserSourceMaps: false,
   images: {
     remotePatterns: [
       {

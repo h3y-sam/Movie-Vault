@@ -3,8 +3,7 @@
 import { use, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Play, Plus, Check, Star, Clock, Calendar, Globe, ArrowLeft, Share2, Download, Volume2, VolumeX, Sparkles } from 'lucide-react';
-import { tmdb, getImageUrl, getBackdropUrl } from '@/lib/tmdb';
-import { getYear } from '@/lib/mockData';
+import { tmdb, getImageUrl, getBackdropUrl, getYear } from '@/lib/tmdb';
 import WhereToWatch from '@/components/content/WhereToWatch';
 import GoogleMeetModal from '@/components/content/GoogleMeetModal';
 import DownloadModal from '@/components/content/DownloadModal';

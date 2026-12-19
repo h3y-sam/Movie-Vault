@@ -39,7 +39,7 @@ export const useWatchlistStore = create<WatchlistState>()(
       clearAll: () => set({ items: [] }),
     }),
     {
-      name: 'streamvault-watchlist',
+      name: 'stremiotv-watchlist',
     }
   )
 );

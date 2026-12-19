@@ -21,14 +21,14 @@ export async function generateMetadata({ params }: { params: Promise<{ type: str
         ? ((detail as any).title || (detail as any).original_title || (detail as any).name)
         : ((detail as any).name || (detail as any).original_name || (detail as any).title);
       const title = rawTitle && String(rawTitle) !== 'undefined' ? rawTitle : (type === 'movie' ? 'Movie' : 'Show');
-      const overview = detail.overview || 'Stream movies, TV shows, and anime online on StreamVault.';
+      const overview = detail.overview || 'Stream movies, TV shows, and anime online on StremioTV.';
       const backdrop = detail.backdrop_path ? getBackdropUrl(detail.backdrop_path, 'w780') : undefined;
 
       return {
-        title: `Watch ${title} Online - StreamVault`,
+        title: `Watch ${title} Online - StremioTV`,
         description: overview.slice(0, 160),
         openGraph: {
-          title: `Stream ${title} on StreamVault`,
+          title: `Stream ${title} on StremioTV`,
           description: overview,
           images: backdrop ? [{ url: backdrop }] : [],
           type: 'video.movie',
@@ -40,8 +40,8 @@ export async function generateMetadata({ params }: { params: Promise<{ type: str
   }
 
   return {
-    title: 'Watch Online - StreamVault',
-    description: 'Watch movies, TV series, anime, and more on StreamVault.',
+    title: 'Watch Online - StremioTV',
+    description: 'Watch movies, TV series, anime, and more on StremioTV.',
   };
 }
 

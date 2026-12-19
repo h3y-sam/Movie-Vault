@@ -102,11 +102,11 @@ export default function RootLayout({
         <meta name="theme-color" content="#e11d48" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
       </head>
-      <body className="bg-sv-bg text-sv-text min-h-dvh antialiased font-sans" suppressHydrationWarning>
+      <body className="bg-sv-bg text-sv-text min-h-dvh overflow-x-hidden antialiased font-sans" suppressHydrationWarning>
         <HeroUIToastProvider />
         <SecurityProvider>
           <Navbar />
-          <main className="min-h-screen">{children}</main>
+          <main className="min-h-screen overflow-x-hidden pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">{children}</main>
           <Footer />
           <MobileNav />
         </SecurityProvider>
