@@ -119,6 +119,39 @@ def root_health():
 def health_check():
     return {"status": "ok"}
 
+
+@app.get("/diag/upstream")
+def diag_upstream():
+    """Diagnostic: probe MovieBox hosts and guest login from this server's network."""
+    import moviebox_api.client as mbclient
+
+    hosts = {}
+    for host in mbclient.HOST_POOL:
+        try:
+            r = requests.get(host, timeout=10)
+            hosts[host] = {"status": r.status_code, "body_len": len(r.text)}
+        except Exception as e:
+            hosts[host] = {"error": str(e)[:200]}
+
+    login = {}
+    search = {}
+    try:
+        auth = MovieBoxAuth()
+        client = MovieBoxClient(auth=auth)
+        res = client.visitor_login()
+        login = {
+            "status": res.get("status"),
+            "msg": str(res.get("message") or res.get("msg") or "")[:300],
+            "has_token": bool(getattr(auth, "token", None)),
+        }
+        content = MovieBoxContent(client)
+        raw = content.search("Ramayana", page=1, subject_type=0)
+        search = {"raw": json.dumps(raw, default=str)[:800]}
+    except Exception as e:
+        login.setdefault("error", f"{type(e).__name__}: {e}"[:400])
+
+    return {"hosts": hosts, "login": login, "search": search}
+
 # Enable CORS for local and deployed Wotchly frontends.
 # Render/Netlify deployments have historically used both variable names, so
 # treat FRONTEND_URL as a backwards-compatible alias for CORS_ORIGINS.
