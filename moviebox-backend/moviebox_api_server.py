@@ -2462,7 +2462,7 @@ def _start_hls_ffmpeg(sess: dict, start_seg: int):
         hdr += f"Referer: {sess['referer']}\r\n"
 
     cmd = [FFMPEG_BIN, "-hide_banner", "-loglevel", "error", "-nostdin"]
-    if src_url.startswith(("http://", "https://")):
+    if sess["src_url"].startswith(("http://", "https://")):
         cmd += ["-headers", hdr]
     if start_time > 0:
         cmd += ["-ss", f"{start_time:.3f}"]

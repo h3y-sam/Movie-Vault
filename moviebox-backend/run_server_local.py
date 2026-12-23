@@ -3,7 +3,22 @@ import os
 import moviebox_api.client as c
 
 c.HOST_POOL[:] = [h for h in c.HOST_POOL if "apig.inmoviebox.com" not in h]
-os.environ.setdefault("CORS_ORIGINS", "https://stremiotv.vercel.app")
+os.environ.setdefault(
+    "CORS_ORIGINS",
+    ",".join(
+        [
+            "https://stremiotv.vercel.app",
+            "http://localhost:3000",
+            "http://localhost:3001",
+            "http://localhost:3002",
+            "http://localhost:3003",
+            "http://127.0.0.1:3000",
+            "http://127.0.0.1:3001",
+            "http://127.0.0.1:3002",
+            "http://127.0.0.1:3003",
+        ]
+    ),
+)
 
 os.environ.setdefault(
     "FFMPEG_BIN",
