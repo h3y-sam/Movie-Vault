@@ -642,6 +642,18 @@ def get_movies(page: int = 1, session_id: Optional[str] = Cookie(None)):
         logger.exception("Movies upstream error")
         raise HTTPException(status_code=502, detail=f"MovieBox movies unavailable: {e}")
 
+_BLOCKED_SECTION_PATTERNS = [
+    p.strip().lower()
+    for p in os.getenv("MOVIEBOX_BLOCKED_SECTIONS", "africa,nollywood,black shows").split(",")
+    if p.strip()
+]
+
+
+def _is_blocked_section(title: str) -> bool:
+    t = (title or "").lower()
+    return any(p in t for p in _BLOCKED_SECTION_PATTERNS)
+
+
 def format_tab_sections(items: list):
     sections = []
     
@@ -679,6 +691,8 @@ def format_tab_sections(items: list):
                  real_movies.append(i)
         
         if real_movies:
+            if _is_blocked_section(title):
+                continue
             mapped = [map_item(m) for m in real_movies]
             sections.append({
                 "title": title,
