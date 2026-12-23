@@ -23,6 +23,12 @@ import shutil
 from urllib.parse import quote, urljoin, urlsplit
 from moviebox_api import MovieBoxClient, MovieBoxAuth, MovieBoxContent, MovieBoxStream, MovieBoxUser
 
+# The apig.inmoviebox.com mirror is unreachable; drop it from the host pool
+# everywhere (local and deployed) so requests go straight to a working host.
+import moviebox_api.client as _mbclient
+
+_mbclient.HOST_POOL[:] = [h for h in _mbclient.HOST_POOL if "apig.inmoviebox.com" not in h]
+
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
