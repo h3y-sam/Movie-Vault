@@ -21,7 +21,7 @@ import uuid
 import re
 import shutil
 from urllib.parse import quote, urljoin, urlsplit
-from moviebox_api import MovieBoxClient, MovieBoxAuth, MovieBoxContent, MovieBoxStream, MovieBoxUser
+from moviebox_api import MovieBoxClient, MovieBoxAuth, MovieBoxContent, MovieBoxStream, MovieBoxUser, MovieBoxH5Client
 
 # The apig.inmoviebox.com mirror is unreachable; drop it from the host pool
 # everywhere (local and deployed) so requests go straight to a working host.
@@ -163,12 +163,32 @@ def diag_upstream():
     except Exception as e:
         login.setdefault("error", f"{type(e).__name__}: {e}"[:400])
 
+    h5 = {}
+    try:
+        h5_client = MovieBoxH5Client()
+        cc = h5_client.country_code()
+        home = h5_client.home()
+        h5 = {
+            "base_url": h5_client.base_url,
+            "host": h5_client.site_host,
+            "xff": h5_client.xff,
+            "country_code": (cc.get("data") or {}).get("countryCode"),
+            "sections": [
+                (row.get("title") or "")[:60]
+                for row in ((home.get("data") or {}).get("operatingList") or [])
+                if row.get("subjects")
+            ][:12],
+        }
+    except Exception as e:
+        h5 = {"error": f"{type(e).__name__}: {e}"[:300]}
+
     return {
         "hosts": hosts,
         "login": login,
         "search": search,
         "proxy_configured": bool(_proxy),
         "egress": egress,
+        "h5": h5,
     }
 
 # Enable CORS for local and deployed Wotchly frontends.
@@ -529,6 +549,20 @@ def map_item(src: dict, depth: int = 0):
 
 @app.get("/home")
 def get_home(page: int = 1, session_id: Optional[str] = Cookie(None)):
+    # Primary source: MovieBox's H5/web BFF, which honors X-Forwarded-For for
+    # region. With an Indian XFF it serves the full Indian catalog (Bollywood,
+    # South Indian, Trending Now, ...) even when this server runs outside India.
+    if os.getenv("MOVIEBOX_H5_HOME", "1").strip().lower() not in ("0", "false", "off", "no"):
+        try:
+            res = MovieBoxH5Client().home()
+            ops = (res.get("data") or {}).get("operatingList") or []
+            sections = format_h5_sections(ops)
+            if sections:
+                return {"code": 0, "data": {"list": sections}}
+            logger.warning("H5 home returned no sections; falling back to native home feed")
+        except Exception as e:
+            logger.warning(f"H5 home error ({type(e).__name__}: {e}); falling back to native home feed")
+
     s = get_session(session_id)
     try:
         # Category ID 1 corresponds to "Trending", which is the primary "Home" feed in the app.
@@ -671,6 +705,60 @@ _BLOCKED_SECTION_PATTERNS = [
 def _is_blocked_section(title: str) -> bool:
     t = (title or "").lower()
     return any(p in t for p in _BLOCKED_SECTION_PATTERNS)
+
+
+def format_h5_sections(operating_list: list):
+    """Convert H5 BFF ``operatingList`` rows into our ``{title,type,items}`` sections."""
+    sections = []
+    for row in operating_list or []:
+        if not isinstance(row, dict):
+            continue
+        title = str(row.get("title") or "").strip()
+        if not title or _is_blocked_section(title):
+            continue
+
+        raw_items = []
+        banner = row.get("banner")
+        subjects = row.get("subjects")
+        custom_data = row.get("customData")
+        if isinstance(banner, dict) and banner.get("items"):
+            raw_items = banner.get("items") or []
+        elif isinstance(subjects, list) and subjects:
+            raw_items = subjects
+        elif isinstance(custom_data, dict) and custom_data.get("items"):
+            raw_items = custom_data.get("items") or []
+
+        mapped = []
+        seen_ids = set()
+        for entry in raw_items:
+            if not isinstance(entry, dict):
+                continue
+            subject = entry.get("subject") if isinstance(entry.get("subject"), dict) else entry
+            sid = str(subject.get("subjectId") or entry.get("subjectId") or "")
+            if not sid or sid == "0" or sid in seen_ids:
+                continue
+            seen_ids.add(sid)
+            item = map_item(subject)
+            # Banner/custom wrappers may carry the artwork while the nested subject lacks it.
+            if not item.get("poster"):
+                image = entry.get("image")
+                image_url = image.get("url") if isinstance(image, dict) else image
+                if image_url:
+                    item["poster"] = image_url
+                    item["cover"] = image_url
+            if not item.get("title") or str(item["title"]).strip().lower() == "unknown":
+                fallback_title = entry.get("title")
+                if fallback_title:
+                    item["title"] = fallback_title
+            mapped.append(item)
+
+        if mapped:
+            sections.append({
+                "title": title,
+                "type": row.get("type") or "SUBJECTS_MOVIE",
+                "items": mapped,
+            })
+    return sections
 
 
 def format_tab_sections(items: list):
