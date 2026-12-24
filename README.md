@@ -7,7 +7,7 @@
 ### Movies, series, anime & live TV — in one clean streaming app
 
 [![GitHub](https://img.shields.io/badge/GitHub-h3y--sam%2FMovie--Vault-181717?style=for-the-badge&logo=github)](https://github.com/h3y-sam/Movie-Vault)
-[![Latest Release](https://img.shields.io/badge/Latest_Release-v1.0.1-F5B942?style=for-the-badge&logo=android&logoColor=000)](https://github.com/h3y-sam/Movie-Vault/releases/latest)
+[![Latest Release](https://img.shields.io/badge/Latest_Release-v1.0.2-F5B942?style=for-the-badge&logo=android&logoColor=000)](https://github.com/h3y-sam/Movie-Vault/releases/latest)
 [![Download APK](https://img.shields.io/badge/Download-Android_APK-10B981?style=for-the-badge&logo=android&logoColor=fff)](https://github.com/h3y-sam/Movie-Vault/releases/latest/download/stremio-tv-mobile.apk)
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=next.js&logoColor=fff)](package.json)
