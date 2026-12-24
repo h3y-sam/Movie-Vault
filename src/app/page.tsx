@@ -196,13 +196,12 @@ export default function LandingPage() {
               <ArrowRight className="h-4 w-4" />
             </Link>
             <a
-              href="/stremio-tv.apk"
-              download
+              href="https://github.com/h3y-sam/Movie-Vault/releases/latest/download/stremio-tv-mobile.apk"
               id="cta-download-apk"
               className="btn-secondary min-h-12 w-full justify-center whitespace-nowrap px-6 sm:w-auto"
             >
               <Download className="h-4 w-4" />
-              Android app
+              Download Android app
             </a>
           </div>
 
