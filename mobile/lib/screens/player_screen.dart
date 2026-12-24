@@ -174,6 +174,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       );
       // Store candidates immediately so server switching UI is available right away.
       _candidatesResolved = true;
+      _candidates = candidates;
       if (candidates.isEmpty) {
         throw const ApiException('No playable server was found for this title.');
       }
