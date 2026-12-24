@@ -73,6 +73,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   List<String> _qualities = const ['480p', '720p'];
   List<PlaybackCandidate> _candidates = const [];
   int _serverIndex = 0;
+  // Tracks if we've already resolved playback candidates (even if no server initialized yet)
+  bool _candidatesResolved = false;
   Timer? _hideTimer;
   int _requestId = 0;
 
@@ -170,6 +172,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
         targetEpisode,
         actualQuality,
       );
+      // Store candidates immediately so server switching UI is available right away.
+      _candidatesResolved = true;
       if (candidates.isEmpty) {
         throw const ApiException('No playable server was found for this title.');
       }
@@ -454,7 +458,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   Future<void> _showServerSheet() async {
-    if (_candidates.isEmpty) return;
+    // Show server sheet if we have candidates resolved from the API,
+    // even if no server has initialized playback yet.
+    if (!_candidatesResolved && _candidates.isEmpty) return;
     _hideTimer?.cancel();
     await showModalBottomSheet<void>(
       context: context,
@@ -714,7 +720,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   const Icon(Icons.dns_outlined, size: 15, color: Colors.white),
                   const SizedBox(width: 4),
                   Text(
-                    _candidates.isEmpty ? 'Server' : 'S${_serverIndex + 1}',
+                    _candidatesResolved && _candidates.isNotEmpty ? 'S${_serverIndex + 1}' : _candidatesResolved ? 'Server resolving...' : 'Server',
                     style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
                   ),
                 ],
