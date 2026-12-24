@@ -8,6 +8,24 @@ import '../services/api_client.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 
+class PlayerQueueItem {
+  final String subjectId;
+  final String title;
+  final String poster;
+  final int season;
+  final int episode;
+  final String? episodeTitle;
+
+  const PlayerQueueItem({
+    required this.subjectId,
+    required this.title,
+    required this.poster,
+    this.season = 0,
+    this.episode = 0,
+    this.episodeTitle,
+  });
+}
+
 class PlayerScreen extends StatefulWidget {
   final String subjectId;
   final String title;
@@ -15,6 +33,9 @@ class PlayerScreen extends StatefulWidget {
   final int season;
   final int episode;
   final String? episodeTitle;
+  final bool startPortrait;
+  final List<PlayerQueueItem> queue;
+  final int queueIndex;
 
   const PlayerScreen({
     super.key,
@@ -24,7 +45,12 @@ class PlayerScreen extends StatefulWidget {
     this.season = 0,
     this.episode = 0,
     this.episodeTitle,
+    this.startPortrait = false,
+    this.queue = const [],
+    this.queueIndex = 0,
   });
+
+  bool get hasNext => queue.isNotEmpty && queueIndex >= 0 && queueIndex < queue.length - 1;
 
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
@@ -41,16 +67,24 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _controlsVisible = true;
   bool _fullscreen = true;
   bool _initialized = false;
+  bool _portraitMode = false;
   double _speed = 1.0;
   String _quality = '720p';
   List<String> _qualities = const ['480p', '720p'];
+  List<PlaybackCandidate> _candidates = const [];
+  int _serverIndex = 0;
   Timer? _hideTimer;
   int _requestId = 0;
 
   @override
   void initState() {
     super.initState();
-    _enterImmersiveLandscape();
+    _portraitMode = widget.startPortrait;
+    if (_portraitMode) {
+      _enterImmersivePortrait();
+    } else {
+      _enterImmersiveLandscape();
+    }
     _setKeepScreenOn(true);
     _loadStream();
   }
@@ -77,6 +111,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
+  void _enterImmersivePortrait() {
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  }
+
   void _restoreSystemUi() {
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -86,14 +125,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _toggleFullscreen() {
     setState(() => _fullscreen = !_fullscreen);
     if (_fullscreen) {
-      _enterImmersiveLandscape();
+      if (_portraitMode) {
+        _enterImmersivePortrait();
+      } else {
+        _enterImmersiveLandscape();
+      }
     } else {
       SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
   }
 
-  Future<void> _loadStream({String? quality}) async {
+  Future<void> _loadStream({String? quality, int serverIndex = 0}) async {
     final requestId = ++_requestId;
     final requestedQuality = quality ?? _quality;
     _hideTimer?.cancel();
@@ -120,46 +163,135 @@ class _PlayerScreenState extends State<PlayerScreen> {
             (q) => q.toLowerCase() == resolvedQuality.toLowerCase(),
             orElse: () => resolvedQuality.isNotEmpty ? resolvedQuality : requestedQuality,
           );
-      final playbackUrl = ApiClient.instance.resolvePlaybackUrl(
+      final candidates = ApiClient.instance.resolvePlaybackCandidates(
         widget.subjectId,
         stream,
         targetSeason,
         targetEpisode,
         actualQuality,
       );
-      if (!mounted || requestId != _requestId) return;
-      final previous = _controller;
-      _controller = null;
-      previous?.removeListener(_onVideoChanged);
-      await previous?.dispose();
-
-      final controller = VideoPlayerController.networkUrl(
-        Uri.parse(playbackUrl),
-        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: false),
-      );
-      await controller.initialize();
-      await controller.setPlaybackSpeed(_speed);
-      await controller.play();
-      controller.addListener(_onVideoChanged);
-
-      if (!mounted || requestId != _requestId) {
-        controller.dispose();
-        return;
+      if (candidates.isEmpty) {
+        throw const ApiException('No playable server was found for this title.');
       }
+      final startIndex = serverIndex.clamp(0, candidates.length - 1);
+
+      Object? lastError;
+      for (var i = startIndex; i < candidates.length; i++) {
+        if (!mounted || requestId != _requestId) return;
+        final candidate = candidates[i];
+        try {
+          final previous = _controller;
+          _controller = null;
+          previous?.removeListener(_onVideoChanged);
+          await previous?.dispose();
+
+          final controller = VideoPlayerController.networkUrl(
+            Uri.parse(candidate.url),
+            httpHeaders: candidate.headers,
+            videoPlayerOptions: VideoPlayerOptions(mixWithOthers: false),
+          );
+          await controller.initialize().timeout(const Duration(seconds: 45));
+          await controller.setPlaybackSpeed(_speed);
+          await controller.play();
+          controller.addListener(_onVideoChanged);
+
+          if (!mounted || requestId != _requestId) {
+            controller.dispose();
+            return;
+          }
+
+          final isPortraitVideo = controller.value.isInitialized && controller.value.size.height > controller.value.size.width + 20;
+          if (isPortraitVideo && !_portraitMode) {
+            _portraitMode = true;
+            _enterImmersivePortrait();
+          } else if (!isPortraitVideo && _portraitMode && !widget.startPortrait) {
+            _portraitMode = false;
+            _enterImmersiveLandscape();
+          }
+
+          setState(() {
+            _controller = controller;
+            _qualities = available;
+            _quality = actualQuality;
+            _candidates = candidates;
+            _serverIndex = i;
+            _initialized = true;
+            _loading = false;
+          });
+          _scheduleHide();
+          return;
+        } catch (e) {
+          lastError = e;
+          // Try next server automatically.
+        }
+      }
+
+      if (!mounted || requestId != _requestId) return;
+      final message = lastError is ApiException
+          ? lastError.message
+          : 'This title could not be played right now. Try another server.';
       setState(() {
-        _controller = controller;
+        _loading = false;
+        _error = message;
+        _candidates = candidates;
+        _serverIndex = startIndex;
         _qualities = available;
         _quality = actualQuality;
-        _initialized = true;
-        _loading = false;
       });
-      _scheduleHide();
     } catch (e) {
       if (!mounted || requestId != _requestId) return;
+      // Fallback: try backend compat HLS directly (it resolves streams internally).
+      final fallback = PlaybackCandidate(
+        id: 'compat-fallback',
+        label: 'Server 1 (HLS)',
+        url: Uri.parse('${ApiClient.instance.baseUrl}/play-compat-hls/${Uri.encodeComponent(widget.subjectId)}/playlist.m3u8')
+            .replace(queryParameters: {
+          'season': '${widget.season}',
+          'episode': '${widget.episode}',
+          'quality': (quality ?? _quality).toLowerCase(),
+        }).toString(),
+      );
+      for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+          final previous = _controller;
+          _controller = null;
+          previous?.removeListener(_onVideoChanged);
+          await previous?.dispose();
+          final controller = VideoPlayerController.networkUrl(
+            Uri.parse(fallback.url),
+            videoPlayerOptions: VideoPlayerOptions(mixWithOthers: false),
+          );
+          await controller.initialize().timeout(const Duration(seconds: 45));
+          await controller.setPlaybackSpeed(_speed);
+          await controller.play();
+          controller.addListener(_onVideoChanged);
+          if (!mounted || requestId != _requestId) {
+            controller.dispose();
+            return;
+          }
+          setState(() {
+            _controller = controller;
+            _candidates = [fallback];
+            _serverIndex = 0;
+            _initialized = true;
+            _loading = false;
+          });
+          _scheduleHide();
+          return;
+        } catch (_) {
+          if (attempt == 0) {
+            await Future<void>.delayed(const Duration(milliseconds: 1500));
+            continue;
+          }
+          // Ignore and show the original error.
+        }
+      }
       final message = e is ApiException ? e.message : 'This title could not be played right now.';
       setState(() {
         _loading = false;
         _error = message;
+        _candidates = [fallback];
+        _serverIndex = 0;
       });
     }
   }
@@ -321,6 +453,99 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (mounted) _scheduleHide();
   }
 
+  Future<void> _showServerSheet() async {
+    if (_candidates.isEmpty) return;
+    _hideTimer?.cancel();
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Server', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              const Text(
+                'If a video does not play, switch server.',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 14),
+              ...List.generate(_candidates.length, (index) {
+                final candidate = _candidates[index];
+                final active = index == _serverIndex;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Material(
+                    color: active ? AppColors.accent.withValues(alpha: 0.14) : AppColors.surfaceHigh,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        if (!active) _loadStream(serverIndex: index);
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        child: Row(
+                          children: [
+                            Icon(
+                              active ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                              color: active ? AppColors.accent : AppColors.textMuted,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                candidate.label,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: active ? Colors.white : AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                            if (active)
+                              const Text('Active', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.accent)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (mounted) _scheduleHide();
+  }
+
+  void _playNextInQueue() {
+    if (!widget.hasNext) return;
+    final nextIndex = widget.queueIndex + 1;
+    final next = widget.queue[nextIndex];
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => PlayerScreen(
+          subjectId: next.subjectId,
+          title: next.title,
+          poster: next.poster,
+          season: next.season,
+          episode: next.episode,
+          episodeTitle: next.episodeTitle,
+          startPortrait: _portraitMode || widget.startPortrait,
+          queue: widget.queue,
+          queueIndex: nextIndex,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
@@ -379,6 +604,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   }
                 },
                 onDoubleTap: () {},
+                onVerticalDragEnd: widget.hasNext
+                    ? (details) {
+                        final v = details.primaryVelocity ?? 0;
+                        if (v < -350) _playNextInQueue();
+                      }
+                    : null,
               ),
             ),
 
@@ -468,6 +699,30 @@ class _PlayerScreenState extends State<PlayerScreen> {
             ),
           ),
           GestureDetector(
+            onTap: _showServerSheet,
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.dns_outlined, size: 15, color: Colors.white),
+                  const SizedBox(width: 4),
+                  Text(
+                    _candidates.isEmpty ? 'Server' : 'S${_serverIndex + 1}',
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
             onTap: _showQualitySheet,
             behavior: HitTestBehavior.opaque,
             child: Container(
@@ -530,6 +785,42 @@ class _PlayerScreenState extends State<PlayerScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (widget.hasNext)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  GestureDetector(
+                    onTap: _playNextInQueue,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('Next', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                          SizedBox(width: 4),
+                          Icon(Icons.skip_next_rounded, size: 18, color: Colors.white),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (widget.hasNext && _portraitMode)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                'Swipe up for next',
+                style: TextStyle(fontSize: 10, color: Colors.white.withValues(alpha: 0.65), fontWeight: FontWeight.w600),
+              ),
+            ),
           Row(
             children: [
               Text(
@@ -614,16 +905,32 @@ class _PlayerScreenState extends State<PlayerScreen> {
               style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.45),
             ),
             const SizedBox(height: 16),
-            SizedBox(
-              width: 170,
-              child: PrimaryButton(
-                label: 'Try again',
-                height: 44,
-                onTap: () {
-                  _requestId++;
-                  _loadStream();
-                },
-              ),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              alignment: WrapAlignment.center,
+              children: [
+                SizedBox(
+                  width: 150,
+                  child: PrimaryButton(
+                    label: 'Try again',
+                    height: 44,
+                    onTap: () {
+                      _requestId++;
+                      _loadStream(serverIndex: _serverIndex);
+                    },
+                  ),
+                ),
+                if (_candidates.length > 1)
+                  SizedBox(
+                    width: 150,
+                    child: OutlineActionButton(
+                      label: 'Switch server',
+                      height: 44,
+                      onTap: _showServerSheet,
+                    ),
+                  ),
+              ],
             ),
           ],
         ),

@@ -79,6 +79,18 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   void _play({int season = 0, int episode = 0, String? episodeTitle}) {
+    final related = widget.similar.where((e) => e.id != _item.id && e.isValid).toList();
+    final queue = <PlayerQueueItem>[
+      PlayerQueueItem(
+        subjectId: _item.id,
+        title: _item.title,
+        poster: _item.poster,
+        season: season,
+        episode: episode,
+        episodeTitle: episodeTitle,
+      ),
+      ...related.map((e) => PlayerQueueItem(subjectId: e.id, title: e.title, poster: e.poster)),
+    ];
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => PlayerScreen(
@@ -88,6 +100,8 @@ class _DetailScreenState extends State<DetailScreen> {
           season: season,
           episode: episode,
           episodeTitle: episodeTitle,
+          queue: queue,
+          queueIndex: 0,
         ),
       ),
     );

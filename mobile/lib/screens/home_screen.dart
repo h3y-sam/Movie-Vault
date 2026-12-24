@@ -160,6 +160,17 @@ class _HomeScreenState extends State<HomeScreen> {
       _openDetail(item, similar);
       return;
     }
+    // Heuristic: Hot Short TV style items are usually short portrait clips.
+    final lowerTitle = _heroTabs.isNotEmpty
+        ? _heroTabs[_tabIndex.clamp(0, _heroTabs.length - 1)].displayTitle.toLowerCase()
+        : '';
+    final shortSection = lowerTitle.contains('short') || lowerTitle.contains('reel') || lowerTitle.contains('story');
+    final queue = <PlayerQueueItem>[
+      PlayerQueueItem(subjectId: item.id, title: item.title, poster: item.poster),
+      ...similar.where((e) => e.id != item.id && e.isValid).take(20).map(
+            (e) => PlayerQueueItem(subjectId: e.id, title: e.title, poster: e.poster),
+          ),
+    ];
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => PlayerScreen(
@@ -168,6 +179,9 @@ class _HomeScreenState extends State<HomeScreen> {
           poster: item.poster,
           season: 0,
           episode: 0,
+          startPortrait: shortSection,
+          queue: queue,
+          queueIndex: 0,
         ),
       ),
     );

@@ -13,6 +13,19 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+class PlaybackCandidate {
+  final String id;
+  final String label;
+  final String url;
+  final Map<String, String> headers;
+  const PlaybackCandidate({
+    required this.id,
+    required this.label,
+    required this.url,
+    this.headers = const {},
+  });
+}
+
 class ApiClient {
   ApiClient._();
 
@@ -49,7 +62,12 @@ class ApiClient {
     }
 
     if (response.statusCode != 200) {
-      throw ApiException('Server error (${response.statusCode}). Please try again.');
+      final retryableStatus = response.statusCode == 502 || response.statusCode == 503 || response.statusCode == 504;
+      throw ApiException(
+        retryableStatus
+            ? 'The server is waking up (${response.statusCode}). Please try again in a moment.'
+            : 'Server error (${response.statusCode}). Please try again.',
+      );
     }
 
     try {
@@ -129,20 +147,42 @@ class ApiClient {
     required int episode,
     String quality = '720p',
   }) async {
-    final json = await _getJson(
-      '/stream/${Uri.encodeComponent(subjectId)}',
-      query: {
-        'season': '$season',
-        'episode': '$episode',
-        'quality': quality.toLowerCase(),
-      },
-      timeoutSeconds: 60,
-    );
-    final stream = StreamInfo.fromJson(json);
-    if (stream.url.isEmpty) {
-      throw const ApiException('No stream is available for this title right now.');
+    ApiException? lastError;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        final json = await _getJson(
+          '/stream/${Uri.encodeComponent(subjectId)}',
+          query: {
+            'season': '$season',
+            'episode': '$episode',
+            'quality': quality.toLowerCase(),
+          },
+          timeoutSeconds: 90,
+        );
+        final stream = StreamInfo.fromJson(json);
+        if (stream.url.isEmpty) {
+          throw const ApiException('No stream is available for this title right now.');
+        }
+        return stream;
+      } on ApiException catch (e) {
+        lastError = e;
+        // Retry on timeout/cold-start/5xx failures.
+        final msg = e.message.toLowerCase();
+        final retryable = msg.contains('too long') ||
+            msg.contains('reach the server') ||
+            msg.contains('waking up') ||
+            msg.contains('502') ||
+            msg.contains('503') ||
+            msg.contains('504') ||
+            msg.contains('try again');
+        if (attempt < 2 && retryable) {
+          await Future<void>.delayed(Duration(milliseconds: 1500 * (attempt + 1)));
+          continue;
+        }
+        rethrow;
+      }
     }
-    return stream;
+    throw lastError ?? const ApiException('No stream is available for this title right now.');
   }
 
   /// Mirrors the web player: HEVC/MPD streams go through the backend HLS
@@ -154,12 +194,23 @@ class ApiClient {
     int episode,
     String quality,
   ) {
+    return resolvePlaybackCandidates(subjectId, stream, season, episode, quality).first.url;
+  }
+
+  List<PlaybackCandidate> resolvePlaybackCandidates(
+    String subjectId,
+    StreamInfo stream,
+    int season,
+    int episode,
+    String quality,
+  ) {
     final upstream = stream.url.toLowerCase();
     final needsTranscode = stream.isHevc ||
         RegExp(r'\.mpd(?:$|\?)').hasMatch(upstream) ||
         RegExp(r'h265|x265|hev1|h\.265|hevc').hasMatch(upstream);
+    final isMpd = RegExp(r'\.mpd(?:$|\?)').hasMatch(upstream);
 
-    if (needsTranscode) {
+    String compatUrl() {
       final uri = Uri.parse('$_base/play-compat-hls/${Uri.encodeComponent(subjectId)}/playlist.m3u8');
       return uri.replace(queryParameters: {
         'season': '$season',
@@ -169,12 +220,37 @@ class ApiClient {
       }).toString();
     }
 
-    final uri = Uri.parse('$_base/proxy-media');
-    return uri.replace(queryParameters: {
-      'url': stream.url,
-      if (stream.cookie.isNotEmpty) 'cookie': stream.cookie,
-      if (stream.referer.isNotEmpty) 'referer': stream.referer,
-    }).toString();
+    String proxyUrl() {
+      final uri = Uri.parse('$_base/proxy-media');
+      return uri.replace(queryParameters: {
+        'url': stream.url,
+        if (stream.cookie.isNotEmpty) 'cookie': stream.cookie,
+        if (stream.referer.isNotEmpty) 'referer': stream.referer,
+      }).toString();
+    }
+
+    final candidates = <PlaybackCandidate>[];
+
+    if (needsTranscode) {
+      // MPD/HEVC is most reliable through backend HLS transcode.
+      candidates.add(PlaybackCandidate(id: 'compat', label: 'Server 1 (HLS)', url: compatUrl()));
+      // Some players/devices can handle the proxied file directly.
+      candidates.add(PlaybackCandidate(id: 'proxy', label: 'Server 2 (Proxy)', url: proxyUrl()));
+    } else {
+      // Direct/proxy first for quick start; compat as fallback.
+      candidates.add(PlaybackCandidate(id: 'proxy', label: 'Server 1 (Proxy)', url: proxyUrl()));
+      if (!isMpd && stream.url.isNotEmpty) {
+        final headers = <String, String>{};
+        if (stream.cookie.isNotEmpty) headers['Cookie'] = stream.cookie;
+        if (stream.referer.isNotEmpty) headers['Referer'] = stream.referer;
+        candidates.add(PlaybackCandidate(id: 'direct', label: 'Server 2 (Direct)', url: stream.url, headers: headers));
+      }
+      candidates.add(PlaybackCandidate(id: 'compat', label: 'Server 3 (HLS)', url: compatUrl()));
+    }
+
+    // Deduplicate by URL.
+    final seen = <String>{};
+    return candidates.where((c) => seen.add(c.url)).toList();
   }
 
   Future<bool> checkHealth() async {
