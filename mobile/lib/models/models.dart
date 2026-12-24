@@ -130,7 +130,13 @@ class MediaItem {
         'cast': cast.map((c) => c.toJson()).toList(),
       };
 
-  MediaItem copyWith({String? poster, String? description, String? runtime, List<CastMember>? cast}) {
+  MediaItem copyWith({
+    String? poster,
+    String? description,
+    String? runtime,
+    List<CastMember>? cast,
+    int? subjectType,
+  }) {
     return MediaItem(
       id: id,
       title: title,
@@ -139,7 +145,7 @@ class MediaItem {
       releaseYear: releaseYear,
       runtime: (runtime != null && runtime.isNotEmpty) ? runtime : this.runtime,
       description: (description != null && description.isNotEmpty) ? description : this.description,
-      subjectType: subjectType,
+      subjectType: subjectType ?? this.subjectType,
       cast: (cast != null && cast.isNotEmpty) ? cast : this.cast,
     );
   }

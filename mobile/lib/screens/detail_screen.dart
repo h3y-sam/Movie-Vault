@@ -43,15 +43,14 @@ class _DetailScreenState extends State<DetailScreen> {
           description: detail.description,
           runtime: detail.runtime,
           cast: detail.cast,
+          // Ensure subjectType is preserved for isSeries detection
+          subjectType: detail.subjectType,
         );
         _loadingDetail = false;
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() {
-        _loadingDetail = false;
-        _detailError = 'Could not refresh details';
-      });
+      setState(() => _loadingDetail = false);
     }
   }
 
@@ -61,10 +60,21 @@ class _DetailScreenState extends State<DetailScreen> {
       final seasons = await ApiClient.instance.getEpisodes(_item.id);
       if (!mounted) return;
       setState(() {
-        _seasons = seasons;
-        _seasonIndex = 0;
+        _seasons = seasons.where((s) => s.episodes.isNotEmpty).toList();
+        _seasonIndex = _seasons.isNotEmpty ? 0 : -1;
         _loadingEpisodes = false;
       });
+      // If no seasons had episodes, try once more with a longer wait
+      if (_seasons.isEmpty) {
+        await Future<void>.delayed(const Duration(seconds: 2));
+        final fallback = await ApiClient.instance.getEpisodes(_item.id);
+        if (!mounted) return;
+        setState(() {
+          _seasons = fallback.where((s) => s.episodes.isNotEmpty).toList();
+          _seasonIndex = _seasons.isNotEmpty ? 0 : -1;
+          _loadingEpisodes = false;
+        });
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _loadingEpisodes = false);
@@ -403,6 +413,28 @@ class _DetailScreenState extends State<DetailScreen> {
 
     final season = _seasons[_seasonIndex.clamp(0, _seasons.length - 1)];
 
+    // If no episodes in any season, show a message instead of empty list
+    final totalEpCount = _seasons.fold(0, (a, s) => a + s.episodes.length);
+    if (totalEpCount == 0) {
+      return const Padding(
+        padding: EdgeInsets.only(bottom: 24),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 14,
+              height: 14,
+              child: Icon(Icons.info_outline_rounded, color: AppColors.textMuted, size: 14),
+            ),
+            SizedBox(width: 8),
+            Text(
+              'No episode data available for this series',
+              style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -491,6 +523,15 @@ class _DetailScreenState extends State<DetailScreen> {
           );
         }),
         const SizedBox(height: 16),
+        // Show total episode count at the bottom
+        if (_seasons.length > 1 || season.episodes.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'Episode ${_seasonIndex + 1} of ${_seasons.length} • ${totalEpCount} episodes total',
+              style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+            ),
+          ),
       ],
     );
   }
