@@ -12,11 +12,14 @@ catalog, an Indian XFF -> IN catalog with Bollywood / South Indian rows). That
 lets a non-India deployment request the Indian catalog without a proxy.
 
 Endpoints used by the sites:
-  GET /wefeed-h5api-bff/home?host=<site hostname>
-  GET /wefeed-h5api-bff/country-code
+  GET  /wefeed-h5api-bff/home?host=<site hostname>
+  GET  /wefeed-h5api-bff/country-code
+  POST /wefeed-h5api-bff/subject/search?host=<site hostname>
 
 Requests are unauthenticated; the API issues a guest JWT in the ``x-user``
-response header (and ``token`` cookie) which we reuse when present.
+response header (and ``token`` cookie) which we reuse when present. Endpoints
+such as ``subject/search`` reject the request with "invalid token" until that
+guest token has been fetched, so we lazily call ``country-code`` first.
 """
 
 import json
@@ -74,13 +77,10 @@ class MovieBoxH5Client:
             headers["X-Client-Token"] = generate_client_token()
         return headers
 
-    def _get(self, path: str, params: Optional[Dict] = None, timeout: int = 25) -> Dict:
+    @staticmethod
+    def _capture_token(resp) -> None:
+        """Remember the guest JWT the API hands out on every response."""
         global _h5_token
-        url = f"{self.base_url}{path}"
-        resp = self.session.get(url, params=params, headers=self._headers(), timeout=timeout)
-        resp.raise_for_status()
-
-        # Capture the guest token the API hands out on every response.
         x_user = resp.headers.get("x-user")
         if x_user:
             try:
@@ -93,10 +93,55 @@ class MovieBoxH5Client:
             token = resp.cookies.get("token")
             if token:
                 _h5_token = token
+
+    def _get(self, path: str, params: Optional[Dict] = None, timeout: int = 25) -> Dict:
+        url = f"{self.base_url}{path}"
+        resp = self.session.get(url, params=params, headers=self._headers(), timeout=timeout)
+        resp.raise_for_status()
+        self._capture_token(resp)
         return resp.json()
+
+    def _post(self, path: str, payload: Dict, params: Optional[Dict] = None, timeout: int = 25) -> Dict:
+        global _h5_token
+        url = f"{self.base_url}{path}"
+        if not _h5_token:
+            try:
+                self.country_code()
+            except Exception:
+                pass
+        data: Dict = {}
+        for attempt in (1, 2):
+            resp = self.session.post(url, params=params, headers=self._headers(), json=payload, timeout=timeout)
+            resp.raise_for_status()
+            self._capture_token(resp)
+            data = resp.json()
+            message = str(data.get("message", "")).lower() if isinstance(data, dict) else ""
+            if attempt == 1 and isinstance(data, dict) and data.get("code") == 400 and "token" in message:
+                # Guest token expired or never issued: refresh it and retry once.
+                _h5_token = None
+                try:
+                    self.country_code()
+                except Exception:
+                    break
+                continue
+            break
+        return data
 
     def country_code(self) -> Dict:
         return self._get("/wefeed-h5api-bff/country-code")
 
     def home(self, host: Optional[str] = None) -> Dict:
         return self._get("/wefeed-h5api-bff/home", params={"host": host or self.site_host})
+
+    def search(self, keyword: str, page: int = 1, per_page: int = 20, subject_type: int = 0) -> Dict:
+        """Search the Indian/web catalog through the H5 BFF (POST JSON body)."""
+        return self._post(
+            "/wefeed-h5api-bff/subject/search",
+            {
+                "keyword": keyword,
+                "page": page,
+                "perPage": per_page,
+                "subjectType": subject_type,
+            },
+            params={"host": self.site_host},
+        )

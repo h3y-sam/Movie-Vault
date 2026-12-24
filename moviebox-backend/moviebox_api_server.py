@@ -968,15 +968,85 @@ def get_search_suggestions(response: Response, q: Optional[str] = None, session_
         logger.error(f"Search suggestions error: {e}")
         return {"code": 0, "data": []}
 
+_H5_SEARCH_BLOCKED_GENRES = {"erotic", "adult", "hot", "porn", "hentai", "xxx"}
+_H5_SEARCH_BLOCKED_WORDS = ("fuck", "f*ck", " sex", "boobs", "cock", "cunt", "porn", "xxx", "nude")
+
+
+def format_h5_search_items(items: list):
+    """Map H5 ``subject/search`` hits to our item shape (movies & series only)."""
+    mapped = []
+    seen = set()
+    for raw in items or []:
+        if not isinstance(raw, dict):
+            continue
+        try:
+            subject_type_int = int(raw.get("subjectType") or 0)
+        except Exception:
+            subject_type_int = 0
+        # 1 = movie, 2 = series. Skip other subject types (music, actors, ...).
+        if subject_type_int and subject_type_int not in (1, 2):
+            continue
+        # The upstream search index is noisy and mixes in adult titles; the
+        # mobile app is a general-audience catalog, so drop those here.
+        genres = {
+            g.strip().lower()
+            for g in str(raw.get("genre") or "").split(",")
+            if g.strip()
+        }
+        if genres & _H5_SEARCH_BLOCKED_GENRES or raw.get("isPornographic") is True:
+            continue
+        raw_title = f" {str(raw.get('title') or '').lower()} "
+        if any(word in raw_title for word in _H5_SEARCH_BLOCKED_WORDS):
+            continue
+        item = dict(raw)
+        duration = item.get("duration")
+        if isinstance(duration, (int, float)) and duration > 0:
+            total_minutes = int(duration) // 60
+            hours, minutes = divmod(total_minutes, 60)
+            item["duration"] = f"{hours}h {minutes:02d}m" if hours else f"{minutes}m"
+        mapped_item = map_item(item)
+        sid = str(mapped_item.get("subjectId") or "")
+        if not sid or sid == "0" or sid in seen:
+            continue
+        title = str(mapped_item.get("title") or "").strip().lower()
+        if not title or title == "unknown":
+            continue
+        seen.add(sid)
+        mapped.append(mapped_item)
+    return mapped
+
+
 @app.get("/search")
 def search(response: Response, q: str, page: int = 1, subject_type: int = 0, type: Optional[int] = None, session_id: Optional[str] = Cookie(None)):
     s = get_session(session_id)
     response.set_cookie(key="session_id", value=s["id"], httponly=True, samesite="lax")
+    keyword = q.strip()
+    if not keyword:
+        return {"code": 0, "data": {"items": []}}
+    effective_type = type if type is not None else subject_type
+
+    # Primary source: H5 BFF search (returns the Indian catalog and is far more
+    # reliable than the native search endpoint, which frequently returns empty).
+    if os.getenv("MOVIEBOX_H5_SEARCH", "1").strip().lower() not in ("0", "false", "off", "no"):
+        try:
+            res = MovieBoxH5Client().search(
+                keyword,
+                page=page,
+                per_page=20,
+                subject_type=int(effective_type or 0),
+            )
+            if res.get("code") == 0:
+                raw_items = (res.get("data") or {}).get("items") or []
+                items = format_h5_search_items(raw_items)
+                if effective_type:
+                    items = [i for i in items if str(i.get("subjectType")) == str(effective_type)]
+                return {"code": 0, "data": {"items": items[:40]}}
+            logger.warning(f"H5 search returned code {res.get('code')} for {keyword!r}; falling back to native search")
+        except Exception as e:
+            logger.warning(f"H5 search error ({type(e).__name__}: {e}); falling back to native search")
+
     try:
-        if not q.strip():
-            return {"code": 0, "data": {"items": []}}
-        effective_type = type if type is not None else subject_type
-        res = s["content"].search(q.strip(), page=page, subject_type=effective_type)
+        res = s["content"].search(keyword, page=page, subject_type=effective_type)
         logger.info(f"SEARCH RAW ({q}): {json.dumps(res, default=str)[:2000]}")
         items = _extract_items(res)
         return {"code": 0, "data": {"items": [map_item(i) for i in items[:40] if isinstance(i, dict)]}}
