@@ -3,6 +3,17 @@
 A dark, yellow-accented mobile movie & series app for Android that streams from the
 StremioTV MovieBox backend (default: `https://movie-vault-1-mx3d.onrender.com`).
 
+## Download (latest version)
+
+- **Universal APK (all Android devices):** [stremio-tv-mobile.apk](https://github.com/h3y-sam/Movie-Vault/releases/latest/download/stremio-tv-mobile.apk)
+- **ARM64 phones:** [stremio-tv-mobile-arm64-v8a.apk](https://github.com/h3y-sam/Movie-Vault/releases/latest/download/stremio-tv-mobile-arm64-v8a.apk)
+- **Older 32-bit phones:** [stremio-tv-mobile-armeabi-v7a.apk](https://github.com/h3y-sam/Movie-Vault/releases/latest/download/stremio-tv-mobile-armeabi-v7a.apk)
+- **x86_64 emulators/tablets:** [stremio-tv-mobile-x86_64.apk](https://github.com/h3y-sam/Movie-Vault/releases/latest/download/stremio-tv-mobile-x86_64.apk)
+- **Checksums:** [SHA256SUMS.txt](https://github.com/h3y-sam/Movie-Vault/releases/latest/download/SHA256SUMS.txt)
+- **All releases:** [GitHub Releases](https://github.com/h3y-sam/Movie-Vault/releases/latest)
+
+Requires Android 7.0+ (minSdk 24), package `com.stremiotv.mobile`.
+
 ## Features
 
 - Onboarding, Home with hero tabs and cover-flow carousel, curated rows
