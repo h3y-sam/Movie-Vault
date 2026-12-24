@@ -1,3 +1,5 @@
+import os
+
 import requests
 import json
 import logging
@@ -42,6 +44,14 @@ class MovieBoxClient:
         self._active_host_idx = 0
         self._spoofed_ip = random_spoofed_ip()
         self.session = requests.Session()
+        # Optional egress proxy, e.g. MOVIEBOX_PROXY_URL=http://user:pass@IN_HOST:PORT
+        # or socks5://... — routes all MovieBox API calls through it. MovieBox
+        # decides catalog/region from the egress IP, so an Indian exit makes a
+        # non-India host behave like an Indian client.
+        _proxy = os.getenv("MOVIEBOX_PROXY_URL", "").strip()
+        if _proxy:
+            self.session.proxies.update({"http": _proxy, "https": _proxy})
+            logger.info("MovieBox API egress proxy enabled")
         # Android app headers
         self.session.headers.update({
             "User-Agent": "okhttp/4.11.0",

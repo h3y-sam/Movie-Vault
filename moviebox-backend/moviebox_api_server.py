@@ -133,6 +133,19 @@ def diag_upstream():
         except Exception as e:
             hosts[host] = {"error": str(e)[:200]}
 
+    egress = {}
+    _proxy = os.getenv("MOVIEBOX_PROXY_URL", "").strip()
+    if _proxy:
+        try:
+            r = requests.get(
+                "https://ipinfo.io/json",
+                timeout=15,
+                proxies={"http": _proxy, "https": _proxy},
+            )
+            egress = {"ip": r.json().get("ip"), "country": r.json().get("country")}
+        except Exception as e:
+            egress = {"error": f"{type(e).__name__}: {e}"[:300]}
+
     login = {}
     search = {}
     try:
@@ -150,7 +163,13 @@ def diag_upstream():
     except Exception as e:
         login.setdefault("error", f"{type(e).__name__}: {e}"[:400])
 
-    return {"hosts": hosts, "login": login, "search": search}
+    return {
+        "hosts": hosts,
+        "login": login,
+        "search": search,
+        "proxy_configured": bool(_proxy),
+        "egress": egress,
+    }
 
 # Enable CORS for local and deployed Wotchly frontends.
 # Render/Netlify deployments have historically used both variable names, so
